@@ -1,0 +1,498 @@
+// Needs the running app and the data from seed.mjs. Everything created here is named "Smoke ..." and removed again.
+const { test: base, expect } = require("../../server/node_modules/@playwright/test");
+
+const API = process.env.SEED_API || "http://localhost:3201";
+const PASSWORD = "Chartbrew-local-1!"; // the local test password from seed.mjs
+const OWNER = { email: "owner@example.test", team: "Migration team" };
+const OTHER = { email: "other@example.test", team: "Other team" };
+const PREFIX = "Smoke ";
+const SIGNED_OUT = { cookies: [], origins: [] };
+
+// Failed responses the app produces today in normal use
+const KNOWN_FAILURES = [
+  // Every page except /login tries to restore the session, also for signed-out visitors
+  { method: "POST", path: /^\/user\/relog$/, status: 401 },
+  // Sign-in is limited to 10 per minute; the helpers below wait and try again
+  { method: "POST", path: /^\/user\/login$/, status: 429 },
+];
+
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const unique = (kind) => `${PREFIX}${kind} ${Date.now().toString(36)}`;
+
+async function call(token, method, path, body) {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${method} ${path} -> ${response.status} ${text.slice(0, 300)}`);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+async function apiSession({ email, team: teamName }) {
+  const signIn = () => fetch(`${API}/user/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: PASSWORD }),
+  });
+  let response = await signIn();
+  while (response.status === 429) {
+    await wait(10000);
+    response = await signIn();
+  }
+  if (!response.ok) throw new Error(`Could not sign in ${email}: ${response.status}. Was seed.mjs run?`);
+  const { token } = await response.json();
+  const team = (await call(token, "GET", "/team")).find((item) => item.name === teamName);
+  if (!team) throw new Error(`Team "${teamName}" is missing. Was seed.mjs run?`);
+  return { token, team, teamId: team.id };
+}
+
+async function sweep({ token, teamId }) {
+  const remove = async (listPath, itemPath) => {
+    const items = await call(token, "GET", listPath);
+    for (const item of items.filter(({ name }) => name?.startsWith(PREFIX))) {
+      await call(token, "DELETE", `${itemPath}/${item.id}`);
+    }
+  };
+  await remove(`/project/team/${teamId}`, "/project");
+  await remove(`/team/${teamId}/datasets`, `/team/${teamId}/datasets`);
+  await remove(`/team/${teamId}/connections`, `/team/${teamId}/connections`);
+}
+
+const test = base.extend({
+  owner: [async ({}, use) => {
+    const session = await apiSession(OWNER);
+    await sweep(session);
+    await use(session);
+  }, { scope: "worker", timeout: 120000 }],
+
+  other: [async ({}, use) => {
+    const session = await apiSession(OTHER);
+    await sweep(session);
+    await use(session);
+    await sweep(session);
+  }, { scope: "worker", timeout: 120000 }],
+
+  // Tests start signed in as the owner, in the seeded team
+  storageState: async ({ owner, baseURL }, use) => {
+    await use({
+      cookies: [{
+        name: "brewToken", value: owner.token, domain: new URL(baseURL).hostname, path: "/",
+        expires: -1, httpOnly: false, secure: false, sameSite: "Lax",
+      }],
+      origins: [{ origin: baseURL, localStorage: [{ name: "__cb_active_team", value: `${owner.teamId}` }] }],
+    });
+  },
+
+  // Fails a test on page errors and on failed API responses, then removes what the test created
+  guard: [async ({ context, owner }, use) => {
+    const problems = [];
+    const allowed = [...KNOWN_FAILURES];
+    const watch = (target) => {
+      target.on("weberror", (event) => problems.push(`page error: ${event.error().stack || event.error()}`));
+      target.on("response", (response) => {
+        if (response.status() < 400 || !response.url().startsWith(API)) return;
+        const method = response.request().method();
+        const path = new URL(response.url()).pathname;
+        const known = allowed.some((item) => item.method === method
+          && item.status === response.status() && item.path.test(path));
+        if (!known) problems.push(`${method} ${path} -> ${response.status()}`);
+      });
+    };
+    watch(context);
+    await use({ watch, allow: (method, path, status) => allowed.push({ method, path, status }) });
+    const found = [...problems];
+    await sweep(owner);
+    expect(found, "page errors and failed API responses").toEqual([]);
+  }, { auto: true }],
+});
+
+const createDashboard = ({ token, teamId }, name) => call(token, "POST", "/project", { name, team_id: teamId });
+
+async function createDataset({ token, teamId }, name, projectIds = []) {
+  const connections = await call(token, "GET", `/team/${teamId}/connections`);
+  return call(token, "POST", `/team/${teamId}/datasets/quick-create`, {
+    name,
+    draft: false,
+    project_ids: projectIds,
+    xAxis: "root[].region",
+    yAxis: "root[].total",
+    yAxisOperation: "sum",
+    dataRequests: [{
+      connection_id: connections.find((item) => item.name === "Own database").id,
+      query: "SELECT region, sum(amount)::int AS total FROM mig_sales GROUP BY region ORDER BY region",
+    }],
+  });
+}
+
+async function createDashboardWithChart(session, name, chartName) {
+  const project = await createDashboard(session, name);
+  const dataset = await createDataset(session, unique("data"), [project.id]);
+  const chart = await call(session.token, "POST", `/project/${project.id}/chart/quick-create`, {
+    name: chartName,
+    type: "bar",
+    draft: false,
+    onReport: true,
+    chartDatasetConfigs: [{ dataset_id: dataset.id }],
+  });
+  await call(session.token, "POST", `/project/${project.id}/chart/${chart.id}/query`, {});
+  return project;
+}
+
+async function submitSignIn(page, email, password) {
+  await page.getByPlaceholder("Email address").fill(email);
+  await page.getByPlaceholder("Password").fill(password);
+  await expect(async () => {
+    const response = page.waitForResponse((item) => item.url() === `${API}/user/login`
+      && item.request().method() === "POST", { timeout: 15000 });
+    await page.getByRole("button", { name: "Login", exact: true }).click();
+    expect((await response).status(), "sign-in limit").not.toBe(429);
+  }).toPass({ intervals: [10000], timeout: 80000 });
+}
+
+const sidebar = (page) => page.getByRole("complementary");
+const userMenu = (page) => page.getByRole("button", { name: "User menu" });
+const goTo = (page, section) => sidebar(page).getByRole("button", { name: section, exact: true }).click();
+
+async function signOut(page) {
+  await userMenu(page).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
+// The sidebar repeats dashboard names, so a card is found by its own options button
+const options = (page, name) => page.getByRole("button", { name: `Open options for ${name}`, exact: true });
+const card = (page, name) => page.getByRole("button").filter({ has: options(page, name) });
+
+async function expectChart(page, name) {
+  // Charts are only drawn once they are scrolled into view
+  await page.getByText(name, { exact: true }).last().scrollIntoViewIfNeeded();
+  const chart = page.getByRole("img", { name, exact: true });
+  await expect(chart).toBeVisible();
+  await expect.poll(() => chart.evaluate((element) => (
+    Boolean(element.querySelector("svg path")) || [...element.querySelectorAll("canvas")].some((canvas) => (
+      canvas.width > 0 && canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
+    ))
+  )), { message: `"${name}" is drawn` }).toBe(true);
+}
+
+test.describe("signed out", () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test("a wrong password is refused, the right one opens the workspace", async ({ page, owner, guard }) => {
+    guard.allow("POST", /^\/user\/login$/, 401); // the wrong password below
+    await page.goto("/login");
+    await page.evaluate((id) => localStorage.setItem("__cb_active_team", `${id}`), owner.teamId);
+    await submitSignIn(page, OWNER.email, "not-the-password");
+    await expect(page.getByText("Wrong email or password")).toBeVisible();
+
+    await submitSignIn(page, OWNER.email, PASSWORD);
+    await expect(userMenu(page)).toContainText(OWNER.email);
+    await page.reload();
+    await expect(userMenu(page)).toContainText(OWNER.email);
+  });
+
+  test("a dashboard link asks for sign-in and then opens the dashboard", async ({ page, owner }) => {
+    const projects = await call(owner.token, "GET", `/project/team/${owner.teamId}`);
+    const { id } = projects.find((item) => item.name === "Sales dashboard");
+    await page.goto("/login");
+    await page.evaluate((teamId) => localStorage.setItem("__cb_active_team", `${teamId}`), owner.teamId);
+    await page.goto(`/dashboard/${id}`);
+    await expect(page).toHaveURL(/\/login/);
+    await submitSignIn(page, OWNER.email, PASSWORD);
+    await expect(page).toHaveURL(new RegExp(`/dashboard/${id}`));
+    await expect(page.getByRole("link", { name: "Region bars", exact: true })).toBeVisible();
+  });
+});
+
+test("dashboards can be searched", async ({ page }) => {
+  await page.goto("/dashboards");
+  await expect(options(page, "Sales dashboard")).toBeVisible();
+  await expect(options(page, "Empty dashboard")).toBeVisible();
+
+  const search = page.getByPlaceholder("Search dashboards");
+  await search.fill("sales");
+  await expect(options(page, "Empty dashboard")).toBeHidden();
+  await expect(options(page, "Sales dashboard")).toBeVisible();
+  await search.fill("no such dashboard");
+  await expect(page.getByText("No dashboards here")).toBeVisible();
+  await search.fill("");
+  await expect(options(page, "Empty dashboard")).toBeVisible();
+});
+
+test("a dashboard can be created", async ({ page }) => {
+  const name = unique("new");
+  await page.goto("/dashboards");
+  await page.getByRole("button", { name: "Create dashboard", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Dashboard name").fill(name);
+  await dialog.getByRole("button", { name: "Create dashboard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/\d+/);
+
+  await goTo(page, "Dashboards");
+  await expect(options(page, name)).toBeVisible();
+});
+
+test("a dashboard can be renamed", async ({ page, owner }) => {
+  const name = unique("before");
+  const renamed = unique("after");
+  const { id } = await createDashboard(owner, name);
+  await page.goto(`/dashboard/${id}/settings`);
+  const field = page.getByLabel("Dashboard name", { exact: true });
+  await expect(field).toHaveValue(name);
+  await field.fill(renamed);
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page.getByText("Dashboard updated.")).toBeVisible();
+
+  await goTo(page, "Dashboards");
+  await expect(options(page, renamed)).toBeVisible();
+  await expect(options(page, name)).toBeHidden();
+  await page.reload();
+  await expect(options(page, renamed)).toBeVisible();
+});
+
+test("a dashboard can be deleted", async ({ page, owner }) => {
+  const name = unique("old");
+  await createDashboard(owner, name);
+  await page.goto("/dashboards");
+  await options(page, name).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const dialog = page.getByRole("dialog").filter({ hasText: "Are you sure you want to delete the dashboard?" });
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(options(page, name)).toBeHidden();
+  await page.reload();
+  await expect(options(page, "Sales dashboard")).toBeVisible();
+  await expect(options(page, name)).toBeHidden();
+});
+
+test("a pinned dashboard stays pinned after a reload", async ({ page, owner }) => {
+  const name = unique("pin");
+  await createDashboard(owner, name);
+  const pin = card(page, name).getByRole("button", { name: `Pin ${name}`, exact: true });
+  const unpin = card(page, name).getByRole("button", { name: `Unpin ${name}`, exact: true });
+  await page.goto("/dashboards");
+  await pin.click();
+  await expect(unpin).toBeVisible();
+  await page.reload();
+  await unpin.click();
+  await expect(pin).toBeVisible();
+  await page.reload();
+  await expect(pin).toBeVisible();
+});
+
+test("charts are drawn, and do not leak into another dashboard", async ({ page }) => {
+  await page.goto("/dashboards");
+  await card(page, "Sales dashboard").getByRole("link", { name: "Sales dashboard" }).click();
+  await expectChart(page, "Region bars");
+  await expectChart(page, "Monthly line");
+  await expectChart(page, "Region share");
+  await expect(page.getByText("Could not load this chart.")).toHaveCount(0);
+
+  await goTo(page, "Dashboards");
+  await card(page, "Empty dashboard").getByRole("link", { name: "Empty dashboard" }).click();
+  await expect(page.getByRole("heading", { name: /What would you like to chart|Create your first chart|Connect your data/ }))
+    .toBeVisible();
+  await expect(page.getByText("Region bars", { exact: true })).toHaveCount(0);
+});
+
+test("a chart can be renamed in the editor", async ({ page, owner }) => {
+  const chartName = unique("chart");
+  const renamed = unique("title");
+  const project = await createDashboardWithChart(owner, unique("board"), chartName);
+  await page.goto(`/dashboard/${project.id}`);
+  await page.getByRole("link", { name: chartName, exact: true }).click();
+  await expect(page).toHaveURL(/\/chart\/\d+\/edit/);
+  await page.getByTitle(chartName, { exact: true }).click();
+  await page.getByLabel("Chart title").fill(renamed);
+  await page.getByRole("button", { name: "Save chart title" }).click();
+  await expect(page.getByTitle(renamed, { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to dashboard" }).click();
+  await expect(page.getByRole("link", { name: renamed, exact: true })).toBeVisible();
+  await expect(page.getByText(chartName, { exact: true })).toHaveCount(0);
+  await expectChart(page, renamed);
+});
+
+test("datasets can be searched, paged and opened", async ({ page, owner }) => {
+  const group = unique("page");
+  for (let index = 1; index <= 26; index += 1) await createDataset(owner, `${group} no ${index}`);
+  await page.goto("/datasets");
+  const list = page.getByRole("grid", { name: "Dataset list" });
+  const names = list.getByText(group);
+  const search = page.getByPlaceholder("Search datasets");
+  await search.fill(group);
+  await expect(page.getByText("Showing 1-25 of 26 datasets")).toBeVisible();
+  await expect(names).toHaveCount(25);
+  await page.getByLabel("Dataset list pagination").getByText("2", { exact: true }).click();
+  await expect(page.getByText("Showing 26-26 of 26 datasets")).toBeVisible();
+  await expect(names).toHaveCount(1);
+
+  await search.fill("no such dataset");
+  await expect(page.getByText("No results found")).toBeVisible();
+  await search.fill("Sales by region");
+  await list.getByText("Sales by region", { exact: true }).click();
+  await expect(page).toHaveURL(/\/datasets\/\d+/);
+  await expect(page.getByText("Sales by region", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save dataset", exact: true })).toBeVisible();
+});
+
+test("selected datasets can be deleted", async ({ page, owner }) => {
+  const group = unique("pick");
+  await createDataset(owner, `${group} gone`);
+  await createDataset(owner, `${group} kept`);
+  await page.goto("/datasets");
+  const list = page.getByRole("grid", { name: "Dataset list" });
+  await page.getByPlaceholder("Search datasets").fill(group);
+  await page.getByRole("button", { name: "Select datasets" }).click();
+  await list.getByText(`${group} gone`, { exact: true }).click();
+  await expect(list.getByRole("checkbox", { name: `Select ${group} gone` })).toBeChecked();
+  await expect(list.getByRole("checkbox", { name: `Select ${group} kept` })).not.toBeChecked();
+  await page.getByRole("button", { name: "Delete selected" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete selected" }).click();
+  await expect(page.getByText("Datasets deleted successfully")).toBeVisible();
+  await expect(list.getByText(`${group} gone`, { exact: true })).toHaveCount(0);
+  await expect(list.getByText(`${group} kept`, { exact: true })).toBeVisible();
+});
+
+test("connections can be searched and renamed", async ({ page, owner }) => {
+  // The form accepts connection names of at most 24 characters
+  const name = unique("db");
+  const renamed = unique("dbx");
+  await call(owner.token, "POST", `/team/${owner.teamId}/connections`, {
+    name, type: "postgres", subType: "postgres", host: "127.0.0.1", port: 3232, dbName: "smoke", username: "smoke", password: "smoke",
+  });
+  await page.goto("/connections");
+  const link = (text) => page.getByRole("link", { name: text, exact: true });
+  await expect(link("Own database")).toBeVisible();
+  await page.getByPlaceholder("Search connections").fill(name);
+  await expect(link("Own database")).toBeHidden();
+  await link(name).click();
+
+  const field = page.getByLabel("Name your connection");
+  await expect(field).toHaveValue(name);
+  await field.fill(renamed);
+  await page.getByRole("button", { name: "Save connection", exact: true }).click();
+  await expect(page.getByText("Connection saved successfully")).toBeVisible();
+  await goTo(page, "Connections");
+  await expect(link(renamed)).toBeVisible();
+  await expect(link(name)).toHaveCount(0);
+});
+
+test("a team setting survives a reload", async ({ page, owner }) => {
+  const team = (await call(owner.token, "GET", "/team")).find((item) => item.id === owner.teamId);
+  const initial = Boolean(team.allowReportExport);
+  const setting = page.getByRole("switch", { name: "Allow public exports" });
+  try {
+    await page.goto("/settings/team");
+    await expect(page.getByRole("heading", { name: "Team settings", exact: true })).toBeVisible();
+    await expect(setting).toBeChecked({ checked: initial });
+    await setting.press("Space");
+    await expect(page.getByText("Report export settings updated")).toBeVisible();
+    await expect(setting).toBeChecked({ checked: !initial });
+    await page.reload();
+    await expect(setting).toBeChecked({ checked: !initial });
+  } finally {
+    await call(owner.token, "PUT", `/team/${owner.teamId}`, { allowReportExport: initial });
+  }
+});
+
+test("team members are listed", async ({ page }) => {
+  await page.goto("/settings/team/members");
+  await expect(page.getByRole("heading", { name: "Team members", exact: true })).toBeVisible();
+  const members = page.getByRole("grid", { name: "Team members" });
+  await expect(members.getByText(OWNER.email)).toBeVisible();
+  await expect(members.getByText("Team Owner")).toBeVisible();
+  await expect(members.getByText(OTHER.email)).toHaveCount(0);
+});
+
+test("two tabs share changes and the session", async ({ page, context, owner }) => {
+  const name = unique("tab");
+  const renamed = unique("tabs");
+  const { id } = await createDashboard(owner, name);
+  const second = await context.newPage();
+  await second.goto("/dashboards");
+  await expect(options(second, name)).toBeVisible();
+
+  await page.goto(`/dashboard/${id}/settings`);
+  const field = page.getByLabel("Dashboard name", { exact: true });
+  await expect(field).toHaveValue(name);
+  await field.fill(renamed);
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page.getByText("Dashboard updated.")).toBeVisible();
+  await second.reload();
+  await expect(options(second, renamed)).toBeVisible();
+  await expect(options(second, name)).toBeHidden();
+
+  await signOut(page);
+  await second.reload();
+  await expect(second).toHaveURL(/\/login/);
+});
+
+test("the next user does not see the previous user's data", async ({ page, other }) => {
+  const name = unique("other");
+  await createDashboard(other, name);
+  await page.goto("/dashboards");
+  await expect(options(page, "Sales dashboard")).toBeVisible();
+  await signOut(page);
+
+  await page.evaluate((id) => localStorage.setItem("__cb_active_team", `${id}`), other.teamId);
+  await submitSignIn(page, OTHER.email, PASSWORD);
+  await expect(userMenu(page)).toContainText(OTHER.email);
+  await goTo(page, "Dashboards");
+  await expect(options(page, name)).toBeVisible();
+  await expect(page.getByText("Sales dashboard", { exact: true })).toHaveCount(0);
+  await goTo(page, "Connections");
+  await expect(page.getByText("No connections found")).toBeVisible();
+  await expect(page.getByText("Own database", { exact: true })).toHaveCount(0);
+});
+
+test("a shared report opens for visitors until sharing is turned off", async ({ page, browser, baseURL, owner, guard }) => {
+  const name = unique("report");
+  const chartName = unique("shown");
+  const created = await createDashboardWithChart(owner, name, chartName);
+  const { brewName } = await call(owner.token, "GET", `/project/${created.id}`);
+
+  await page.goto(`/report/${brewName}/edit`);
+  await page.getByRole("complementary", { name: "Report editor" }).getByRole("button", { name: "Share", exact: true }).click();
+  const drawer = page.getByRole("dialog").filter({ hasText: "Sharing settings" });
+  const sharing = drawer.getByRole("switch", { name: "Allow sharing" });
+  await expect(sharing).not.toBeChecked();
+  await sharing.press("Space");
+  await expect(sharing).toBeChecked();
+  await drawer.getByRole("button", { name: "New Link" }).click();
+  const popup = page.waitForEvent("popup");
+  await drawer.getByRole("button", { name: "Open direct link in new tab" }).click();
+  const shared = await popup;
+  await shared.waitForURL(/[?&]token=.+/);
+  const link = shared.url();
+  await shared.close();
+
+  const visitorContext = await browser.newContext({ baseURL, storageState: SIGNED_OUT });
+  guard.watch(visitorContext);
+  // The report page also asks for the full project, which visitors may not read
+  guard.allow("GET", /^\/project\/\d+$/, 401);
+  try {
+    const visitor = await visitorContext.newPage();
+    await visitor.goto(link);
+    await expect(visitor.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expectChart(visitor, chartName);
+
+    // Refused once sharing is off
+    guard.allow("GET", new RegExp(`^/project/(dashboard/${brewName}|${brewName}/report)$`), 401);
+    await sharing.press("Space");
+    await expect(sharing).not.toBeChecked();
+    await visitor.goto(link);
+    await expect(visitor).toHaveURL(/\/login/);
+  } finally {
+    await visitorContext.close();
+    const policies = await call(owner.token, "GET", `/project/${created.id}/share/policy`);
+    for (const policy of policies) {
+      await call(owner.token, "DELETE", `/project/${created.id}/share/policy/${policy.id}`);
+    }
+  }
+});
