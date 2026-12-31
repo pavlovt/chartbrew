@@ -2,7 +2,7 @@
 
 ## Status: paused on 2026-12-31 at the owner's request
 
-Do not resume until the owner or the coordinator says so. A second `npm ci` in `server` was started after the first pause and stopped again, so `server/node_modules` is still half-written; nothing else changed.
+Do not resume until the owner or the coordinator says so. `npm ci` in `server` has been stopped by a pause three times, so `server/node_modules` is still half-written; it needs one uninterrupted run. Nothing else changed.
 
 Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed). No app code has changed.
 
