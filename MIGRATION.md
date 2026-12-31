@@ -197,8 +197,8 @@ on a build of `master` at 3210. `late.mjs`, `team.mjs` and `cache.mjs` run the r
 
 | Case | Result |
 | --- | --- |
-| Sign out in the menu, sign in as another user, eight pages | Holds, as `master`: nothing of the first on screen, no name or token in the storage. The keys `__cb_active_team`, `__cb_dashboard_visits_…` and `chart-creations:…` stay, with ids only (App bugs, 12). |
-| An answer that comes after the sign-out | Broke: 24 of 139 operations kept it, and a late `relog` signed the first user in again (C-20, fixed). `master` still does it. |
+| Sign out in the menu, sign in as another user, seven pages | Holds, as `master`: nothing of the first on screen, no name or token in the storage. The keys `__cb_active_team`, `__cb_dashboard_visits_…` and `chart-creations:…` stay, with ids only (App bugs, 12). |
+| An answer that comes after the sign-out | Broke: 24 of 139 operations kept it (two of the others send nothing in the test), and a late `relog` signed the first user in again (C-20, fixed). `master` still does it. |
 | An invitation signs the first out, the second signs in, no reload | Holds. `master` goes on showing the team, dashboards and datasets of the first. |
 | The token is gone, the app goes to the login page, the second signs in, no reload | **Fails, on `master` too** (App bugs, 9): the team, dashboards and datasets of the first stay on screen until a reload. |
 | Another tab signs the first out and the second in | **Fails, on `master` too** (App bugs, 10): this tab keeps the lists of the first, and sends the token of the second. After a reload nothing of the first is left. |
