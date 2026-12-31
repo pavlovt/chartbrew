@@ -82,6 +82,16 @@ test("a failure among several is kept and rejects its own caller only", async ()
   stop();
 });
 
+test("a template asked for before a sign-out still answers its caller", async () => {
+  const { server, clearVisitor, getChartTemplate, stop } = await setup();
+  server.answer = () => slow(json({ slug: "first" }));
+  const first = getChartTemplate.unwrap(one("first"));
+  await wait(5);
+  clearVisitor();
+  assert.deepEqual(await first, { slug: "first" });
+  stop();
+});
+
 test("a creation keeps its result, and a failed one the text of the server", async () => {
   const {
     server, calls, createFromChartTemplate, clearChartTemplateResult, selectChartTemplateResult,

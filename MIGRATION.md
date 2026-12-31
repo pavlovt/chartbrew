@@ -10,6 +10,10 @@ Done:
   The re-runes lint rules run inside oxlint (`jsPlugins` in `client/.oxlintrc.json`). One torioki client, `client/src/api.rune.js`,
   with the token from a `headers` function, and `bind(api)`. Rune files run under `node --test` through
   `client/test/rune-loader.mjs` (X14).
+  Since then `client/package.json` takes `torioki`, `@re-runes/react`, `core` and `transform` from the local tarballs in
+  `C:\work\builds` (`file:../../builds/*.tgz`, with `overrides`), which have `keyed`. Their version numbers are the ones
+  of npm, and npm warns about a peer dependency. They are outside the repository, so `npm install` works only on this
+  machine (not in `Dockerfile` or CI) until the releases are on npm.
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
 - C3: `alert`, `chartTemplate`, `connection`, `integration`, `team`, `template` and `user`.
 - C4, first of three: `project`, cut into `project.rune.js` (list, active one, layout), `projectFilters.rune.js` (variables,

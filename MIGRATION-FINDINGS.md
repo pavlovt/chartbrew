@@ -3,7 +3,7 @@
 Versions: @re-runes/react 0.19.0, torioki 0.31.1. Kinds: bug, cannot replace, rough.
 
 Each finding has a test that fails for the reason given, in `client/test/findings/`. They are not in `npm test`: run them with
-`npm run test:findings` in `client` (10 tests, 10 fail).
+`npm run test:findings` in `client` (11 tests, 11 fail).
 
 ## C-1 (cannot replace): no way to run a rune file under Node
 
@@ -81,7 +81,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Smallest input: `Promise.all([getTodos.unwrap("first"), getTodos.unwrap("second")])` gives the answer for "second" twice.
 - Failing test: `client/test/findings/c9-parallel-reads.test.js`.
 - Blocked: no. `getChartTemplate` is a `write()` around `api.get` with `active` in `$state`, so each caller gets its own answer (`client/src/slices/chartTemplate.rune.js`, tested in `chartTemplate.rune.test.js`); the pattern has a row for it. The failing test stays: `read()` still cannot do this.
-- Change that would make it possible: in torioki a documented way to ask for one answer of a resource without moving its source.
+- Answer of the maintainer: `keyed(make, { max })` of `@re-runes/react/reactivity`, one resource for each key (tarballs of `C:\work\builds`). Tried with `of(slug).load()`: many keys at once each give their own, one key twice shares one request, a resource with a request running is not evicted at `max`, and a failed load is asked for again. `getChartTemplate` does not use it: a sign-out during the load resolves the caller with `undefined` (C-12), where the `write()` gives it its template (tested in `chartTemplate.rune.test.js`), and the app keeps nothing between two reads of a template, so the `write()` is also the smaller code. `getIntegration` is not this case: it puts its answer into the list.
 
 ## C-10 (not covered): a patch with `set()` while the list loads drops the load
 
@@ -100,6 +100,15 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c11-state-follows-the-source-until-read.test.js`.
 - Blocked: no. No caller changes the answer of a thunk: Redux froze it, so a change threw. With the rune files it no longer throws.
 - Change: say it in the docs, and in development warn about it or freeze the given object.
+
+## C-12 (bug): a `load()` that `clear()` cuts off resolves with `undefined`, also with `{ throw: true }`
+
+- Library: re-runes (`load()` of a `resource`, so also of `keyed` and of `bind(api)`). App: none with `keyed`; `read().unwrap()` of `client/src/api.rune.js` goes through this `load()`.
+- What happened: `clear()` (or the `clear()` of a group) while a load runs: a resource that nothing reads resolves the promise with `undefined`. The docs give `undefined` with `throw: true` to an idle source only. When the next user has asked for the same key before the old promise ends, the caller from before the sign-out gets that new answer.
+- Smallest input: `const answer = userOf.of(1).load({ throw: true }); group.clear(); await answer` gives `undefined`.
+- Failing test: `client/test/findings/c12-clear-during-load.test.js`.
+- Blocked: no. The app does not use `keyed`.
+- Change: reject with an abort error, and do not give a caller from before the `clear()` an answer asked for after it.
 
 ## Answers to the plan's guesses
 
