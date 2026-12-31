@@ -13,7 +13,7 @@ import CupLoader from "../../components/CupLoader";
 import { getApiKeys, createApiKey, deleteApiKey, selectTeam } from "../../slices/team.rune";
 import { getProjects, selectProjects } from "../../slices/project";
 import canAccess from "../../config/canAccess";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import {
   getApiKeyProjects,
   getPermissionLabels,
@@ -42,7 +42,7 @@ function ApiKeys() {
   const initRef = useRef(false);
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const teamProjects = useSelector(selectProjects);
   const projectsLoading = useSelector((state) => state.project.loading);
   const projectsError = useSelector((state) => state.project.error);

@@ -2,14 +2,13 @@ import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Chip } from "@heroui/react";
 import { LuChevronUp, LuX } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import { searchAiContext } from "../../api/ai";
 import { getHomeSuggestion } from "../../api/observations";
 import { mergeSuggestionContext } from "./homeSuggestionState";
 import toast from "react-hot-toast";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import AiAccessNotice from "./AiAccessNotice";
 import AiAvailabilityStatus from "./AiAvailabilityStatus";
 import AiChat from "./AiChat";
@@ -25,7 +24,7 @@ const EMPTY_CONTEXT = {
 
 function HomeAsk({ focused, hasContent, onContentChange, onFocusChange, suggestions, teamId }) {
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [showAccessNotice, setShowAccessNotice] = useState(false);
   const [selectedContext, setSelectedContext] = useState(EMPTY_CONTEXT);
   const [contextSearch, setContextSearch] = useState("");

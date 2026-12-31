@@ -2,13 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Button, Chip, InputGroup, Table } from "@heroui/react";
 import { LuSearch, LuTrendingDown, LuTrendingUp } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import CupLoader from "../../components/CupLoader";
 import { getActivity, resolveObservation } from "../../api/observations";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import canAccess from "../../config/canAccess";
 import HeroPaginationNav from "../../components/HeroPaginationNav";
 import {
@@ -22,7 +21,7 @@ import { ACTIVITY_PAGE_SIZE as PAGE_SIZE, getActivityPage } from "./activityPagi
 function ChangesPage() {
   const navigate = useNavigate();
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [activity, setActivity] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);

@@ -20,7 +20,7 @@ import CupLoader from "../../components/CupLoader";
 import InviteMembersForm from "../../components/InviteMembersForm";
 import canAccess from "../../config/canAccess";
 import { selectProjects } from "../../slices/project";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 
 /*
   Contains Pending Invites and All team members with functionality to delete/change role
@@ -42,7 +42,7 @@ function TeamMembers(props) {
   const team = selectTeam();
   const teamMembers = selectTeamMembers();
   const projects = useSelector(selectProjects);
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const teams = selectTeams();
 
 

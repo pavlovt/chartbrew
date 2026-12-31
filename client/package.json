@@ -9,7 +9,7 @@
     "build": "npm run prepareSettings && vite build",
     "lint": "oxlint",
     "test": "npm run test:settings && npm run test:visualization && npm run test:dataset && npm run test:loading && npm run test:welcome && npm run test:sharing && npm run test:auth && npm run test:runes",
-    "test:runes": "node --experimental-vm-modules --test src/api.rune.test.js src/slices/savedQuery.rune.test.js src/slices/ui.rune.test.js src/slices/template.rune.test.js src/slices/alert.rune.test.js src/slices/integration.rune.test.js src/slices/chartTemplate.rune.test.js src/slices/connection.rune.test.js src/slices/team.rune.test.js",
+    "test:runes": "node --experimental-vm-modules --test src/api.rune.test.js src/slices/savedQuery.rune.test.js src/slices/ui.rune.test.js src/slices/template.rune.test.js src/slices/alert.rune.test.js src/slices/integration.rune.test.js src/slices/chartTemplate.rune.test.js src/slices/connection.rune.test.js src/slices/team.rune.test.js src/slices/user.rune.test.js",
     "test:findings": "node --experimental-vm-modules --test \"test/findings/*.test.js\"",
     "test:auth": "node --experimental-vm-modules --test src/slices/user.2fa.test.js",
     "test:sharing": "node --experimental-vm-modules --test src/components/ChartPasswordForm.test.js",

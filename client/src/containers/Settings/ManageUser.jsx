@@ -9,12 +9,11 @@ import toast, { Toaster } from "react-hot-toast";
 import { LuClipboardCheck, LuClipboardCopy, LuShieldCheck, LuTrash } from "react-icons/lu";
 
 import {
-  updateUser, deleteUser, requestEmailUpdate, updateEmail, selectUser, get2faAppCode, verify2faApp, get2faMethods, remove2faMethod
-} from "../../slices/user";
+  updateUser, deleteUser, requestEmailUpdate, updateEmail, selectUser, get2faAppCode, verify2faApp, get2faMethods, selectAuths, remove2faMethod
+} from "../../slices/user.rune";
 import CupLoader from "../../components/CupLoader";
 import { useTheme } from "../../modules/ThemeContext";
 import { useNavigate } from "react-router";
-import { useDispatch, useSelector } from "react-redux";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 
 /*
@@ -41,12 +40,11 @@ function ManageUser() {
   const [codesCopied, setCodesCopied] = useState(false);
   const [confirmationText, setConfirmationText] = useState("");
 
-  const userProp = useSelector(selectUser);
-  const authMethods = useSelector((state) => state.user.auths);
+  const userProp = selectUser();
+  const authMethods = selectAuths();
 
   const { isDark } = useTheme();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   useEffect(() => {
     const params = new URLSearchParams(document.location.search);
@@ -62,7 +60,7 @@ function ManageUser() {
 
     if (userProp.email) setUserEmail(userProp.email);
 
-    if (userProp.id) dispatch(get2faMethods(userProp.id));
+    if (userProp.id) get2faMethods.run(userProp.id);
   }, [userProp, user]);
 
   const loadData = () => {
@@ -76,7 +74,7 @@ function ManageUser() {
     setSubmitError(false);
     setLoading(true);
     setSuccess(false);
-    dispatch(updateUser({ user_id: userProp.id, data: user }))
+    updateUser.run({ user_id: userProp.id, data: user })
       .then(() => {
         setSuccess(true);
         setLoading(false);
@@ -91,7 +89,7 @@ function ManageUser() {
   const _onUpdateEmail = () => {
     setLoading(true);
     setSuccessEmail(false);
-    dispatch(requestEmailUpdate({ user_id: userProp.id, email: userEmail }))
+    requestEmailUpdate.run({ user_id: userProp.id, email: userEmail })
       .then(() => {
         setSuccessEmail(true);
         setLoading(false);
@@ -106,15 +104,8 @@ function ManageUser() {
   const _onUpdateEmailConfirm = () => {
     setLoading(true);
     setSuccessEmail(false);
-    dispatch(updateEmail({ user_id: userProp.id, token: updateEmailToken }))
-      .then((res) => {
-        if (res?.error) {
-          toast.error("Error updating your email. Please try again or check if the email is correct.");
-          setUpdateEmailToken("");
-          setLoading(false);
-          return;
-        }
-
+    updateEmail.unwrap({ user_id: userProp.id, token: updateEmailToken })
+      .then(() => {
         setSuccessEmail(true);
         setLoading(false);
         toast.success("Your email has been updated.");
@@ -133,7 +124,7 @@ function ManageUser() {
 
   const _onDeleteUser = () => {
     setLoading(true);
-    dispatch(deleteUser(userProp.id))
+    deleteUser.run(userProp.id)
       .then(() => {
         navigate("/feedback");
       })
@@ -145,34 +136,28 @@ function ManageUser() {
   };
 
   const _onSetup2FA = () => {
-    dispatch(get2faAppCode(userProp.id))
-      .then((res) => {
-        if (res.payload.qrUrl) {
-          setQrCode(res.payload.qrUrl);
+    get2faAppCode.run(userProp.id)
+      .then((answer) => {
+        if (answer.qrUrl) {
+          setQrCode(answer.qrUrl);
         }
       });
   };
 
   const _onVerify2FA = () => {
     setLoading2fa(true);
-    dispatch(verify2faApp({ user_id: userProp.id, token: appToken, password }))
-      .then((res) => {
-        if (res.error) {
-          toast.error("Error enabling 2FA. Please try again.");
-          setLoading2fa(false);
-          return;
-        }
-
+    verify2faApp.unwrap({ user_id: userProp.id, token: appToken, password })
+      .then((answer) => {
         toast.success("2FA has been enabled.");
         setQrCode("");
         setAppToken("");
         setPassword("");
-        if (res?.payload?.backupCodes) {
-          setBackupCodes(res.payload.backupCodes);
+        if (answer?.backupCodes) {
+          setBackupCodes(answer.backupCodes);
         }
         setLoading2fa(false);
 
-        dispatch(get2faMethods(userProp.id));
+        get2faMethods.run(userProp.id);
       })
       .catch(() => {
         toast.error("Error enabling 2FA. Please try again.");
@@ -181,20 +166,17 @@ function ManageUser() {
 
   const _onRemove2fa = () => {
     setRemoveLoading(true);
-    dispatch(remove2faMethod({
+    remove2faMethod.unwrap({
       user_id: userProp.id,
       method_id: removeMethod,
       password: removePassword,
-    }))
-      .then((res) => {
-        if (res?.error) {
-          setRemoveLoading(false);
-          toast.error("Could not remove. Please check if your password is correct.")
-          return;
-        }
-
+    })
+      .then(() => {
         setRemoveLoading(false);
         setRemoveMethod(null);
+      }, () => {
+        setRemoveLoading(false);
+        toast.error("Could not remove. Please check if your password is correct.");
       });
   };
 

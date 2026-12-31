@@ -9,7 +9,7 @@ import {
 } from "@heroui/react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { useDispatch, useSelector } from "react-redux"
+import { useDispatch } from "react-redux"
 import { LuEllipsisVertical, LuMonitorX, LuMonitor, LuTrash, LuPencil, LuLayoutDashboard, LuEye,
   LuHeading, LuBold, LuItalic, LuQuote, LuCode, LuImage, LuLink, LuListOrdered, LuList, LuSquareCheck
 } from "react-icons/lu";
@@ -19,7 +19,7 @@ import toast from "react-hot-toast";
 
 import { removeChart, updateChart } from "../../slices/chart"
 import canAccess from "../../config/canAccess";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { selectTeam } from "../../slices/team.rune";
 import isMac from "../../modules/isMac";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
@@ -40,7 +40,7 @@ function TextWidget({
   const [isPreview, setIsPreview] = useState(false);
 
   const dispatch = useDispatch();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const team = selectTeam();
   const params = useParams();
   const textareaRef = useRef(null);

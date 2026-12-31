@@ -31,7 +31,7 @@ import { useTheme } from "../../modules/ThemeContext";
 import { selectProjects } from "../../slices/project";
 import { selectTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { findSourceForConnection, isSourceAiPowered } from "../../sources";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 
@@ -59,7 +59,7 @@ function DatasetQuery(props) {
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
   const projects = useSelector(selectProjects);
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
   function saveConfigurations(ids = [...pendingConfigurations.current.keys()]) {
     const save = saveQueue.current.then(async () => {

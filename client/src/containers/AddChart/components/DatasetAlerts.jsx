@@ -23,7 +23,7 @@ import autoUpdatePicture from "../../../assets/chartbrew-auto-update.webp";
 import Container from "../../../components/Container";
 import Row from "../../../components/Row";
 import { selectCharts } from "../../../slices/chart";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 
 const ruleTypes = [{
   label: "When reaching a milestone",
@@ -62,7 +62,7 @@ function DatasetAlerts(props) {
   } = props;
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const teamMembers = selectTeamMembers();
   const charts = useSelector(selectCharts);
   const integrations = selectIntegrations();

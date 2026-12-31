@@ -12,6 +12,7 @@ import {
   LuTvMinimal, LuUser, LuSearch,
 } from "react-icons/lu";
 import { useSelector } from "react-redux";
+import { selectUser } from "../../../slices/user.rune";
 
 import {
   dark, lightGray, primary, secondary
@@ -68,7 +69,7 @@ function ProjectNavigation(props) {
   const projects = useSelector(selectProjects);
   const project = useSelector(selectProject) || {};
   const team = selectTeam();
-  const pinnedDashboards = useSelector((state) => state.user?.data?.PinnedDashboards);
+  const pinnedDashboards = selectUser()?.PinnedDashboards;
 
   const { height } = useWindowSize();
   const navigate = useNavigate();

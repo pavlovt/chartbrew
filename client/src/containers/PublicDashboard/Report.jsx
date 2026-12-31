@@ -56,7 +56,7 @@ import Container from "../../components/Container";
 import { ReportThemeProvider, useTheme } from "../../modules/ThemeContext";
 import TextWidget from "../Chart/TextWidget";
 import { cols, margin, widthSize } from "../../modules/layoutBreakpoints";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import DashboardFilters from "../ProjectDashboard/components/DashboardFilters";
 import useInterval from "../../modules/useInterval";
 import { buildChartRuntimeRequest } from "../../modules/chartRuntimeFilters";
@@ -120,7 +120,7 @@ function Report({ editMode = false, shopify = false }) {
 
   const teams = selectTeams();
   const charts = useSelector(selectCharts);
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
   const [searchParams] = useSearchParams();
   const { setTheme, isDark } = useTheme();

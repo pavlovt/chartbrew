@@ -26,10 +26,6 @@ async function setup(teamSettings = {}, role = "teamOwner") {
       },
     },
     "react-redux": {
-      useSelector: (select) => select({
-        user: { data: { id: 7, createdAt: "2025-01-01T00:00:00Z" } },
-        team: { id: 1, ...teamSettings, TeamRoles: [{ user_id: 7, role }] },
-      }),
       useDispatch: () => (action) => {
         saved.push(action);
         return { unwrap: () => Promise.resolve() };
@@ -43,7 +39,16 @@ async function setup(teamSettings = {}, role = "teamOwner") {
     },
     "react-icons/lu": { LuArrowLeft: "arrow-left", LuArrowRight: "arrow-right", LuPlay: "play" },
     "react-hot-toast": { default: { error: (message) => errors.push(message) } },
-    "../../../slices/user": { completeTutorial: (value) => value },
+    "../../../slices/user.rune": {
+      selectUser: () => ({ id: 7, createdAt: "2025-01-01T00:00:00Z" }),
+      selectUserLoading: () => false,
+      completeTutorial: {
+        unwrap: (value) => {
+          saved.push(value);
+          return Promise.resolve();
+        },
+      },
+    },
     "../../../slices/team.rune": {
       selectTeam: () => ({ id: 1, ...teamSettings, TeamRoles: [{ user_id: 7, role }] }),
       updateTeam: {

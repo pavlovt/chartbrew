@@ -1,18 +1,16 @@
 import React, { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import OrganizationLogo from "./TeamSso/OrganizationLogo";
 import useOrganization from "./TeamSso/useOrganization";
-import { clearUser, selectUser } from "../slices/user";
+import { clearUser, selectUser } from "../slices/user.rune";
 import { removeAuthToken } from "../modules/auth";
 
 function UserInvite() {
   const navigate = useNavigate();
   const fetchRef = useRef(null);
-  const dispatch = useDispatch();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const org = useOrganization();
 
   useEffect(() => {
@@ -27,7 +25,7 @@ function UserInvite() {
     const token = params.get("token");
 
     removeAuthToken();
-    await dispatch(clearUser(true));
+    clearUser();
 
     setTimeout(() => {
       if (route === "login") {

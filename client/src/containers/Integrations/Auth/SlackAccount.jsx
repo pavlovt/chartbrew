@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Button, Separator, Surface } from "@heroui/react";
-import { useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 import { LuArrowLeft } from "react-icons/lu";
 
 import { API_HOST } from "../../../config/settings";
 import { getAuthToken } from "../../../modules/auth";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 
 function SlackAccount() {
   const navigate = useNavigate();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [token, setToken] = useState(() => new URLSearchParams(window.location.search).get("token"));
   const [data, setData] = useState(null);
   const [error, setError] = useState("");

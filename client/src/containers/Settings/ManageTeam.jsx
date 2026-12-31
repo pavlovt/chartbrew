@@ -1,12 +1,11 @@
 import React, { lazy, Suspense } from "react";
 import PropTypes from "prop-types";
-import { useSelector } from "react-redux";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import CupLoader from "../../components/CupLoader";
 import { selectTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { cn } from "../../modules/utils";
 import ManageUser from "./ManageUser";
 import TeamSsoSettings from "../TeamSso/TeamSsoSettings";
@@ -63,7 +62,7 @@ function TeamSettingsRoute() {
 
 function ManageTeam() {
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
   if (!team.id) {
     return (

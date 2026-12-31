@@ -20,7 +20,7 @@ import canAccess from "../../../config/canAccess";
 import availableConnections from "../../../modules/availableConnections";
 import { selectProjects } from "../../../slices/project";
 import { selectTeam } from "../../../slices/team.rune";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 import { getTeamConnections, selectConnections } from "../../../slices/connection.rune";
 import {
   clearChartTemplateResult,
@@ -93,7 +93,7 @@ function ChartDescription(props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const params = useParams();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const team = selectTeam();
   const projects = useSelector(selectProjects);
   const connections = selectConnections();

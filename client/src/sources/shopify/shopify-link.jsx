@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Button, Label, Link, ListBox, Select, Spinner } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { API_HOST } from "../../config/settings";
 import { getAuthToken } from "../../modules/auth";
 import { getTeams, selectTeams } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import OrganizationLogo from "../../containers/TeamSso/OrganizationLogo";
 
 function savedIntent() {
@@ -36,7 +36,7 @@ function SetupPage({ shop, title = "Choose a dashboard for Shopify", children })
 function ShopifyLink() {
   const dispatch = useDispatch();
   const teams = selectTeams();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const fragment = new URLSearchParams(window.location.hash.slice(1));
   const [reportTeam] = useState(() => fragment.has("shopifyLink") ? fragment.get("reportTeam") : window.sessionStorage.getItem("shopifyReportTeam"));
   const [shop] = useState(() => fragment.get("shop") || window.sessionStorage.getItem("shopifyDomain"));

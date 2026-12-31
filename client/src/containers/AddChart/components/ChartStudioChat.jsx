@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Chip, Label, ListBox, Popover } from "@heroui/react";
 import { LuChartNoAxesColumn, LuClock, LuMessageSquare, LuPlus } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import { useLocation, useNavigate } from "react-router";
 
@@ -16,7 +16,7 @@ import { getAiConversations } from "../../../api/ai";
 import { selectActiveAiConversation } from "../../../slices/ui.rune";
 import { getChart } from "../../../slices/chart";
 import { selectTeam } from "../../../slices/team.rune";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 import { didAiUpdateActiveChart } from "../chartStudioState";
 import ChartbrewAiIcon from "../../../components/ChartbrewAiIcon";
 
@@ -26,7 +26,7 @@ function ChartStudioChat({ chartId, projectId, disabled = false }) {
   const navigate = useNavigate();
   const submittedPrompt = useRef(false);
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [accessRequested, setAccessRequested] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [listOpen, setListOpen] = useState(false);

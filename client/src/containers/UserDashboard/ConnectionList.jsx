@@ -7,7 +7,7 @@ import { toast } from "react-hot-toast"
 
 import { selectTeam } from "../../slices/team.rune"
 import canAccess from "../../config/canAccess"
-import { selectUser } from "../../slices/user"
+import { selectUser } from "../../slices/user.rune"
 import getConnectionLogo from "../../modules/getConnectionLogo"
 import { duplicateConnection, removeConnection, saveConnection, selectConnections } from "../../slices/connection.rune"
 import { useTheme } from "../../modules/ThemeContext"
@@ -28,7 +28,7 @@ function ConnectionList() {
   const [viewingDuplicateModal, setViewingDuplicateModal] = useState(null);
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const connections = selectConnections();
   const projects = useSelector(selectProjects);
   const datasets = useSelector(selectDatasets);

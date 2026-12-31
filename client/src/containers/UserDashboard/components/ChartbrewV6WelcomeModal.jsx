@@ -1,10 +1,9 @@
 import React, { useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { Button, Description, Modal, Switch } from "@heroui/react";
 import { LuArrowLeft, LuArrowRight, LuPlay } from "react-icons/lu";
 import toast from "react-hot-toast";
 
-import { completeTutorial } from "../../../slices/user";
+import { completeTutorial, selectUser, selectUserLoading } from "../../../slices/user.rune";
 import { selectTeam, updateTeam } from "../../../slices/team.rune";
 import {
   CHARTBREW_V6_WELCOME_TUTORIAL, shouldShowChartbrewV6Welcome,
@@ -66,11 +65,11 @@ function ChartbrewV6WelcomeModal() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const videoRef = useRef(null);
-  const user = useSelector((state) => state.user);
+  const user = selectUser();
+  const userLoading = selectUserLoading();
   const team = selectTeam();
-  const dispatch = useDispatch();
   const canManageAi = team?.TeamRoles?.some((member) => (
-    member.user_id === user.data?.id && ["teamOwner", "teamAdmin"].includes(member.role)
+    member.user_id === user?.id && ["teamOwner", "teamAdmin"].includes(member.role)
   ));
   const showAiSettings = canManageAi && (team.aiEnabled === false || team.aiSuggestionsEnabled === false);
   const tourSteps = showAiSettings ? [...steps, {
@@ -81,7 +80,7 @@ function ChartbrewV6WelcomeModal() {
   }] : steps;
   const activeStep = tourSteps[Math.min(stepIndex, tourSteps.length - 1)];
   const isLastStep = stepIndex >= tourSteps.length - 1;
-  const isOpen = !dismissed && !user.loading && shouldShowChartbrewV6Welcome(user.data, team);
+  const isOpen = !dismissed && !userLoading && shouldShowChartbrewV6Welcome(user, team);
 
   const changeStep = (index) => {
     if (index === stepIndex) return;
@@ -102,10 +101,10 @@ function ChartbrewV6WelcomeModal() {
     if (dismissed) return;
 
     setDismissed(true);
-    dispatch(completeTutorial({
-      user_id: user.data.id,
+    completeTutorial.unwrap({
+      user_id: user.id,
       tutorial: { [CHARTBREW_V6_WELCOME_TUTORIAL]: true },
-    })).unwrap().catch(() => {
+    }).catch(() => {
       toast.error("Could not save your preference. This tour may appear again when you sign in.");
     });
   };

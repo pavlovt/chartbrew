@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Avatar } from "@heroui/react";
 import { NavLink, useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import {
   LuArrowLeft,
   LuBriefcaseBusiness,
@@ -20,7 +19,7 @@ import { VscMcp } from "react-icons/vsc";
 import canAccess from "../../config/canAccess";
 import { cn } from "../../modules/utils";
 import { getBusinessProfileLogo, selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 
 const ACCOUNT_ITEMS = [{
@@ -132,7 +131,7 @@ function SettingsSidebar() {
   const [logoUrl, setLogoUrl] = useState(null);
   const navigate = useNavigate();
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const teamInitials = team?.name
     ?.split(" ")
     .map((part) => part[0])

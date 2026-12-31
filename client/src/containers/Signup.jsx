@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router";
 import {
   Alert,
@@ -20,7 +19,7 @@ import {
   email as emailValidation,
   password as passwordValidation,
 } from "../config/validations";
-import { createUser, createInvitedUser } from "../slices/user";
+import { createUser, createInvitedUser } from "../slices/user.rune";
 
 function Signup() {
   const [loading, setLoading] = useState(false);
@@ -32,7 +31,6 @@ function Signup() {
   const [signupError, setSignupError] = useState("");
 
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const org = useOrganization(email);
   const params = new URLSearchParams(window.location.search);
   const fromShopify = params.get("shopifyLink") === "1";
@@ -64,15 +62,15 @@ function Signup() {
 
     if (params.has("inviteToken")) {
       const inviteToken = params.get("inviteToken");
-      const createResp = await dispatch(createInvitedUser({ name, email, password, inviteToken }));
-
-      if (createResp.error) {
-        setSignupError(getErrorMessage(createResp, "Error creating invited user"));
+      let userData;
+      try {
+        userData = await createInvitedUser.unwrap({ name, email, password, inviteToken });
+      } catch (error) {
+        setSignupError(getErrorMessage({ error }, "Error creating invited user"));
         setLoading(false);
         return;
       }
 
-      const userData = createResp.payload;
       let joined;
       let joinError;
       try {
@@ -98,10 +96,10 @@ function Signup() {
       return;
     }
 
-    const resp = await dispatch(createUser({ name, email, password }));
-
-    if (resp.error) {
-      setSignupError(getErrorMessage(resp, "Error creating user"));
+    try {
+      await createUser.unwrap({ name, email, password });
+    } catch (error) {
+      setSignupError(getErrorMessage({ error }, "Error creating user"));
       setLoading(false);
       return;
     }

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { useSelector } from "react-redux";
 import {
   Button,
   Description,
@@ -19,7 +18,7 @@ import CupLoader from "../../components/CupLoader";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import { deleteTeam, selectTeam, selectTeams, updateTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 
 /*
   Contains team update functionality
@@ -34,7 +33,7 @@ function TeamSettings() {
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState("");
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const teams = selectTeams();
 
   const _onTeamUpdate = () => {

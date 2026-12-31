@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from "react";
-import { useSelector } from "react-redux";
 import { Button, Surface } from "@heroui/react";
 import { useNavigate } from "react-router";
 import { LuArrowRight } from "react-icons/lu";
@@ -10,7 +9,7 @@ import {
   getTeamIntegrations,
 } from "../../slices/integration.rune";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import ShopifyIntegrationsList from "./components/ShopifyIntegrationsList";
 import { getSourcePlugin } from "../../sources";
 import { canCreateSourceConnections } from "../../sources/sourceAvailability";
@@ -23,7 +22,7 @@ function Integrations() {
   const navigate = useNavigate();
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const shopifyAvailable = useShopifyApp(canCreateSourceConnections(getSourcePlugin("shopify")));
   const initRef = useRef(false);
 

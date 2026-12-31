@@ -13,14 +13,15 @@ Done:
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
 - Findings C-1 to C-10 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 4 in Redux (`chart`, `dataset`, `project`, `user`),
-8 moved (`alert`, `chartTemplate`, `connection`, `integration`, `savedQuery`, `team`, `template`, `ui`).
+Slices: 3 in Redux (`chart`, `dataset`, `project`),
+9 moved (`alert`, `chartTemplate`, `connection`, `integration`, `savedQuery`, `team`, `template`, `ui`, `user`).
 
 Next step: C3. A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
 template smoke flow (`CustomTemplates.jsx`).
 
 Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`,
-and `client/src/actions/connection.js` (only the unused `reducers/project.js` imports it).
+`client/src/actions/connection.js` (only the unused `reducers/project.js` imports it) and `client/src/actions/user.js`
+(`actions/tutorial.js` imports it).
 
 ## Pattern: moving one slice
 
@@ -54,6 +55,7 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 | thunk that reads | `export const getX = read(data, (input) => { asked.id = input.id; })` |
 | thunk that reads and whose answer goes to its caller (run several times at once, one item into a list, or nothing kept) | `export const getX = write((input) => api.get(url))`, which sets `$state` or `data.set(next)` where the reducer kept the answer: not a `resource`, so each caller gets its own answer (C-9) |
 | `fulfilled` case that patches a list which may be loading at that moment | `patch(data, (list) => next)` of `api.rune.js`: `set()` drops a load that runs, and the list with it (C-10) |
+| a call of someone who is not signed in | `headers: { authorization: null }` on the call: the client adds the token to every call (`slices/user.rune.js`) |
 | thunk that does not look at the status, so the body of a refusal is its answer | `api.fetch(url, { cache: false, invalidates: false })` and `.json()` (`slices/connection.rune.js`); `testRequest` gives the `Response` itself |
 | a slice still in Redux reads the state of the moved one | the rune file calls listeners, at once, on each change (`onActiveTeam` of `slices/team.rune.js`), and `App.jsx` dispatches the value into that slice. Not `useSelector` over rune state: it keeps the old result |
 | thunk dispatched and then aborted (`request.abort()`) | there is no abort: the write itself leaves out a late answer that no longer applies (`getTeam`) |
@@ -63,7 +65,7 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 | `await dispatch(thunk(input)).unwrap()` | `await thunk.unwrap(input)` |
 | `.then((res) => res.payload)` / `res.error` | `run` gives the payload, or `undefined` after a failure; where the two branches differ use `unwrap(input).then(ok, failed)` |
 | `state.X.loading`, `state.X.error` | `export const selectXLoading = () => data.loading`, `data.error`; of a write: `createX.pending`, `createX.error` |
-| `extraReducers` for an action of another slice | the other rune file calls an exported function of this one. While the other slice is in Redux: a branch in the `runes` middleware in `client/src/App.jsx` |
+| `extraReducers` for an action of another slice | the other rune file calls an exported function of this one. While the other slice is in Redux: no moved slice needs it (`logout` and `clearUser` call `clearVisitor()` themselves) |
 | reset at sign-out | `groups: [visitor]` on each resource, and `onSignOut(() => { asked.id = null; })` for the source and the plain state |
 
 Why these options, so do not drop them:

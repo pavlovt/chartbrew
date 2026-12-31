@@ -1,11 +1,10 @@
 import React, { useState } from "react"
 import { Alert, Button, Label, ListBox, Select } from "@heroui/react"
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router";
 
 import { selectTeams, saveActiveTeam, selectTeam } from "../../../slices/team.rune";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 import { API_HOST } from "../../../config/settings";
 import { getAuthToken } from "../../../modules/auth";
 
@@ -14,7 +13,7 @@ function SlackAuth() {
   
   const teams = selectTeams();
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
   const navigate = useNavigate();
 

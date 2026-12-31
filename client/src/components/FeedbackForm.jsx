@@ -1,11 +1,10 @@
 import React, { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Button, Input, Label, TextArea,
   TextField,
 } from "@heroui/react";
 
-import { selectUser, sendFeedback } from "../slices/user";
+import { selectUser, sendFeedback } from "../slices/user.rune";
 import { ButtonSpinner } from "./ButtonSpinner";
 import Row from "./Row";
 import Text from "./Text";
@@ -17,18 +16,17 @@ function FeedbackForm() {
   const [feedback, setFeedback] = useState("");
   const [name, setName] = useState("");
 
-  const user = useSelector(selectUser);
-  const dispatch = useDispatch();
+  const user = selectUser();
 
   const _onSendFeedback = () => {
     setLoading(true);
     setSuccess(false);
     setSubmitError(false);
-    dispatch(sendFeedback({
+    sendFeedback.run({
       name,
       feedback,
       email: user.email,
-    }))
+    })
       .then(() => {
         setLoading(false);
         setSuccess(true);

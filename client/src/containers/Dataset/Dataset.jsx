@@ -13,7 +13,7 @@ import { getDataset, saveNewDataset, updateDataset } from "../../slices/dataset"
 import DatasetQuery from "./DatasetQuery";
 import { chartColors } from "../../config/colors";
 import useQuery from "../../modules/useQuery";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { getTeams, selectTeam } from "../../slices/team.rune";
 import { getProjects, selectProjects } from "../../slices/project";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
@@ -52,7 +52,7 @@ function Dataset() {
 
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
   const projects = useSelector(selectProjects);
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const team = selectTeam();
 
   useEffect(() => {

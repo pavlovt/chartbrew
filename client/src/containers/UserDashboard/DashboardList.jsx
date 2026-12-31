@@ -46,7 +46,7 @@ import { cn, displayInitials } from "../../modules/utils";
 import { removeProject, selectProjects, updateProject } from "../../slices/project";
 import { getTeams, saveActiveTeam, selectTeam, selectTeamMembers } from "../../slices/team.rune";
 import { getTemplates } from "../../slices/template.rune";
-import { pinDashboard, selectUser, unpinDashboard } from "../../slices/user";
+import { pinDashboard, selectUser, unpinDashboard } from "../../slices/user.rune";
 import DashboardShortcutAppearance, { DashboardShortcutMark } from "../../components/DashboardShortcutAppearance";
 
 const hasScheduleConfigured = (schedule) => {
@@ -223,7 +223,7 @@ function DashboardList() {
   const [pinSaving, setPinSaving] = useState(false);
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const projects = useSelector(selectProjects);
   const teamMembers = selectTeamMembers();
   const pinnedDashboards = user?.PinnedDashboards || [];
@@ -364,9 +364,9 @@ function DashboardList() {
     const pin = pinnedDashboards.find((pinnedDashboard) => pinnedDashboard.project_id === projectId);
     setPinSaving(true);
     try {
-      await dispatch(pin
-        ? unpinDashboard({ user_id: user.id, pin_id: pin.id })
-        : pinDashboard({ user_id: user.id, project_id: projectId })).unwrap();
+      await (pin
+        ? unpinDashboard.unwrap({ user_id: user.id, pin_id: pin.id })
+        : pinDashboard.unwrap({ user_id: user.id, project_id: projectId }));
     } catch {
       toast.error(pin ? "Could not unpin the dashboard. Try again." : "Could not pin the dashboard. Try again.");
     } finally {

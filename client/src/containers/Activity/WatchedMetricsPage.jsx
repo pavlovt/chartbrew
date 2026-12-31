@@ -28,7 +28,6 @@ import {
   LuTrash2,
   LuUser,
 } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import {
@@ -44,7 +43,7 @@ import {
 } from "../../api/observations";
 import CupLoader from "../../components/CupLoader";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import WatchMetricModal from "../Chart/components/WatchMetricModal";
 import {
   ActivityEmptyState,
@@ -260,7 +259,7 @@ MonitorAutocompleteFilter.propTypes = {
 
 function WatchedMetricsPage() {
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [loading, setLoading] = useState(true);
   const [monitors, setMonitors] = useState([]);
   const [monitorPending, setMonitorPending] = useState(false);

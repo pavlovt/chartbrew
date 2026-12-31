@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@heroui/react";
 import { LuArrowUpRight, LuMessageSquare, LuX } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import { useLocation } from "react-router";
 
 import { getAiConversation } from "../../api/ai";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { selectTeam } from "../../slices/team.rune";
 import PixelLoader from "../../components/PixelLoader";
 import {
@@ -15,7 +14,7 @@ import {
 import { isActiveConversationFor, isConversationBarHiddenOnRoute, readActiveConversation, writeActiveConversation } from "./activeConversation";
 
 export default function ActiveConversationBar() {
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const team = selectTeam();
   const active = selectActiveAiConversation();
   const modalOpen = selectAiModalOpen();

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import {
   Input,
   Button,
@@ -14,7 +14,7 @@ import { LuArrowRight } from "react-icons/lu";
 
 import { createProject } from "../slices/project";
 import canAccess from "../config/canAccess";
-import { selectUser } from "../slices/user";
+import { selectUser } from "../slices/user.rune";
 import { selectTeam } from "../slices/team.rune";
 import CustomTemplates from "../containers/Connections/CustomTemplates/CustomTemplates";
 import Row from "./Row";
@@ -50,7 +50,7 @@ function ProjectForm(props) {
   const [communityTemplate, setCommunityTemplate] = useState("");
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const canUseTemplates = canAccess("teamAdmin", user.id, team.TeamRoles);
   const connections = selectConnections();
 

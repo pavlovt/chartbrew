@@ -1,6 +1,6 @@
 import React, { Fragment, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { connect, useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { LuExternalLink, LuGripVertical, LuMinus, LuPlus, LuSearch } from "react-icons/lu";
 import { Link, useNavigate } from "react-router";
 import moment from "moment";
@@ -16,6 +16,7 @@ import ChartDatasetConfig from "./ChartDatasetConfig";
 import DraggableList from "../../../components/DraggableList";
 import { chartColors } from "../../../config/colors";
 import { selectTeam } from "../../../slices/team.rune";
+import { selectUser } from "../../../slices/user.rune";
 import canAccess from "../../../config/canAccess";
 import { selectProjects } from "../../../slices/project";
 import getDatasetDisplayName from "../../../modules/getDatasetDisplayName";
@@ -23,7 +24,8 @@ import { getBindingPresentation } from "../../../modules/visualization";
 import getDefaultCdcBindings from "../../../modules/getDefaultCdcBindings";
 
 function ChartDatasets(props) {
-  const { chartId, section, user } = props;
+  const { chartId, section } = props;
+  const user = selectUser();
 
   const chart = useSelector((state) => selectChart(state, chartId));
   const datasets = useSelector(selectDatasetsNoDrafts) || [];
@@ -390,7 +392,6 @@ function ChartDatasets(props) {
 
 ChartDatasets.propTypes = {
   chartId: PropTypes.number.isRequired,
-  user: PropTypes.object.isRequired,
   section: PropTypes.oneOf(["data", "appearance", "automation"]),
 };
 
@@ -398,10 +399,4 @@ ChartDatasets.defaultProps = {
   section: null,
 };
 
-const mapStateToProps = (state) => ({
-  user: state.user.data,
-});
-
-const mapDispatchToProps = ({});
-
-export default connect(mapStateToProps, mapDispatchToProps)(ChartDatasets);
+export default ChartDatasets;

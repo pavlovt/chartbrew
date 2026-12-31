@@ -22,7 +22,7 @@ import {
   relog,
   requestPasswordReset,
   validate2faLogin,
-} from "../slices/user";
+} from "../slices/user.rune";
 import { addTeamMember } from "../slices/team.rune";
 import { required, email as validateEmail } from "../config/validations";
 import { getAuthToken } from "../modules/auth";
@@ -58,8 +58,8 @@ function Login() {
     if (invited || !getAuthToken()) {
       setSavedSession(false);
     } else {
-      dispatch(relog()).then((result) => {
-        if (active) setSavedSession(Boolean(result.payload?.id));
+      relog.run().then((userData) => {
+        if (active) setSavedSession(Boolean(userData?.id));
       });
     }
     return () => { active = false; };
@@ -98,13 +98,7 @@ function Login() {
     setResetError("");
     setResetLoading(true);
 
-    const resp = await dispatch(requestPasswordReset(resetEmail));
-
-    if (resp.error) {
-      setResetLoading(false);
-      setResetDone(true);
-      return;
-    }
+    await requestPasswordReset.run(resetEmail);
 
     setResetLoading(false);
     setResetDone(true);
@@ -143,18 +137,17 @@ function Login() {
       login: "",
     }));
 
-    let resp = await dispatch(login({ email, password }));
-
-    if (resp.error) {
+    let userData;
+    try {
+      userData = await login.unwrap({ email, password });
+    } catch (error) {
       setErrors((currentErrors) => ({
         ...currentErrors,
-        login: getErrorMessage(resp, "Wrong email or password"),
+        login: getErrorMessage({ error }, "Wrong email or password"),
       }));
       setLoading(false);
       return;
     }
-
-    const userData = resp.payload;
 
     if (userData?.method_id) {
       setView2FaApp(true);
@@ -181,12 +174,12 @@ function Login() {
         return;
       }
 
-      resp = await dispatch(login({ email, password }));
-
-      if (resp.error) {
+      try {
+        await login.unwrap({ email, password });
+      } catch (error) {
         setErrors((currentErrors) => ({
           ...currentErrors,
-          login: getErrorMessage(resp, "Wrong email or password"),
+          login: getErrorMessage({ error }, "Wrong email or password"),
         }));
         setLoading(false);
         return;
@@ -206,23 +199,20 @@ function Login() {
       otpToken: "",
     }));
 
-    const resp = await dispatch(
-      validate2faLogin({
+    let userData;
+    try {
+      userData = await validate2faLogin.unwrap({
         ...twoFaData,
         token: otpToken,
-      })
-    );
-
-    if (resp.error) {
+      });
+    } catch (error) {
       setErrors((currentErrors) => ({
         ...currentErrors,
-        otpToken: getErrorMessage(resp, "The code is incorrect. Try again."),
+        otpToken: getErrorMessage({ error }, "The code is incorrect. Try again."),
       }));
       setLoading(false);
       return;
     }
-
-    const userData = resp.payload;
 
     if (params.has("inviteToken")) {
       let joined;

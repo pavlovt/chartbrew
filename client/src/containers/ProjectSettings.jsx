@@ -20,6 +20,7 @@ import Callout from "../components/Callout";
 import Row from "../components/Row";
 import { ButtonSpinner } from "../components/ButtonSpinner";
 import { selectTeam } from "../slices/team.rune";
+import { selectUser } from "../slices/user.rune";
 import DashboardShortcutAppearance from "../components/DashboardShortcutAppearance";
 
 /*
@@ -27,8 +28,9 @@ import DashboardShortcutAppearance from "../components/DashboardShortcutAppearan
 */
 function ProjectSettings(props) {
   const {
-    user, cleanErrors, style,
+    cleanErrors, style,
   } = props;
+  const user = selectUser();
 
   const [projectName, setProjectName] = useState("");
   const [shortcutAppearance, setShortcutAppearance] = useState({});
@@ -376,14 +378,7 @@ ProjectSettings.defaultProps = {
 
 ProjectSettings.propTypes = {
   style: PropTypes.object,
-  user: PropTypes.object.isRequired,
   cleanErrors: PropTypes.func.isRequired,
-};
-
-const mapStateToProps = (state) => {
-  return {
-    user: state.user.data,
-  };
 };
 
 const mapDispatchToProps = (dispatch) => {
@@ -392,4 +387,4 @@ const mapDispatchToProps = (dispatch) => {
   };
 };
 
-export default connect(mapStateToProps, mapDispatchToProps)(ProjectSettings);
+export default connect(null, mapDispatchToProps)(ProjectSettings);

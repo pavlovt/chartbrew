@@ -1,12 +1,11 @@
 import React, { useEffect, useRef } from "react"
-import { useSelector } from "react-redux";
 import { useParams } from "react-router";
 import { Spinner } from "@heroui/react";
 
 import { getIntegration, selectIntegrations } from "../../../slices/integration.rune";
 import SlackIntegration from "./SlackIntegration";
 import WebhookIntegration from "./WebhookIntegration";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 import { selectTeam } from "../../../slices/team.rune";
 
 function Integration() {
@@ -14,7 +13,7 @@ function Integration() {
 
   const params = useParams();
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const integration = integrations.find((i) => i.id === params.integrationId);
   const initRef = useRef(false);
 

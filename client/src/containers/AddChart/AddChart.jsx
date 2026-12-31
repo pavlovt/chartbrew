@@ -27,7 +27,7 @@ import { chartColors } from "../../config/colors";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
 import getDefaultCdcBindings from "../../modules/getDefaultCdcBindings";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { updateDataLabels, updateLegendVisibility } from "../../modules/visualization";
 
 const AUTO_NAME_PENDING_STORAGE_KEY = "__cb_pending_chart_dataset_name";
@@ -91,7 +91,7 @@ function AddChart() {
   const datasets = useSelector(selectDatasetsNoDrafts);
   const datasetLoading = useSelector((state) => state.dataset.loading);
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
   const params = useParams();
   const location = useLocation();

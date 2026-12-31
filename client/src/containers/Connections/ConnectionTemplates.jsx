@@ -24,7 +24,7 @@ import {
 import { getConnection, selectConnections } from "../../slices/connection.rune";
 import { getProjects, selectProjects } from "../../slices/project";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { showAiModal } from "../../slices/ui.rune";
 import { useTheme } from "../../modules/ThemeContext";
 import { findSourceForConnection, isSourceAiPowered } from "../../sources";
@@ -36,7 +36,7 @@ function ConnectionTemplates() {
   const { isDark } = useTheme();
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const connections = selectConnections();
   const projects = useSelector(selectProjects);
   const templates = selectChartTemplates();

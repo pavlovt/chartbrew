@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react"
 import PropTypes from "prop-types"
 import { Avatar, Badge, Button, Chip, Dropdown, Separator, Tooltip } from "@heroui/react"
 import { useNavigate } from "react-router"
-import { useDispatch, useSelector } from "react-redux"
+import { useDispatch } from "react-redux"
 import { LuActivity, LuBook, LuBookOpenText, LuFileCode2, LuGithub, LuSmile, LuSquareKanban, LuCheck, LuChevronDown, LuCoffee, LuLayers, LuLayoutGrid, LuLogOut, LuMonitor, LuMoon, LuPlug, LuPlus, LuPuzzle, LuSettings, LuSun, LuUser, LuUserPlus, LuCircleHelp } from "react-icons/lu"
 
 import { TbBrandDiscord } from "react-icons/tb"
@@ -16,7 +16,7 @@ import { getBusinessProfileLogo, getTeamMembers, saveActiveTeam, selectTeam, sel
 import { clearConnections } from "../slices/connection.rune"
 import { clearDatasets, getDatasets } from "../slices/dataset"
 import { showFeedbackModal } from "../slices/ui.rune"
-import { logout } from "../slices/user"
+import { logout, selectUser } from "../slices/user.rune"
 import { getActivityCounts } from "../api/observations"
 import { shouldResumeOnboarding } from "../containers/Onboarding/onboardingState"
 
@@ -34,7 +34,7 @@ function Sidebar({ collapsed }) {
   const [activityCount, setActivityCount] = useState(0);
   const [teamLogos, setTeamLogos] = useState({});
   
-  const user = useSelector((state) => state.user);
+  const user = selectUser();
   const team = selectTeam();
   const teams = selectTeams();
   const orderedTeams = useMemo(() => (
@@ -42,7 +42,7 @@ function Sidebar({ collapsed }) {
   ), [team, teams]);
   const teamLogoUrl = teamLogos[team?.id] || null;
   const teamInitials = getInitials(team?.name);
-  const userInitials = getInitials(user?.data?.name, "U");
+  const userInitials = getInitials(user?.name, "U");
   
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -92,7 +92,7 @@ function Sidebar({ collapsed }) {
   }, [orderedTeams, teamLogos]);
 
   const _canAccess = (role, teamRoles) => {
-    return canAccess(role, user.data.id, teamRoles);
+    return canAccess(role, user.id, teamRoles);
   };
 
   const _getActiveMenu = () => {
@@ -108,7 +108,7 @@ function Sidebar({ collapsed }) {
   const isIntegrationsActive = pathMenu === "integrations";
 
   const _getTeamRole = (teamRoles) => {
-    const role = teamRoles?.find((item) => item.user_id === user.data.id)?.role;
+    const role = teamRoles?.find((item) => item.user_id === user.id)?.role;
     if (role === "teamOwner") return "Team owner";
     if (role === "teamEditor") return "Team editor";
     if (role === "teamViewer") return "Team viewer";
@@ -129,7 +129,7 @@ function Sidebar({ collapsed }) {
     getTeamMembers.run({ team_id: team.id });
     dispatch(getDatasets({ team_id: team.id }));
 
-    if (shouldResumeOnboarding(team, user.data.id)) {
+    if (shouldResumeOnboarding(team, user.id)) {
       navigate(`/start?team=${team.id}`);
       return;
     }
@@ -460,7 +460,7 @@ function Sidebar({ collapsed }) {
             </div>
           </div>
 
-          <SidebarDashboards collapsed={collapsed} key={`${user.data.id}-${team.id}`} />
+          <SidebarDashboards collapsed={collapsed} key={`${user.id}-${team.id}`} />
         </div>
 
         <div className="flex shrink-0 flex-col border-t border-divider bg-surface pt-2">
@@ -571,10 +571,10 @@ function Sidebar({ collapsed }) {
                 {collapsed ? null : (
                   <div className="flex flex-col items-start pl-2">
                     <div className="text-sm text-foreground">
-                      {user?.data?.name}
+                      {user?.name}
                     </div>
                     <div className="text-xs text-gray-500">
-                      {user?.data?.email}
+                      {user?.email}
                     </div>
                   </div>
                 )}
@@ -589,7 +589,7 @@ function Sidebar({ collapsed }) {
                   }
 
                   if (key === "logout") {
-                    dispatch(logout());
+                    logout();
                   }
                 }}
               >

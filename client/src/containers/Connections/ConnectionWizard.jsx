@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { LuArrowLeft, LuCircleHelp, LuClipboard, LuClipboardCheck, LuCompass, LuPanelRightClose, LuSearch } from "react-icons/lu";
 import { Button, Card, Chip, Input, InputGroup, Surface, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
-import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router";
 import toast from "react-hot-toast";
 import { Link, useSearchParams } from "react-router";
@@ -18,7 +17,7 @@ import { filterConnectionCatalogue, getConnectionCatalogue } from "./connectionC
 import HelpBanner from "../../components/HelpBanner";
 import { generateInviteUrl, selectTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 
 const HELP_PANEL_STORAGE_KEY = "__cb_connection_help_panel_collapsed";
 
@@ -51,7 +50,7 @@ function ConnectionWizard() {
   const [searchParams] = useSearchParams();
   const params = useParams();
 
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const team = selectTeam();
 
   useEffect(() => {

@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Button, Switch, Tooltip } from "@heroui/react";
-import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router";
 import toast from "react-hot-toast";
 import { LuInfo, LuRefreshCw } from "react-icons/lu";
@@ -12,13 +11,13 @@ import { TEAM_AI_TOOLTIP } from "../Ai/aiEnablementCopy";
 import EnableAiPromptModal from "./EnableAiPromptModal";
 import TeamAiDataControls from "./TeamAiDataControls";
 import useAiAvailability from "../Ai/hooks/useAiAvailability";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 
 function TeamAiSettings() {
   const [enablingAi, setEnablingAi] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [refreshingSuggestions, setRefreshingSuggestions] = useState(false);
   const [savingSuggestions, setSavingSuggestions] = useState(false);
   const { availability, reload } = useAiAvailability({ teamId: team.id });

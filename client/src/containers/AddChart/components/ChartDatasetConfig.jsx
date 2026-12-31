@@ -52,7 +52,7 @@ import TableConfiguration from "../../../components/TableConfiguration";
 import FormulaTips from "../../../components/FormulaTips";
 import canAccess from "../../../config/canAccess";
 import { selectTeam } from "../../../slices/team.rune";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 import getConnectionLogo from "../../../modules/getConnectionLogo";
 import { useTheme } from "../../../modules/ThemeContext";
 import ChartDatasetDataSetup from "./ChartDatasetDataSetup";
@@ -320,7 +320,7 @@ function ChartDatasetConfig(props) {
     || bindingLayers.some((layer) => Boolean(layer.encoding?.breakdown))
   );
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
   const dispatch = useDispatch();
   const params = useParams();

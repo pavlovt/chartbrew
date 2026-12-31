@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router";
 
 import { getHome } from "../../api/observations";
@@ -15,7 +15,7 @@ import {
   saveActiveTeam,
   saveTeamOnboarding,
 } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import OnboardingPreferences from "./components/OnboardingPreferences";
 import OnboardingAi from "./components/OnboardingAi";
 import OnboardingBusiness from "./components/OnboardingBusiness";
@@ -36,7 +36,7 @@ function Onboarding() {
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const previewRequest = useRef(0);
   const profileSave = useRef(Promise.resolve());
   const { isNewTeam, requestedTeamId } = getOnboardingEntry(location.search);

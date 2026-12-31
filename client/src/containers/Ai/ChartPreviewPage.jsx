@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { useSelector } from "react-redux";
 import { Button } from "@heroui/react";
 import { Helmet } from "react-helmet-async";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { getAuthToken } from "../../modules/auth";
 import { API_HOST } from "../../config/settings";
 import CupLoader from "../../components/CupLoader";
@@ -11,7 +10,7 @@ import AiChartPreview from "./AiChartPreview";
 
 export default function ChartPreviewPage() {
   const { chartId } = useParams();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState(null);
   const request = useCallback(

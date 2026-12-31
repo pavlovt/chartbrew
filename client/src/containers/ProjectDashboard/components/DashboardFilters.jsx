@@ -14,7 +14,7 @@ import FieldFilter from "./FieldFilter"
 import { selectCharts } from "../../../slices/chart"
 import { createDashboardFilter, deleteDashboardFilter, reorderDashboardFilters, selectProject, updateDashboardFilter } from "../../../slices/project"
 import canAccess from "../../../config/canAccess"
-import { selectUser } from "../../../slices/user"
+import { selectUser } from "../../../slices/user.rune"
 import { selectTeam } from "../../../slices/team.rune"
 
 function DashboardFilters({ 
@@ -29,7 +29,7 @@ function DashboardFilters({
   const [filterToRemove, setFilterToRemove] = useState(null);
 
   const charts = useSelector(selectCharts);
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const team = selectTeam();
   const project = useSelector(selectProject);
   const dashboardFilters = project?.DashboardFilters || [];

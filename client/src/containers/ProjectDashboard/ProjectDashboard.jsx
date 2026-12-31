@@ -62,7 +62,7 @@ import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
 import { selectProjectMembers, selectTeam } from "../../slices/team.rune";
 import { cols, margin, widthSize } from "../../modules/layoutBreakpoints";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import UpdateSchedule from "./components/UpdateSchedule";
 import { exportMultipleChartsToExcel, canExportChart } from "../../modules/exportChart";
 import { selectProject, getProject, saveDashboardLayout } from "../../slices/project";
@@ -146,7 +146,7 @@ function ProjectDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const charts = useSelector(selectCharts);
   const effectiveDashboardFilters = filters?.[params.projectId] || [];
   const { observeChart, retryChart } = useDashboardChartData({

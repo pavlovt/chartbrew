@@ -11,12 +11,12 @@ import { cn } from "../modules/utils";
 import { getSidebarDashboards, readDashboardVisits } from "../modules/sidebarDashboards";
 import { getProjects, selectProjects } from "../slices/project";
 import { selectTeam } from "../slices/team.rune";
-import { pinDashboard, selectUser, unpinDashboard } from "../slices/user";
+import { pinDashboard, selectUser, unpinDashboard } from "../slices/user.rune";
 import { DashboardShortcutMark } from "./DashboardShortcutAppearance";
 
 function SidebarDashboards({ collapsed }) {
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const projects = useSelector(selectProjects);
   const loading = useSelector((state) => state.project.loading);
   const loadError = useSelector((state) => state.project.error);
@@ -56,9 +56,9 @@ function SidebarDashboards({ collapsed }) {
     const pin = user.PinnedDashboards?.find((item) => `${item.project_id}` === `${dashboard.id}`);
     setSaving(true);
     try {
-      await dispatch(pin
-        ? unpinDashboard({ user_id: user.id, pin_id: pin.id })
-        : pinDashboard({ user_id: user.id, project_id: dashboard.id })).unwrap();
+      await (pin
+        ? unpinDashboard.unwrap({ user_id: user.id, pin_id: pin.id })
+        : pinDashboard.unwrap({ user_id: user.id, project_id: dashboard.id }));
     } catch {
       toast.error(pin ? "Could not unpin the dashboard. Try again." : "Could not pin the dashboard. Try again.");
     } finally {

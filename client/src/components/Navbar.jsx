@@ -10,7 +10,7 @@ import {
 } from "react-icons/lu";
 import { TbBrandDiscord } from "react-icons/tb";
 
-import { logout, selectUser } from "../slices/user";
+import { logout, selectUser } from "../slices/user.rune";
 import FeedbackForm from "./FeedbackForm";
 import cbLogo from "../assets/logo_blue.png";
 import cbLogoInverted from "../assets/logo_inverted.png";
@@ -34,7 +34,7 @@ function NavbarContainer() {
   const team = selectTeam();
   const teams = selectTeams();
   const project = useSelector((state) => state.project.active);
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const aiModalOpen = selectAiModalOpen();
 
   const { theme, setTheme, isDark } = useTheme();
@@ -274,7 +274,7 @@ function NavbarContainer() {
             <Dropdown.Menu
               onAction={(key) => {
                 if (key === "logout") {
-                  dispatch(logout());
+                  logout();
                   return;
                 }
 

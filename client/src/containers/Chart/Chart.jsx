@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { useTheme } from "../../modules/ThemeContext";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   Card, Dropdown, Button, Modal, Input, Link as LinkNext,
@@ -40,7 +40,7 @@ import useChartSize from "../../modules/useChartSize";
 import DatasetAlerts from "../AddChart/components/DatasetAlerts";
 import isMac from "../../modules/isMac";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { exportChartToExcel, canExportChart } from "../../modules/exportChart";
 import ChartSharing from "./components/ChartSharing";
 import {
@@ -119,7 +119,7 @@ function Chart(props) {
   } = props;
 
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
   const params = useParams();
   const navigate = useNavigate();

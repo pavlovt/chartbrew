@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { connect, useDispatch, useSelector } from "react-redux";
+import { connect, useDispatch } from "react-redux";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { dashboardLoginPath, needsDashboardSignIn } from "../TeamSso/api";
 import LoadingScreen from "../../components/LoadingScreen";
 import NoAccessPage from "../../components/NoAccessPage";
 import { linkedTeamId } from "../../modules/oauthReturn";
-import { relog } from "../../slices/user";
+import { relog, selectUser, selectUserLoading } from "../../slices/user.rune";
 import { cleanErrors as cleanErrorsAction } from "../../actions/error";
 import { getProjects } from "../../slices/project";
 import { getTeamConnections } from "../../slices/connection.rune";
@@ -34,7 +34,8 @@ function UserDashboard(props) {
   const team = selectTeam();
   const teams = selectTeams();
 
-  const user = useSelector((state) => state.user);
+  const user = selectUser();
+  const userLoading = selectUserLoading();
 
   const teamsRef = useRef(null);
   const [teamsLoaded, setTeamsLoaded] = useState(false);
@@ -61,9 +62,9 @@ function UserDashboard(props) {
 
     if (!initRef.current) {
       initRef.current = true;
-      dispatch(relog())
-        .then((data) => {
-          if (data?.payload?.id) {
+      relog.run()
+        .then((userData) => {
+          if (userData?.id) {
             return getTeams.run().then(() => setTeamsLoaded(true));
           } else {
             throw new Error("No user");
@@ -76,10 +77,10 @@ function UserDashboard(props) {
   }, []);
 
   useEffect(() => {
-    if (user.data.id && !user.loading) {
+    if (user.id && !userLoading) {
       _checkParameters();
     }
-  }, [user]);
+  }, [user, userLoading]);
 
   useEffect(() => {
     if (requestedTeam) {
@@ -89,7 +90,7 @@ function UserDashboard(props) {
     }
     if (teams && teams.length > 0 && !teamsRef.current) {
       teamsRef.current = true;
-      let selectedTeam = teams.find((t) => t.TeamRoles.find((tr) => tr.role === "teamOwner" && tr.user_id === user.data.id));
+      let selectedTeam = teams.find((t) => t.TeamRoles.find((tr) => tr.role === "teamOwner" && tr.user_id === user.id));
       
       const storageActiveTeam = window.localStorage.getItem("__cb_active_team");
       if (storageActiveTeam) {
@@ -132,7 +133,7 @@ function UserDashboard(props) {
     return <NoAccessPage />;
   }
 
-  if (!user.data.id || !team?.id || (requestedTeam && String(team.id) !== requestedTeam)) {
+  if (!user.id || !team?.id || (requestedTeam && String(team.id) !== requestedTeam)) {
     return <LoadingScreen label="Loading your workspace" />;
   }
 
@@ -166,7 +167,7 @@ function UserDashboard(props) {
 
       {!isChartEditor && <div className="h-4" />}
 
-      {!requestedTeam && <ChartbrewV6WelcomeModal key={user.data.id} />}
+      {!requestedTeam && <ChartbrewV6WelcomeModal key={user.id} />}
     </div>
   );
 }

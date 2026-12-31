@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import { Button, Checkbox, Label, ListBox, Select, Spinner } from "@heroui/react";
 import { Helmet } from "react-helmet-async";
 import { LuShieldCheck } from "react-icons/lu";
 import { MCP_PERMISSIONS, mcpOAuthRequest } from "../api/mcpOAuth";
-import { selectUser } from "../slices/user";
+import { selectUser } from "../slices/user.rune";
 
 export default function McpConsent() {
   const { search } = useLocation();
   const navigate = useNavigate();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const requestId = new URLSearchParams(search).get("request");
   const [info, setInfo] = useState(null);
   const [teamId, setTeamId] = useState(null);

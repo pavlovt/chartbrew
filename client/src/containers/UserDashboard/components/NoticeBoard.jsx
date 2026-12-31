@@ -3,22 +3,20 @@ import {
 } from "@heroui/react";
 import React, { useState } from "react"
 import { LuCirclePlay, LuShieldCheck, LuX } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router";
 
-import { completeTutorial, selectUser } from "../../../slices/user";
+import { completeTutorial, selectUser } from "../../../slices/user.rune";
 import startVideoThumbnail from "../../../assets/quick-start-video.jpg";
 import QuickStartVideo from "../../../components/QuickStartVideo";
 
 function NoticeBoard() {
   const [showQuickStart, setShowQuickStart] = useState(false);
 
-  const user = useSelector(selectUser);
+  const user = selectUser();
 
-  const dispatch = useDispatch();
 
   const _onCompleteTutorials = (data) => {
-    dispatch(completeTutorial({ user_id: user.id, tutorial: data }));
+    completeTutorial.run({ user_id: user.id, tutorial: data });
   };
 
   return (

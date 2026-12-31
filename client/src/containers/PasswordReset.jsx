@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { connect, useDispatch } from "react-redux";
+import { connect } from "react-redux";
 import { PropTypes } from "prop-types";
 import { Link, useNavigate } from "react-router";
 import {
   Button, Input,
 } from "@heroui/react";
 
-import { changePasswordWithToken } from "../slices/user";
+import { changePasswordWithToken } from "../slices/user.rune";
 import { cleanErrors as cleanErrorsAction } from "../actions/error";
 import cbLogoSmall from "../assets/logo_inverted.png";
 import cbLogo from "../assets/logo_blue.png";
@@ -30,7 +30,6 @@ function PasswordReset(props) {
   const navigate = useNavigate();
 
   const { isDark } = useTheme();
-  const dispatch = useDispatch();
 
   useEffect(() => {
     cleanErrors();
@@ -51,11 +50,11 @@ function PasswordReset(props) {
     setLoading(true);
     setSuccess(false);
     setError(false);
-    dispatch(changePasswordWithToken({
+    changePasswordWithToken.run({
       token: params.get("token"),
       hash: params.get("hash"),
       password,
-    }))
+    })
       .then(() => {
         setSuccess(true);
         setLoading(false);

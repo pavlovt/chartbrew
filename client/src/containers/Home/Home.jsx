@@ -14,7 +14,6 @@ import {
   LuTrendingUp,
 } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
@@ -27,7 +26,7 @@ import {
 } from "../../api/observations";
 import CupLoader from "../../components/CupLoader";
 import { selectTeam } from "../../slices/team.rune";
-import { completeTutorial, selectUser } from "../../slices/user";
+import { completeTutorial, selectUser } from "../../slices/user.rune";
 import { DashboardShortcutMark } from "../../components/DashboardShortcutAppearance";
 import HomeAsk from "../Ai/HomeAsk";
 import SummaryScheduleModal from "../Activity/SummaryScheduleModal";
@@ -172,10 +171,9 @@ function getActivityIcon(row) {
 }
 
 function Home() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [data, setData] = useState(null);
   const [digests, setDigests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -302,10 +300,10 @@ function Home() {
 
   const dismissOnboarding = () => {
     setOnboardingDismissed(true);
-    dispatch(completeTutorial({
+    completeTutorial.unwrap({
       tutorial: { [onboardingDismissedKey]: true },
       user_id: user.id,
-    })).unwrap().catch(() => {
+    }).catch(() => {
       setOnboardingDismissed(false);
       toast.error("Could not dismiss Get started");
     });

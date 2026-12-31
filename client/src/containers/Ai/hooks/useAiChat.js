@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 
 import {
   getAiConversation, getAiTools, placeAiChartPreview, promoteAiSession, respondAi,
 } from "../../../api/ai";
 import socketClient from "../../../modules/socketClient";
-import { selectUser } from "../../../slices/user";
+import { selectUser } from "../../../slices/user.rune";
 import {
   clearInlineAiConversationKey, dismissAiConversation, setActiveAiConversation, setInlineAiConversationKey,
   updateActiveAiConversation,
@@ -18,7 +18,7 @@ function useAiChat({
   persistence = "persistent",
   teamId,
 }) {
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const dispatch = useDispatch();
   const requestIdRef = useRef(0);
   const sessionIdRef = useRef(null);

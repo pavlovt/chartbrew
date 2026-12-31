@@ -12,7 +12,7 @@ import { selectConnections } from "../../slices/connection.rune";
 import { deleteDataset, deleteDrafts, duplicateDataset, getDatasets, getRelatedCharts, selectDatasets, updateDataset } from "../../slices/dataset";
 import { useTheme } from "../../modules/ThemeContext";
 import canAccess from "../../config/canAccess";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import { selectProjects } from "../../slices/project";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
 
@@ -45,7 +45,7 @@ function DatasetList() {
   const team = selectTeam();
   const connections = selectConnections();
   const datasets = useSelector(selectDatasets);
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const projects = useSelector(selectProjects);
   const { isDark } = useTheme();
   const navigate = useNavigate();

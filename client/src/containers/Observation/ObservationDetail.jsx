@@ -18,7 +18,6 @@ import {
   LuTrendingUp,
 } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import {
@@ -38,7 +37,7 @@ import {
 } from "../../modules/observationFormat";
 import CupLoader from "../../components/CupLoader";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import ObservationInvestigation from "../Ai/ObservationInvestigation";
 
 const EDIT_ROLES = new Set(["projectAdmin", "projectEditor", "teamEditor", "teamAdmin", "teamOwner"]);
@@ -61,7 +60,7 @@ function ObservationDetail() {
   const { observationId } = useParams();
   const navigate = useNavigate();
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [loading, setLoading] = useState(true);
   const [observation, setObservation] = useState(null);
   const [driverAnalysis, setDriverAnalysis] = useState(null);

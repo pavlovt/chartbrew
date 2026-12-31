@@ -2,13 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Accordion, Button, Link, Spinner, Surface } from "@heroui/react";
 import { LuCheck, LuCopy, LuExternalLink } from "react-icons/lu";
 import { SiCursor } from "react-icons/si";
-import { useSelector } from "react-redux";
 import { VscClaude, VscMcp, VscOpenai } from "react-icons/vsc";
 import toast from "react-hot-toast";
 
 import { API_HOST } from "../../config/settings";
 import { selectTeam } from "../../slices/team.rune";
-import { selectUser } from "../../slices/user";
+import { selectUser } from "../../slices/user.rune";
 import canAccess from "../../config/canAccess";
 import AuthorizedApps from "./AuthorizedApps";
 import { getMcpSetup } from "./mcpSetup";
@@ -18,7 +17,7 @@ import museLogo from "../../assets/ai-muse.svg";
 
 export default function McpSettings() {
   const team = selectTeam();
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const [setup, setSetup] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);

@@ -1,6 +1,6 @@
 import React, { useEffect, lazy, Suspense, useRef } from "react";
 import PropTypes from "prop-types";
-import { connect, useDispatch, useSelector } from "react-redux";
+import { connect, useDispatch } from "react-redux";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { semanticColors } from "../lib/themeTokens";
 import { Helmet } from "react-helmet-async";
@@ -17,7 +17,7 @@ import UserDashboard from "./UserDashboard/UserDashboard";
 import {
   relog, areThereAnyUsers,
   selectUser,
-} from "../slices/user";
+} from "../slices/user.rune";
 import { getTeams, saveActiveTeam, selectTeam, selectTeams } from "../slices/team.rune";
 import { selectFeedbackModalOpen, hideFeedbackModal, selectAiModalOpen, hideAiModal, toggleAiModal, setActiveAiConversation, showAiModal } from "../slices/ui.rune";
 import { cleanErrors as cleanErrorsAction } from "../actions/error";
@@ -133,7 +133,7 @@ function authenticatePage() {
 function Main(props) {
   const { cleanErrors } = props;
 
-  const user = useSelector(selectUser);
+  const user = selectUser();
   const team = selectTeam();
   const teams = selectTeams();
   const feedbackModal = selectFeedbackModalOpen();
@@ -161,15 +161,15 @@ function Main(props) {
     cleanErrors();
     if (!location.pathname.match(/\/chart\/\d+\/embedded/g)) {
       if (pathname !== "/login") {
-        dispatch(relog()).then((result) => {
-          if (!result.payload?.id) authenticatePage();
+        relog.run().then((userData) => {
+          if (!userData?.id) authenticatePage();
           else if (pathname !== "/integrations/shopify/link") getTeams.run();
         });
       }
 
-      dispatch(areThereAnyUsers())
+      areThereAnyUsers.run()
         .then((anyUsers) => {
-          if (anyUsers?.payload?.areThereAnyUsers === false && (pathname === "/login" || pathname === "/")) {
+          if (anyUsers?.areThereAnyUsers === false && (pathname === "/login" || pathname === "/")) {
             navigate(new URLSearchParams(location.search).has("shopifyLink") ? "/signup?shopifyLink=1" : "/signup");
           }
         });
