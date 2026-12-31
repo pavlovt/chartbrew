@@ -973,3 +973,206 @@ test("a failed load of the dashboards can be tried again, and a quick change of 
     .toBeVisible();
   await expect(page.getByText("Region bars", { exact: true })).toHaveCount(0);
 });
+
+// Added with the dataset slice (C4), first run on the Redux slice
+const datasetsPath = ({ teamId }) => `/team/${teamId}/datasets`;
+const editor = (page) => page.getByRole("region", { name: "Query editor" });
+const results = (page) => page.getByRole("region", { name: "Query results" });
+
+async function writeQuery(page, query) {
+  await editor(page).locator(".monaco-editor .view-lines").click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.insertText(query);
+}
+
+test("a dataset is created, its request runs with a variable, and a failed query says so", async ({ page, owner, guard }) => {
+  const name = unique("dataset");
+  const created = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith(datasetsPath(owner))) created.push(request);
+  });
+  // The answer for a dataset that has no request yet
+  guard.allow("GET", /\/datasets\/\d+\/dataRequests$/, 404);
+  let id;
+  try {
+    await page.goto("/datasets");
+    await page.getByRole("button", { name: "Create dataset" }).click();
+    await expect(page).toHaveURL(/\/datasets\/\d+$/);
+    id = Number(page.url().split("/").at(-1));
+    const stored = () => call(owner.token, "GET", `${datasetsPath(owner)}/${id}`);
+
+    await expect(page.getByText("Select a connection")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save dataset" })).toBeDisabled();
+    await page.getByPlaceholder("Search connections").fill("Own database");
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    // The first request becomes the main one
+    await expect(page.getByRole("tab", { name: /Own database.*main/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save dataset" })).toBeEnabled();
+
+    await writeQuery(page, "SELECT region, amount FROM mig_sales WHERE region = {{place}}");
+    const variable = editor(page).locator(".cb-monaco-variable").first();
+    const settings = page.getByRole("dialog").filter({ hasText: "Variable settings" });
+    await variable.click();
+    await settings.getByLabel("Default value").fill("east");
+    await settings.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Variable saved successfully")).toBeVisible();
+    await expect(settings).toBeHidden();
+
+    const table = results(page).getByRole("grid", { name: "Results table" });
+    await page.getByRole("button", { name: "Run query" }).click();
+    await expect(table.getByText("east", { exact: true }).first()).toBeVisible();
+    await expect(table.getByText("west", { exact: true })).toHaveCount(0);
+
+    // The saved variable is changed, not added again
+    await variable.click();
+    await expect(settings.getByLabel("Default value")).toHaveValue("east");
+    await settings.getByLabel("Default value").fill("west");
+    await settings.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(settings).toBeHidden();
+    await page.getByRole("button", { name: "Run query" }).click();
+    await expect(table.getByText("west", { exact: true }).first()).toBeVisible();
+    await expect(table.getByText("east", { exact: true })).toHaveCount(0);
+    await variable.click();
+    await settings.getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByText("Variable deleted successfully")).toBeVisible();
+    await variable.click();
+    await expect(settings.getByRole("button", { name: "Remove" })).toHaveCount(0);
+    await settings.getByRole("button", { name: "Close" }).last().click();
+
+    // A query that fails shows the reason; the next one that works shows its rows again
+    guard.allow("POST", /\/dataRequests\/\d+\/request$/, 400);
+    await writeQuery(page, "SELECT missing_column FROM mig_sales");
+    await page.getByRole("button", { name: "Run query" }).click();
+    await expect(results(page).getByText(/missing_column/).first()).toBeVisible();
+    await writeQuery(page, "SELECT region, amount FROM mig_sales WHERE region = 'east'");
+    await page.getByRole("button", { name: "Run query" }).click();
+    await results(page).getByRole("tab", { name: "Table" }).click();
+    await expect(table.getByText("east", { exact: true }).first()).toBeVisible();
+
+    await writeQuery(page, "SELECT region, amount FROM mig_sales WHERE region = 'west'");
+    await page.getByRole("button", { name: "Save request" }).click();
+    await expect.poll(async () => (await stored()).DataRequests[0].query).toContain("'west'");
+
+    const save = page.getByRole("dialog").filter({ hasText: "Assign dashboard tags" });
+    await page.getByRole("button", { name: "Save dataset" }).click();
+    await save.getByLabel("Dataset name").fill(name);
+    await save.getByRole("button", { name: "Save dataset" }).click();
+    await expect(page.getByRole("heading", { name: "Create a chart from this dataset" })).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await expect(save).toBeHidden();
+    await expect(page.getByRole("link", { name }).first()).toBeVisible();
+    expect(await stored()).toMatchObject({ name, draft: false, main_dr_id: (await stored()).DataRequests[0].id });
+    expect(created).toHaveLength(1);
+
+    await page.getByRole("button", { name: "Request actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete request" }).click();
+    await expect(page.getByText("Select a connection")).toBeVisible();
+    await expect.poll(async () => (await stored()).DataRequests).toEqual([]);
+    await goTo(page, "Datasets");
+    await expect(page.getByRole("grid", { name: "Dataset list" }).getByText(name)).toBeVisible();
+  } finally {
+    // It has the name of the app until it is saved, so the sweep does not find it
+    if (id) {
+      const { DataRequests: requests } = await call(owner.token, "GET", `${datasetsPath(owner)}/${id}`);
+      for (const request of requests) await call(owner.token, "DELETE", `${datasetsPath(owner)}/${id}/dataRequests/${request.id}`);
+      await call(owner.token, "DELETE", `${datasetsPath(owner)}/${id}`);
+    }
+  }
+});
+
+test("two data requests are joined and compiled, and the join is still there after a reload", async ({ page, owner }) => {
+  const dataset = await createDataset(owner, unique("joined"));
+  await page.goto(`/datasets/${dataset.id}`);
+  await page.getByRole("button", { name: "Add data request" }).click();
+  await page.getByPlaceholder("Search connections").fill("Own database");
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await expect(page.getByRole("tab", { name: /needs config/ })).toBeVisible();
+  await writeQuery(page, "SELECT region, count(*)::int AS orders FROM mig_sales GROUP BY region ORDER BY region");
+  await page.getByRole("button", { name: "Run query" }).click();
+  await expect(results(page).getByRole("grid", { name: "Results table" }).getByText("orders")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Join settings" }).click();
+  await page.getByRole("button", { name: "Join with another source" }).click();
+  await page.getByRole("button", { name: /Select a source/ }).last().click();
+  await page.getByRole("option").nth(1).click();
+  await expect(page.getByRole("option")).toHaveCount(0);
+  // The fields come from the answers of the two requests
+  for (const [index, field] of [[0, "region"], [1, "region"]]) {
+    await expect(async () => {
+      await page.getByRole("button", { name: /Select a field/ }).nth(index).click();
+      await page.getByRole("option", { name: field, exact: true }).click({ timeout: 2000 });
+    }).toPass();
+    await expect(page.getByRole("option")).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Compile dataset data" }).click();
+  await expect(page.locator(".Dataset-result-tut").getByText(/orders/).first()).toBeVisible();
+  await expect(page.locator(".Dataset-result-tut").getByText(/total/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
+
+  await page.reload();
+  await expect(page.getByRole("tab", { name: /Join settings.*1 join/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /joined/ })).toBeVisible();
+});
+
+test("datasets are duplicated, tagged and deleted from the list, and a failure says so", async ({ page, owner, guard }) => {
+  const project = await createDashboardWithChart(owner, unique("board"), unique("chart"));
+  const all = () => call(owner.token, "GET", datasetsPath(owner));
+  const mine = async () => (await all()).filter((item) => item.name.startsWith(PREFIX));
+  const [{ name }] = await mine();
+  const extra = unique("extra");
+  await createDataset(owner, extra);
+  const list = page.getByRole("grid", { name: "Dataset list" });
+  const rows = (text) => list.getByRole("row").filter({ hasText: text });
+  const choose = async (text, option) => {
+    await rows(text).first().getByRole("button").last().click();
+    await page.getByRole("menuitem", { name: option }).click();
+  };
+  const dialog = page.getByRole("dialog");
+
+  await page.goto("/datasets");
+  await expect(rows(extra)).toHaveCount(1);
+  const copies = /\/datasets\/\d+\/duplicate$/;
+  guard.allow("POST", copies, 500);
+  await page.route(copies, (route) => route.fulfill({ status: 500, body: "no" }));
+  await choose(extra, "Duplicate dataset");
+  await dialog.getByRole("button", { name: "Duplicate" }).click();
+  await expect(page.getByText("Failed to duplicate dataset")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(rows(extra)).toHaveCount(1);
+  await page.unroute(copies);
+  await choose(extra, "Duplicate dataset");
+  await dialog.getByRole("button", { name: "Duplicate" }).click();
+  await expect(page.getByText("Dataset duplicated successfully")).toBeVisible();
+  await expect(rows(extra)).toHaveCount(2);
+
+  await choose(name, "Edit tags");
+  await dialog.getByText(project.name, { exact: true }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rows(name).getByText(project.name)).toHaveCount(0);
+
+  // The one with a chart says so before it goes
+  await choose(name, "Delete");
+  await expect(dialog.getByText("Related charts:")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await choose(extra, "Delete");
+  await expect(dialog.getByText("No related charts found")).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(rows(extra)).toHaveCount(1);
+
+  // One of the two cannot be deleted: the selection stays, and the second try removes it
+  const one = new RegExp(`${datasetsPath(owner)}/\\d+$`);
+  guard.allow("DELETE", one, 500);
+  await page.route(one, (route) => (route.request().method() === "DELETE"
+    ? route.fulfill({ status: 500, body: "no" }) : route.fallback()));
+  await page.getByRole("button", { name: "Select datasets" }).click();
+  await rows(extra).getByRole("checkbox").click({ force: true });
+  await page.getByRole("button", { name: "Delete selected" }).click();
+  await dialog.getByRole("button", { name: "Delete selected" }).click();
+  await expect(page.getByText("Failed to delete some of the datasets")).toBeVisible();
+  await page.unroute(one);
+  await dialog.getByRole("button", { name: "Delete selected" }).click();
+  await expect(page.getByText("Datasets deleted successfully")).toBeVisible();
+  await expect(rows(extra)).toHaveCount(0);
+  expect((await mine()).map((item) => item.name)).toEqual([name]);
+});
