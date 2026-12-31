@@ -53,15 +53,24 @@ async function apiSession({ email, team: teamName }) {
 }
 
 async function sweep({ token, teamId }) {
-  const remove = async (listPath, itemPath) => {
-    const items = await call(token, "GET", listPath);
-    for (const item of items.filter(({ name }) => name?.startsWith(PREFIX))) {
-      await call(token, "DELETE", `${itemPath}/${item.id}`);
-    }
-  };
-  await remove(`/project/team/${teamId}`, "/project");
-  await remove(`/team/${teamId}/datasets`, `/team/${teamId}/datasets`);
-  await remove(`/team/${teamId}/connections`, `/team/${teamId}/connections`);
+  const smokeItems = async (path) => (await call(token, "GET", path)).filter(({ name }) => name?.startsWith(PREFIX));
+
+  const projects = await smokeItems(`/project/team/${teamId}`);
+  // The API refuses to delete a pinned dashboard
+  const user = projects.length > 0 ? await call(token, "POST", "/user/relog") : null;
+  for (const { id } of projects) {
+    const pins = user.PinnedDashboards.filter((pin) => pin.project_id === id);
+    for (const pin of pins) await call(token, "DELETE", `/user/${user.id}/pin/${pin.id}`);
+    await call(token, "DELETE", `/project/${id}`);
+  }
+  for (const { id, DataRequests: requests } of await smokeItems(`/team/${teamId}/datasets`)) {
+    // Deleting a dataset leaves its data requests in the database
+    for (const request of requests) await call(token, "DELETE", `/team/${teamId}/datasets/${id}/dataRequests/${request.id}`);
+    await call(token, "DELETE", `/team/${teamId}/datasets/${id}`);
+  }
+  for (const { id } of await smokeItems(`/team/${teamId}/connections`)) {
+    await call(token, "DELETE", `/team/${teamId}/connections/${id}`);
+  }
 }
 
 const test = base.extend({
@@ -170,9 +179,11 @@ const options = (page, name) => page.getByRole("button", { name: `Open options f
 const card = (page, name) => page.getByRole("button").filter({ has: options(page, name) });
 
 async function expectChart(page, name) {
+  const chartCard = page.locator(".card").filter({ has: page.getByText(name, { exact: true }) });
   // Charts are only drawn once they are scrolled into view
-  await page.getByText(name, { exact: true }).last().scrollIntoViewIfNeeded();
-  const chart = page.getByRole("img", { name, exact: true });
+  await chartCard.scrollIntoViewIfNeeded();
+  // ECharts names a drawn chart after its data: "... The data is as follows: the data for east is ..."
+  const chart = chartCard.getByRole("img", { name: /The data is as follows: the data for \S+ is / });
   await expect(chart).toBeVisible();
   await expect.poll(() => chart.evaluate((element) => (
     Boolean(element.querySelector("svg path")) || [...element.querySelectorAll("canvas")].some((canvas) => (
@@ -256,14 +267,20 @@ test("a dashboard can be renamed", async ({ page, owner }) => {
   await expect(options(page, renamed)).toBeVisible();
 });
 
-test("a dashboard can be deleted", async ({ page, owner }) => {
-  const name = unique("old");
-  await createDashboard(owner, name);
-  await page.goto("/dashboards");
+async function deleteFromList(page, name) {
   await options(page, name).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const dialog = page.getByRole("dialog").filter({ hasText: "Are you sure you want to delete the dashboard?" });
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  // An open dialog hides the page behind it from role selectors
+  await expect(dialog).toBeHidden();
+}
+
+test("a dashboard can be deleted", async ({ page, owner }) => {
+  const name = unique("old");
+  await createDashboard(owner, name);
+  await page.goto("/dashboards");
+  await deleteFromList(page, name);
   await expect(options(page, name)).toBeHidden();
   await page.reload();
   await expect(options(page, "Sales dashboard")).toBeVisible();
@@ -275,14 +292,54 @@ test("a pinned dashboard stays pinned after a reload", async ({ page, owner }) =
   await createDashboard(owner, name);
   const pin = card(page, name).getByRole("button", { name: `Pin ${name}`, exact: true });
   const unpin = card(page, name).getByRole("button", { name: `Unpin ${name}`, exact: true });
-  await page.goto("/dashboards");
+  // A pin made while the page still loads can get lost, see the next test
+  await page.goto("/dashboards", { waitUntil: "networkidle" });
   await pin.click();
   await expect(unpin).toBeVisible();
-  await page.reload();
+  await page.reload({ waitUntil: "networkidle" });
   await unpin.click();
   await expect(pin).toBeVisible();
   await page.reload();
   await expect(pin).toBeVisible();
+});
+
+test("a dashboard pinned while the page still loads is shown as pinned", async ({ page, owner }) => {
+  test.fail(true, "App bug: the page restores the session twice, and the later answer overwrites a pin made in between");
+  const name = unique("early");
+  await createDashboard(owner, name);
+  let restores = 0;
+  let release;
+  const pinned = new Promise((resolve) => { release = resolve; });
+  await page.route(`${API}/user/relog`, async (route) => {
+    restores += 1;
+    const isSecond = restores === 2;
+    const response = await route.fetch();
+    if (isSecond) await pinned;
+    await route.fulfill({ response });
+  });
+  await page.goto("/dashboards");
+  const saved = page.waitForResponse((item) => item.url().endsWith("/pin") && item.request().method() === "POST");
+  await card(page, name).getByRole("button", { name: `Pin ${name}`, exact: true }).click();
+  expect((await saved).status()).toBe(200);
+  const unpin = card(page, name).getByRole("button", { name: `Unpin ${name}`, exact: true });
+  await expect(unpin).toBeVisible();
+  release();
+  await page.unrouteAll({ behavior: "wait" });
+  await page.waitForLoadState("networkidle");
+  await expect(unpin, "still pinned after the session is restored").toBeVisible({ timeout: 5000 });
+});
+
+test("a pinned dashboard can be deleted", async ({ page, owner }) => {
+  test.fail(true, "App bug: the API answers 400 because the pin still refers to the dashboard");
+  const name = unique("pinned");
+  const { id } = await createDashboard(owner, name);
+  const user = await call(owner.token, "POST", "/user/relog");
+  await call(owner.token, "POST", `/user/${user.id}/pin`, { project_id: id });
+  await page.goto("/dashboards");
+  await deleteFromList(page, name);
+  await page.reload();
+  await expect(options(page, "Sales dashboard")).toBeVisible();
+  await expect(options(page, name), "the dashboard is gone").toBeHidden();
 });
 
 test("charts are drawn, and do not leak into another dashboard", async ({ page }) => {
@@ -307,14 +364,15 @@ test("a chart can be renamed in the editor", async ({ page, owner }) => {
   await page.goto(`/dashboard/${project.id}`);
   await page.getByRole("link", { name: chartName, exact: true }).click();
   await expect(page).toHaveURL(/\/chart\/\d+\/edit/);
-  await page.getByTitle(chartName, { exact: true }).click();
-  await page.getByLabel("Chart title").fill(renamed);
+  await page.getByRole("link", { name: chartName, exact: true }).click();
+  await page.getByRole("textbox", { name: "Chart title" }).fill(renamed);
   await page.getByRole("button", { name: "Save chart title" }).click();
-  await expect(page.getByTitle(renamed, { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: renamed, exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Back to dashboard" }).click();
   await expect(page.getByRole("link", { name: renamed, exact: true })).toBeVisible();
   await expect(page.getByText(chartName, { exact: true })).toHaveCount(0);
+  await page.reload();
   await expectChart(page, renamed);
 });
 
@@ -355,17 +413,21 @@ test("selected datasets can be deleted", async ({ page, owner }) => {
   await page.getByRole("button", { name: "Delete selected" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete selected" }).click();
   await expect(page.getByText("Datasets deleted successfully")).toBeVisible();
-  await expect(list.getByText(`${group} gone`, { exact: true })).toHaveCount(0);
   await expect(list.getByText(`${group} kept`, { exact: true })).toBeVisible();
+  await expect(list.getByText(`${group} gone`, { exact: true })).toHaveCount(0);
 });
 
-test("connections can be searched and renamed", async ({ page, owner }) => {
+const createConnection = ({ token, teamId }, name) => call(token, "POST", `/team/${teamId}/connections`, {
+  name, type: "postgres", subType: "postgres", host: "127.0.0.1", port: "3232", dbName: "smoke", username: "smoke", password: "smoke",
+});
+
+test("connections can be searched and renamed", async ({ page, owner, guard }) => {
+  // App bug, asserted on its own in the next test
+  guard.allow("POST", /^\/team\/\d+\/connections\/\d+\/files$/, 400);
   // The form accepts connection names of at most 24 characters
   const name = unique("db");
   const renamed = unique("dbx");
-  await call(owner.token, "POST", `/team/${owner.teamId}/connections`, {
-    name, type: "postgres", subType: "postgres", host: "127.0.0.1", port: 3232, dbName: "smoke", username: "smoke", password: "smoke",
-  });
+  await createConnection(owner, name);
   await page.goto("/connections");
   const link = (text) => page.getByRole("link", { name: text, exact: true });
   await expect(link("Own database")).toBeVisible();
@@ -381,6 +443,15 @@ test("connections can be searched and renamed", async ({ page, owner }) => {
   await goTo(page, "Connections");
   await expect(link(renamed)).toBeVisible();
   await expect(link(name)).toHaveCount(0);
+});
+
+test("saving a connection without certificates makes no failing request", async ({ page, owner }) => {
+  test.fail(true, "App bug: the form uploads its empty certificate fields and the API answers 400");
+  const { id } = await createConnection(owner, unique("ssl"));
+  await page.goto(`/connections/${id}`);
+  await page.getByRole("button", { name: "Save connection", exact: true }).click();
+  await expect(page.getByText("Connection saved successfully")).toBeVisible();
+  // The guard fails this test on the refused upload
 });
 
 test("a team setting survives a reload", async ({ page, owner }) => {
