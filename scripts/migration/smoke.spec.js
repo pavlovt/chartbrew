@@ -1,4 +1,5 @@
 // Needs the running app and the data from seed.mjs. Everything created here is named "Smoke ..." and removed again.
+const { randomUUID } = require("node:crypto");
 const { test: base, expect } = require("../../server/node_modules/@playwright/test");
 
 const API = process.env.SEED_API || "http://localhost:3201";
@@ -61,6 +62,12 @@ async function sweep({ token, teamId }) {
   for (const { id } of projects) {
     const pins = user.PinnedDashboards.filter((pin) => pin.project_id === id);
     for (const pin of pins) await call(token, "DELETE", `/user/${user.id}/pin/${pin.id}`);
+    // Nor one that still has shared filters or share links
+    for (const [list, item] of [["dashboard-filters", "dashboard-filter"], ["share/policy", "share/policy"]]) {
+      for (const child of await call(token, "GET", `/project/${id}/${list}`)) {
+        await call(token, "DELETE", `/project/${id}/${item}/${child.id}`);
+      }
+    }
     await call(token, "DELETE", `/project/${id}`);
   }
   for (const { id, DataRequests: requests } of await smokeItems(`/team/${teamId}/datasets`)) {
@@ -772,4 +779,197 @@ test("a chart template shows the refusal of the server when its charts cannot be
   await create.click();
   await expect(page.getByText("Smoke refusal")).toBeVisible();
   await expect(create).toBeEnabled();
+});
+
+// Added before the project slice moved to rune files (C4), and first run on the Redux slice
+test("dashboard filters are saved for everyone, ordered, shown on the report and removed, and a failure puts the order back", async ({ page, owner, guard }) => {
+  const project = await createDashboardWithChart(owner, unique("board"), unique("chart"));
+  const stored = () => call(owner.token, "GET", `/project/${project.id}/dashboard-filters`);
+  for (const value of ["alpha", "beta"]) {
+    const id = randomUUID();
+    await call(owner.token, "POST", `/project/${project.id}/dashboard-filter`, {
+      id, onReport: false, configuration: { id, type: "variable", variable: value, dataType: "text", value },
+    });
+  }
+  const filters = page.locator(".min-w-min");
+  const values = () => filters.locator("input").evaluateAll((inputs) => inputs.map((input) => input.value));
+  const choose = async (value, item) => {
+    // The menu before it has closed
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+    const index = (await values()).indexOf(value);
+    await filters.locator("> div").nth(index).locator(".cursor-pointer").last().click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+
+  await page.goto(`/dashboard/${project.id}`);
+  await expect.poll(values).toEqual(["alpha", "beta"]);
+  const ordered = page.waitForResponse((item) => item.url().endsWith("/dashboard-filters/order"));
+  await choose("alpha", "Move later");
+  expect((await ordered).status()).toBe(200);
+  await expect.poll(values).toEqual(["beta", "alpha"]);
+  await page.reload();
+  await expect.poll(values).toEqual(["beta", "alpha"]);
+
+  guard.allow("PUT", /\/dashboard-filters\/order$/, 500);
+  await page.route(/\/dashboard-filters\/order$/, (route) => route.fulfill({
+    status: 500, headers: { "access-control-allow-origin": "*" }, body: "no",
+  }));
+  await choose("beta", "Move later");
+  await expect(page.getByText("Failed to update the filter order. Please try again.")).toBeVisible();
+  await expect.poll(values).toEqual(["beta", "alpha"]);
+
+  await choose("beta", "Show on report");
+  await expect(page.getByText("Filter updated successfully.")).toBeVisible();
+  // The menu follows what was saved
+  await filters.locator("> div").first().locator(".cursor-pointer").last().click();
+  await expect(page.getByRole("menuitem", { name: "Hide from report" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect((await stored()).map((item) => [item.configuration.value, item.onReport])).toEqual([["beta", true], ["alpha", false]]);
+
+  await choose("alpha", "Remove from everyone");
+  await expect(page.getByText("Filter removed from everyone successfully.")).toBeVisible();
+  await expect.poll(values).toEqual(["beta"]);
+  expect((await stored()).length).toBe(1);
+
+  // A filter that only this browser has
+  await page.evaluate(({ id, filter }) => {
+    const filters = JSON.parse(localStorage.getItem("_cb_filters") || "{}");
+    localStorage.setItem("_cb_filters", JSON.stringify({ ...filters, [id]: [...(filters[id] || []), filter] }));
+  }, { id: project.id, filter: { id: randomUUID(), type: "variable", variable: "gamma", dataType: "text", value: "gamma" } });
+  await page.reload();
+  await expect.poll(values).toEqual(["beta", "gamma"]);
+  await choose("gamma", "Save for everyone");
+  await expect(page.getByText("Filter saved for everyone successfully.")).toBeVisible();
+  expect((await stored()).map((item) => item.configuration.value)).toEqual(["beta", "gamma"]);
+});
+
+test("a share link can be changed and deleted, and a password is asked of visitors", async ({ page, browser, baseURL, owner, guard }) => {
+  const name = unique("report");
+  const chartName = unique("shown");
+  const project = await createDashboardWithChart(owner, name, chartName);
+  const { brewName } = await call(owner.token, "GET", `/project/${project.id}`);
+  const policies = () => call(owner.token, "GET", `/project/${project.id}/share/policy`);
+
+  await page.goto(`/report/${brewName}/edit`);
+  await page.getByRole("complementary", { name: "Report editor" }).getByRole("button", { name: "Share", exact: true }).click();
+  const drawer = page.getByRole("dialog").filter({ hasText: "Sharing settings" });
+  await drawer.getByRole("button", { name: "New Link" }).click();
+  await drawer.getByRole("button", { name: "Add parameter" }).click();
+  await drawer.getByPlaceholder("Parameter name").fill("region");
+  await drawer.getByPlaceholder("Parameter value").fill("east");
+  await drawer.getByRole("button", { name: "Save & Regenerate links" }).click();
+  await expect(page.getByText("Share link updated!")).toBeVisible();
+  expect((await policies())[0].params).toEqual([{ key: "region", value: "east" }]);
+  await drawer.getByText("Back to all links").click();
+  await drawer.getByRole("button", { name: "Delete Link 1" }).click();
+  await expect(page.getByText("Share link deleted!")).toBeVisible();
+  await expect(drawer.getByText("No share links created yet")).toBeVisible();
+  expect(await policies()).toEqual([]);
+
+  for (const setting of ["Allow sharing", "Require password to view"]) {
+    const toggle = drawer.getByRole("switch", { name: setting });
+    await toggle.press("Space");
+    await expect(toggle).toBeChecked();
+  }
+  await drawer.getByPlaceholder("Enter a password").fill("smoke-secret");
+  await drawer.getByRole("button", { name: "Save password" }).click();
+  await expect(drawer.getByText("Password is set")).toBeVisible();
+
+  const visitorContext = await browser.newContext({ baseURL, storageState: SIGNED_OUT });
+  guard.watch(visitorContext);
+  guard.allow("GET", /^\/project\/\d+$/, 401);
+  guard.allow("GET", new RegExp(`^/project/(dashboard/${brewName}|${brewName}/report)$`), 403);
+  // The server takes five passwords in 15 minutes for each of the two pages, so each gets one
+  const enter = async (visitor, password) => {
+    await visitor.getByPlaceholder("Enter the password here").fill(password);
+    await visitor.getByRole("button", { name: "Access report" }).click();
+  };
+  try {
+    const dashboard = await visitorContext.newPage();
+    await dashboard.goto(`/b/${brewName}`);
+    await enter(dashboard, "wrong");
+    await expect(dashboard.getByText("The password you entered is incorrect.")).toBeVisible();
+    await expect(dashboard.getByPlaceholder("Enter the password here")).toBeVisible();
+    await dashboard.evaluate(() => localStorage.removeItem("reportPassword"));
+
+    // Until the new link has its token, the drawer opens the one of the deleted link
+    const made = page.waitForResponse((item) => item.url().endsWith("/share/token") && item.request().method() === "POST");
+    await drawer.getByRole("button", { name: "New Link" }).click();
+    const { token } = await (await made).json();
+    await expect(drawer.locator(`input[value*="${token}"]`)).toBeVisible();
+    const popup = page.waitForEvent("popup");
+    await drawer.getByRole("button", { name: "Open direct link in new tab" }).click();
+    const shared = await popup;
+    await shared.waitForURL(/[?&]token=.+/);
+    const report = await visitorContext.newPage();
+    await report.goto(shared.url());
+    await enter(report, "smoke-secret");
+    await expect(report.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expectChart(report, chartName);
+  } finally {
+    await visitorContext.close();
+  }
+});
+
+test("a layout is saved, a refused layout says why, and a report keeps its changes", async ({ page, owner, guard }) => {
+  const project = await createDashboardWithChart(owner, unique("board"), unique("chart"));
+  await page.goto(`/dashboard/${project.id}`);
+  const edit = async () => {
+    await page.getByRole("button", { name: "Dashboard actions" }).click();
+    await page.getByRole("menuitem", { name: "Edit layout" }).click();
+  };
+  const save = page.getByRole("button", { name: "Save changes" }).first();
+  await edit();
+  const saved = page.waitForResponse((item) => item.url().endsWith("/layout") && item.request().method() === "PUT");
+  await save.click();
+  expect((await saved).status()).toBe(200);
+  await expect(save).toBeHidden();
+
+  guard.allow("PUT", /\/layout$/, 409);
+  await page.route(/\/project\/\d+\/layout$/, (route) => route.fulfill({
+    status: 409, headers: { "access-control-allow-origin": "*" }, json: { message: "Smoke conflict" },
+  }));
+  await edit();
+  await save.click();
+  await expect(page.getByRole("alert").getByText("Smoke conflict")).toBeVisible();
+  await page.getByRole("button", { name: "Discard edits and reload" }).click();
+  await expect(page.getByText("Smoke conflict")).toBeHidden();
+
+  const { brewName } = await call(owner.token, "GET", `/project/${project.id}`);
+  const title = unique("title");
+  await page.goto(`/report/${brewName}/edit`);
+  await page.getByLabel("Report title").fill(title);
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await expect(page.getByText("Report saved")).toBeVisible();
+  await page.goto(`/report/${brewName}`);
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+});
+
+test("a failed load of the dashboards can be tried again, and a quick change of dashboard shows the last one", async ({ page, owner, guard }) => {
+  const lists = /\/project\/team\/\d+$/;
+  guard.allow("GET", lists, 500);
+  await page.route(lists, (route) => route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "no" }));
+  await page.goto("/dashboards");
+  const retry = page.getByRole("button", { name: "Retry loading dashboards" });
+  await expect(retry).toBeVisible();
+  await page.unroute(lists);
+  await retry.click();
+  await expect(options(page, "Sales dashboard")).toBeVisible();
+  await expect(retry).toBeHidden();
+
+  const projects = await call(owner.token, "GET", `/project/team/${owner.teamId}`);
+  const slow = projects.find((item) => item.name === "Sales dashboard");
+  const quick = projects.find((item) => item.name === "Empty dashboard");
+  await page.route(new RegExp(`/project/${slow.id}\\?`), async (route) => {
+    await wait(3000);
+    await route.continue().catch(() => {});
+  });
+  await card(page, slow.name).getByRole("link", { name: slow.name }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/${slow.id}`));
+  await page.getByRole("link", { name: "Dashboards", exact: true }).click();
+  await card(page, quick.name).getByRole("link", { name: quick.name }).click();
+  await wait(4000);
+  await expect(page.getByRole("heading", { name: /What would you like to chart|Create your first chart|Connect your data/ }))
+    .toBeVisible();
+  await expect(page.getByText("Region bars", { exact: true })).toHaveCount(0);
 });
