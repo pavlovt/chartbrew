@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Checkbox, Label, ListBox, Select } from "@heroui/react";
-import { useDispatch } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
-import { createFromChartTemplate } from "../../slices/chartTemplate";
+import { createFromChartTemplate } from "../../slices/chartTemplate.rune";
 
 function ShopifyTemplateSetup({ teamId, connection, projects, templates, fixedProjectId }) {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const template = templates?.find((item) => item.source === "shopify" && item.slug === "store-report");
@@ -35,14 +33,14 @@ function ShopifyTemplateSetup({ teamId, connection, projects, templates, fixedPr
     const charts = template.charts.filter((chart) => selected.includes(chart.id));
     const range = query.has("start") ? { start: query.get("start"), end: query.get("end") } : { preset };
     try {
-      const result = await dispatch(createFromChartTemplate({
+      const result = await createFromChartTemplate.unwrap({
         team_id: teamId, source: "shopify", slug: template.slug,
         data: { connection_id: connection.id, dashboard: { type: "existing", project_id: Number(projectId) },
           chart_template_ids: charts.map((chart) => chart.id),
           dataset_template_ids: [...new Set(charts.flatMap((chart) => chart.requiredDatasetIds))],
           report_options: { range, filters: { includeTest: query.get("test") === "true", includeCanceled: query.get("canceled") !== "false" } },
         },
-      })).unwrap();
+      });
       navigate(`/dashboard/${result.project_id}`, { state: { refreshDashboard: true } });
     } catch {
       setError("Could not add these charts. Check your dashboard access and try again.");

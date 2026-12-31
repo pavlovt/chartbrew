@@ -8,7 +8,6 @@ import error from "./error";
 import dataset from "../slices/dataset";
 import dataRequest from "./dataRequest";
 import tutorial from "./tutorial";
-import chartTemplate from "../slices/chartTemplate";
 
 const AppReducer = {
   user,
@@ -20,7 +19,6 @@ const AppReducer = {
   dataRequest,
   error,
   tutorial,
-  chartTemplate,
 };
 
 export default AppReducer;

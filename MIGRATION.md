@@ -13,11 +13,11 @@ Done:
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
 - Findings C-1 to C-9 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 7 in Redux (`chart`, `chartTemplate`, `connection`, `dataset`, `project`, `team`, `user`),
-5 moved (`alert`, `integration`, `savedQuery`, `template`, `ui`).
+Slices: 6 in Redux (`chart`, `connection`, `dataset`, `project`, `team`, `user`),
+6 moved (`alert`, `chartTemplate`, `integration`, `savedQuery`, `template`, `ui`).
 
 Next step: C3. A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
-template smoke flow (`CustomTemplates.jsx`). `chartTemplate` is left in Redux (C-9).
+template smoke flow (`CustomTemplates.jsx`).
 
 Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`.
 
@@ -51,6 +51,8 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 | `createSelector(…)` | a private `const y = $derived(…)` and `export const selectY = () => y` (no moved slice has one yet: check the first with a test) |
 | a field that a thunk fills from the server | a private `resource(() => asked.id && { url, query }, { initial, keepPrevious: true, staleTime: Infinity, groups: [visitor] })`, and a private `asked = $state({ … })` with the arguments of the last read |
 | thunk that reads | `export const getX = read(data, (input) => { asked.id = input.id; })` |
+| thunk that reads and whose answer goes to its caller (run several times at once, one item into a list, or nothing kept) | `export const getX = write((input) => api.get(url))`, which sets `$state` or `data.set(next)` where the reducer kept the answer: not a `resource`, so each caller gets its own answer (C-9) |
+| one `loading` / `error` for several thunks | `loading`: `a.pending \|\| b.pending`, `true` until the last one ends; `error`: a private `$state` that each operation empties when it starts and sets when it fails (`slices/chartTemplate.rune.js`) |
 | thunk that writes, with its `fulfilled` case | `export const createX = write(async (input) => { const answer = await api.post(url, body, { invalidates: false }); data.set(next); return answer; })` |
 | `dispatch(thunk(input))`, result not used | `thunk.run(input)` |
 | `await dispatch(thunk(input)).unwrap()` | `await thunk.unwrap(input)` |

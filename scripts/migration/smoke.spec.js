@@ -747,3 +747,23 @@ test("a webhook can be created, updated, opened by its address and deleted", asy
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(list.getByText(renamed)).toHaveCount(0);
 });
+
+test("a chart template shows the refusal of the server when its charts cannot be created", async ({ page, owner, guard }) => {
+  const project = await createDashboard(owner, unique("board"));
+  await call(owner.token, "POST", `/team/${owner.teamId}/connections`, {
+    name: unique("stripe"), type: "api", subType: "stripe", host: "https://api.stripe.com/v1",
+  });
+  guard.allow("POST", /chart-templates\/stripe\/core-revenue\/create$/, 400);
+  // The refusal is played, so that nothing is created and no outside service is asked
+  await page.route(/chart-templates\/stripe\/core-revenue\/create$/, async (route) => {
+    await wait(2000);
+    await route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*" }, json: { error: "Smoke refusal" } });
+  });
+  await page.goto(`/dashboard/${project.id}/chart`);
+  await page.getByRole("button", { name: "Browse templates" }).click();
+  await page.getByRole("button", { name: /Core revenue/i }).click();
+  const create = page.getByRole("button", { name: "Create selected" });
+  await create.click();
+  await expect(page.getByText("Smoke refusal")).toBeVisible();
+  await expect(create).toBeEnabled();
+});

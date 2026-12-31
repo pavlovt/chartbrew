@@ -17,8 +17,10 @@ import getConnectionLogo from "../../modules/getConnectionLogo";
 import {
   listChartTemplates,
   selectChartTemplates,
+  selectChartTemplatesError,
+  selectChartTemplatesLoading,
   selectChartTemplateResult,
-} from "../../slices/chartTemplate";
+} from "../../slices/chartTemplate.rune";
 import { getConnection, selectConnections } from "../../slices/connection";
 import { getProjects, selectProjects } from "../../slices/project";
 import { selectTeam } from "../../slices/team";
@@ -37,10 +39,10 @@ function ConnectionTemplates() {
   const user = useSelector(selectUser);
   const connections = useSelector(selectConnections);
   const projects = useSelector(selectProjects);
-  const templates = useSelector(selectChartTemplates);
-  const result = useSelector(selectChartTemplateResult);
-  const templateLoading = useSelector((state) => state.chartTemplate.loading);
-  const templateError = useSelector((state) => state.chartTemplate.error);
+  const templates = selectChartTemplates();
+  const result = selectChartTemplateResult();
+  const templateLoading = selectChartTemplatesLoading();
+  const templateError = selectChartTemplatesError();
 
   const connection = connections.find((item) => `${item.id}` === `${params.connectionId}`);
   const source = findSourceForConnection(connection);
@@ -58,7 +60,7 @@ function ConnectionTemplates() {
 
   useEffect(() => {
     if (team?.id && hasChartTemplates && source?.id) {
-      dispatch(listChartTemplates({ team_id: team.id, source: source.id }));
+      listChartTemplates.run({ team_id: team.id, source: source.id });
     }
   }, [dispatch, hasChartTemplates, source?.id, team?.id]);
 

@@ -32,10 +32,9 @@ import {
   LuTable,
   LuUsers,
 } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
-import { createFromChartTemplate } from "../../slices/chartTemplate";
+import { createFromChartTemplate } from "../../slices/chartTemplate.rune";
 
 const TEMPLATE_ICONS = {
   BadgeDollarSign: LuBadgeDollarSign,
@@ -183,7 +182,6 @@ function StripeTemplateSetup(props) {
   const [isSyntheticLoading, setIsSyntheticLoading] = useState(false);
   const [hasStartedCreate, setHasStartedCreate] = useState(false);
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const visibleProjects = useMemo(() => (projects || []).filter((project) => !project.ghost), [projects]);
   const template = selectedTemplate || templates[0] || null;
@@ -291,7 +289,7 @@ function StripeTemplateSetup(props) {
       : { type: "existing", project_id: selectedProjectId };
 
     setHasStartedCreate(true);
-    dispatch(createFromChartTemplate({
+    createFromChartTemplate.run({
       team_id: teamId,
       source: template.source,
       slug: template.slug,
@@ -301,7 +299,7 @@ function StripeTemplateSetup(props) {
         dataset_template_ids: selectedDatasetIds,
         chart_template_ids: selectedChartIds,
       },
-    }));
+    });
   };
 
   return (

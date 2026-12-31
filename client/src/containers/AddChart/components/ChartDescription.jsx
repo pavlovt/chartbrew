@@ -27,7 +27,9 @@ import {
   listChartTemplates,
   selectChartTemplateResult,
   selectChartTemplates,
-} from "../../../slices/chartTemplate";
+  selectChartTemplatesError,
+  selectChartTemplatesLoading,
+} from "../../../slices/chartTemplate.rune";
 import getDatasetDisplayName from "../../../modules/getDatasetDisplayName";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import HeroPaginationNav from "../../../components/HeroPaginationNav";
@@ -95,14 +97,14 @@ function ChartDescription(props) {
   const team = useSelector(selectTeam);
   const projects = useSelector(selectProjects);
   const connections = useSelector(selectConnections);
-  const chartTemplates = useSelector(selectChartTemplates);
-  const templateResult = useSelector(selectChartTemplateResult);
+  const chartTemplates = selectChartTemplates();
+  const templateResult = selectChartTemplateResult();
   const datasetLoading = useSelector((state) => state.dataset.loading);
   const { availability, error: aiError, isLoading: aiLoading, reload: reloadAi } = useAiAvailability({ teamId: team?.id });
   const hasData = connections.length > 0 || datasets.length > 0;
   const aiEnabled = canSubmitAiMessage(availability);
-  const templateLoading = useSelector((state) => state.chartTemplate.loading);
-  const templateError = useSelector((state) => state.chartTemplate.error);
+  const templateLoading = selectChartTemplatesLoading();
+  const templateError = selectChartTemplatesError();
 
   const canCreateDataset = team?.TeamRoles
     ? canAccess("teamAdmin", user.id, team.TeamRoles)
@@ -223,7 +225,7 @@ function ChartDescription(props) {
   useEffect(() => {
     if (!team?.id) return;
 
-    dispatch(listChartTemplates({ team_id: team.id }));
+    listChartTemplates.run({ team_id: team.id });
     setConnectionsReady(false);
     setConnectionError(false);
     dispatch(getTeamConnections({ team_id: team.id })).unwrap()
@@ -262,7 +264,7 @@ function ChartDescription(props) {
   };
 
   const _onExpandedTemplatesChange = (keys) => {
-    dispatch(clearChartTemplateResult());
+    clearChartTemplateResult();
     setExpandedTemplateKeys(keys);
   };
 

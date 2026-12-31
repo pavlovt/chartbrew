@@ -33,7 +33,7 @@ import {
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
-import { createFromChartTemplate, getChartTemplate } from "../../slices/chartTemplate";
+import { createFromChartTemplate, getChartTemplate } from "../../slices/chartTemplate.rune";
 import { getProjectCharts } from "../../slices/chart";
 import { runSourceAction } from "../../slices/connection";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
@@ -531,11 +531,11 @@ function JiraTemplateSetup(props) {
       };
     }
 
-    Promise.all(templates.map((template) => dispatch(getChartTemplate({
+    Promise.all(templates.map((template) => getChartTemplate.unwrap({
       team_id: teamId,
       source: template.source,
       slug: template.slug,
-    })).unwrap()))
+    })))
       .then((loadedTemplates) => {
         if (!isMounted) return;
         setFullTemplates(sortTemplates(loadedTemplates));
@@ -609,7 +609,7 @@ function JiraTemplateSetup(props) {
         const dashboard = projectId
           ? { type: "existing", project_id: projectId }
           : { type: "new", name: newDashboardName || "Jira Dashboard" };
-        const result = await dispatch(createFromChartTemplate({
+        const result = await createFromChartTemplate.unwrap({
           team_id: teamId,
           source: template.source,
           slug: template.slug,
@@ -623,7 +623,7 @@ function JiraTemplateSetup(props) {
               sprint_id: jiraSprintId.trim(),
             },
           },
-        })).unwrap();
+        });
 
         projectId = result.project_id;
         aggregatedResult.project_id = result.project_id;

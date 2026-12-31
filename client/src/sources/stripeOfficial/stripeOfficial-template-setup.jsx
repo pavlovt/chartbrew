@@ -39,7 +39,7 @@ import {
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
-import { createFromChartTemplate, getChartTemplate } from "../../slices/chartTemplate";
+import { createFromChartTemplate, getChartTemplate } from "../../slices/chartTemplate.rune";
 import { getProjectCharts } from "../../slices/chart";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 
@@ -472,11 +472,11 @@ function StripeOfficialTemplateSetup(props) {
       };
     }
 
-    Promise.all(templates.map((template) => dispatch(getChartTemplate({
+    Promise.all(templates.map((template) => getChartTemplate.unwrap({
       team_id: teamId,
       source: template.source,
       slug: template.slug,
-    })).unwrap()))
+    })))
       .then((loadedTemplates) => {
         if (!isMounted) return;
         setFullTemplates(sortTemplatesBySetupOrder(loadedTemplates));
@@ -550,7 +550,7 @@ function StripeOfficialTemplateSetup(props) {
         const dashboard = projectId
           ? { type: "existing", project_id: projectId }
           : { type: "new", name: newDashboardName || "Stripe Revenue" };
-        const result = await dispatch(createFromChartTemplate({
+        const result = await createFromChartTemplate.unwrap({
           team_id: teamId,
           source: template.source,
           slug: template.slug,
@@ -560,7 +560,7 @@ function StripeOfficialTemplateSetup(props) {
             dataset_template_ids: uniq(cardsForTemplate.flatMap((card) => card.datasets.map((dataset) => dataset.id))),
             chart_template_ids: mode === "dashboard" ? cardsForTemplate.map((card) => card.chart.id) : [],
           },
-        })).unwrap();
+        });
 
         projectId = result.project_id;
         aggregatedResult.project_id = result.project_id;
