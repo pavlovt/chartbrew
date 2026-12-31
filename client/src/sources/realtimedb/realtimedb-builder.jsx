@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Button, Input, InputGroup, Separator, Chip, Checkbox, Tooltip,
   Badge,
@@ -16,14 +15,13 @@ import { ButtonSpinner } from "../../components/ButtonSpinner";
 import VariableSettingsDrawer from "../../components/VariableSettingsDrawer";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
+import { getDataRequestBuilderMetadata, runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import {
-  getDataRequestBuilderMetadata,
-  runDataRequest,
-  selectDataRequests,
   createVariableBinding,
   deleteVariableBinding,
   updateVariableBinding,
-} from "../../slices/dataset";
+} from "../../slices/datasetVariables.rune";
 import DataTransform from "../../containers/Dataset/DataTransform";
 import { selectTeam } from "../../slices/team.rune";
 
@@ -49,9 +47,8 @@ function RealtimeDbBuilder(props) {
 
   const { isDark } = useTheme();
   const params = useParams();
-  const dispatch = useDispatch();
 
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const team = selectTeam();
 
   const {
@@ -102,27 +99,27 @@ function RealtimeDbBuilder(props) {
     try {
       let response;
       if (variableSettings.id) {
-        response = await dispatch(updateVariableBinding({
+        response = await updateVariableBinding.run({
           team_id: team?.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           variable_id: variableSettings.id,
           data: variableSettings,
-        }));
+        });
       } else {
-        response = await dispatch(createVariableBinding({
+        response = await createVariableBinding.run({
           team_id: team?.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           data: variableSettings,
-        }));
+        });
       }
 
       // Use the updated dataRequest from the API response, but preserve the current configuration
-      if (response.payload) {
+      if (response) {
         setFirebaseRequest({
           ...firebaseRequest,
-          ...response.payload,
+          ...response,
           route: firebaseRequest.route, // Preserve the current route being edited
           configuration: firebaseRequest.configuration,
         });
@@ -142,17 +139,17 @@ function RealtimeDbBuilder(props) {
 
     setVariableLoading(true);
     try {
-      const response = await dispatch(deleteVariableBinding({
+      const response = await deleteVariableBinding.run({
         team_id: team?.id,
         dataset_id: dataRequest.dataset_id,
         dataRequest_id: dataRequest.id,
         variable_id: variableSettings.id,
-      }));
+      });
 
-      if (response.payload) {
+      if (response) {
         setFirebaseRequest({
           ...firebaseRequest,
-          ...response.payload,
+          ...response,
           route: firebaseRequest.route,
           configuration: firebaseRequest.configuration,
         });
@@ -187,15 +184,15 @@ function RealtimeDbBuilder(props) {
     if (!connection?.id || !team?.id) return;
 
     if (params.datasetId && dataRequest?.dataset_id && dataRequest?.id) {
-      dispatch(getDataRequestBuilderMetadata({
+      getDataRequestBuilderMetadata.run({
         team_id: team?.id,
         dataset_id: dataRequest.dataset_id,
         dataRequest_id: dataRequest.id,
-      }))
+      })
         .then((data) => {
-          if (data.payload) {
-            setConnectionString(data.payload.connectionString || "");
-            setProjectId(data.payload.projectId || "");
+          if (data) {
+            setConnectionString(data.connectionString || "");
+            setProjectId(data.projectId || "");
           }
         })
         .catch(() => {});
@@ -214,7 +211,7 @@ function RealtimeDbBuilder(props) {
         }
       })
       .catch(() => {});
-  }, [connection?.id, dataRequest?.dataset_id, dataRequest?.id, dispatch, params.datasetId, team?.id]);
+  }, [connection?.id, dataRequest?.dataset_id, dataRequest?.id, params.datasetId, team?.id]);
 
   useEffect(() => {
     if (stateDrs && stateDrs.length > 0) {
@@ -236,22 +233,13 @@ function RealtimeDbBuilder(props) {
 
     onSave(firebaseRequest).then(() => {
       const getCache = !invalidateCache;
-      dispatch(runDataRequest({
+      runDataRequest.run({
         team_id: team?.id,
         dataset_id: firebaseRequest.dataset_id,
         dataRequest_id: firebaseRequest.id,
         getCache
-      }))
-        .then((data) => {
-          if (data?.error) {
-            setRequestLoading(false);
-            setRequestError(data.error);
-            toast.error("The request failed. Please check your request 🕵️‍♂️");
-            setRequestError(data.error?.message || `${data.error}`);
-            return;
-          }
-
-          const result = data.payload;
+      })
+        .then((result) => {
           if (result?.status?.statusCode >= 400) {
             setRequestError(result.response);
           }

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, Fragment } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Button, Separator, Chip, Switch, Tooltip, Link, Checkbox, Input, Popover,
   Label, ListBox, Select,
@@ -31,14 +30,13 @@ import Row from "../../components/Row";
 import VariableSettingsDrawer from "../../components/VariableSettingsDrawer";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
+import { getDataRequestBuilderMetadata, runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import {
-  getDataRequestBuilderMetadata,
-  runDataRequest,
-  selectDataRequests,
   createVariableBinding,
   deleteVariableBinding,
   updateVariableBinding,
-} from "../../slices/dataset";
+} from "../../slices/datasetVariables.rune";
 import DataTransform from "../../containers/Dataset/DataTransform";
 import { selectTeam } from "../../slices/team.rune";
 
@@ -124,9 +122,8 @@ function FirestoreBuilder(props) {
 
   const { isDark } = useTheme();
   const params = useParams();
-  const dispatch = useDispatch();
 
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const team = selectTeam();
 
   // on init effect
@@ -316,23 +313,13 @@ function FirestoreBuilder(props) {
       getCache = false;
     }
 
-    dispatch(runDataRequest({
+    runDataRequest.run({
       team_id: team?.id,
       dataset_id: params.datasetId,
       dataRequest_id: dataRequest.id,
       getCache,
-    }))
-      .then((data) => {
-        if (data?.error) {
-          setRequestLoading(false);
-          toast.error("The request failed. Please check your request 🕵️‍♂️");
-          setRequestError(data.error?.message);
-
-          if (data.error?.message && data.error.message.indexOf("COLLECTION_GROUP_ASC") > -1) {
-            setIndexUrl(data.error.message.substring(data.error.message.indexOf("https://")));
-          }
-        }
-        const result = data.payload;
+    })
+      .then((result) => {
         if (result?.status?.statusCode >= 400) {
           toast.error("The request failed. Please check your request 🕵️‍♂️");          
           setRequestError(result.response);
@@ -358,14 +345,14 @@ function FirestoreBuilder(props) {
     setCollectionsLoading(true);
 
     if (params.datasetId && dataRequest?.dataset_id && dataRequest?.id) {
-      return dispatch(getDataRequestBuilderMetadata({
+      return getDataRequestBuilderMetadata.run({
         team_id: team?.id,
         dataset_id: dataRequest.dataset_id,
         dataRequest_id: dataRequest.id,
-      }))
+      })
         .then((data) => {
-          if (data.payload?.collections) {
-            setCollectionData(data.payload.collections);
+          if (data?.collections) {
+            setCollectionData(data.collections);
           }
           setCollectionsLoading(false);
         })
@@ -574,27 +561,27 @@ function FirestoreBuilder(props) {
     try {
       let response;
       if (variableSettings.id) {
-        response = await dispatch(updateVariableBinding({
+        response = await updateVariableBinding.run({
           team_id: team?.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           variable_id: variableSettings.id,
           data: variableSettings,
-        }));
+        });
       } else {
-        response = await dispatch(createVariableBinding({
+        response = await createVariableBinding.run({
           team_id: team?.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           data: variableSettings,
-        }));
+        });
       }
 
       // Use the updated dataRequest from the API response, but preserve the current configuration
-      if (response.payload) {
+      if (response) {
         setFirestoreRequest({
           ...firestoreRequest,
-          ...response.payload,
+          ...response,
           query: firestoreRequest.query, // Preserve the current query being edited
           configuration: firestoreRequest.configuration,
         });
@@ -614,17 +601,17 @@ function FirestoreBuilder(props) {
 
     setVariableLoading(true);
     try {
-      const response = await dispatch(deleteVariableBinding({
+      const response = await deleteVariableBinding.run({
         team_id: team?.id,
         dataset_id: dataRequest.dataset_id,
         dataRequest_id: dataRequest.id,
         variable_id: variableSettings.id,
-      }));
+      });
 
-      if (response.payload) {
+      if (response) {
         setFirestoreRequest({
           ...firestoreRequest,
-          ...response.payload,
+          ...response,
           query: firestoreRequest.query,
           configuration: firestoreRequest.configuration,
         });

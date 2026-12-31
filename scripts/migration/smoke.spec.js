@@ -985,7 +985,7 @@ async function writeQuery(page, query) {
   await page.keyboard.insertText(query);
 }
 
-test("a dataset is created, its request runs with a variable, and a failed query says so", async ({ page, owner, guard }) => {
+test("a dataset is created, its request runs with a variable, and a failed query or save says so", async ({ page, owner, guard }) => {
   const name = unique("dataset");
   const created = [];
   page.on("request", (request) => {
@@ -1053,9 +1053,20 @@ test("a dataset is created, its request runs with a variable, and a failed query
     await page.getByRole("button", { name: "Save request" }).click();
     await expect.poll(async () => (await stored()).DataRequests[0].query).toContain("'west'");
 
+    // A dataset that cannot be saved stays a draft, with the form open. (The Redux slice ended the page here: it
+    // gave the page a copy of the error that is not an `Error`, and the page showed that object in a message.)
     const save = page.getByRole("dialog").filter({ hasText: "Assign dashboard tags" });
+    const one = new RegExp(`${datasetsPath(owner)}/${id}$`);
+    guard.allow("PUT", one, 500);
+    await page.route(one, (route) => (route.request().method() === "PUT"
+      ? route.fulfill({ status: 500, body: "no" }) : route.fallback()));
     await page.getByRole("button", { name: "Save dataset" }).click();
     await save.getByLabel("Dataset name").fill(name);
+    await save.getByRole("button", { name: "Save dataset" }).click();
+    await expect(page.getByText("Could not save the dataset. Please try again.")).toBeVisible();
+    await expect(save).toBeVisible();
+    expect((await stored()).draft).toBe(true);
+    await page.unroute(one);
     await save.getByRole("button", { name: "Save dataset" }).click();
     await expect(page.getByRole("heading", { name: "Create a chart from this dataset" })).toBeVisible();
     await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();

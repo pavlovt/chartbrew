@@ -39,16 +39,14 @@ async function setup() {
   const { clearVisitor } = await load(new URL("../api.rune.js", import.meta.url));
   const { follow } = await load(new URL("../../test/follow.rune.js", import.meta.url));
   const stop = follow(() => [slice.selectTeams(), slice.selectTeamMembers(), slice.selectTeam()]);
-  const active = [];
-  slice.onActiveTeam((team) => active.push(team?.id));
   const names = () => slice.selectTeams().map((team) => team.name);
-  return { slice, calls, server, active, names, clearVisitor, stop };
+  return { slice, calls, server, names, clearVisitor, stop };
 }
 
 const paths = (calls) => calls.map(({ method, path }) => `${method} ${path}`);
 
 test("the lists are read when asked, and the writes patch them and the active team", async (t) => {
-  const { slice, calls, names, active, stop } = await setup();
+  const { slice, calls, names, stop } = await setup();
   t.after(stop);
   await wait(10);
   assert.deepEqual(calls, []);
@@ -57,6 +55,7 @@ test("the lists are read when asked, and the writes patch them and the active te
   assert.deepEqual(slice.selectProjectMembers("3").map((member) => member.id), [5]);
 
   await slice.createTeam.run({ name: "New" });
+  assert.equal(slice.selectTeam().id, 9);
   await slice.updateTeam.run({ team_id: 1, data: { name: "Changed" } });
   assert.deepEqual(names(), ["Changed", "Two", "New"]);
   assert.equal(slice.selectTeam().id, 1);
@@ -65,7 +64,7 @@ test("the lists are read when asked, and the writes patch them and the active te
   assert.deepEqual(slice.selectTeamMembers().map((member) => member.TeamRoles[0].role), ["projectEditor"]);
   await slice.deleteTeam.run(2);
   assert.deepEqual(names(), ["Changed", "New"]);
-  assert.deepEqual(active, [9, 1, undefined]);
+  assert.deepEqual(slice.selectTeam(), {});
   assert.equal(await slice.generateInviteUrl.run({ team_id: 1 }), "http://invite");
   await wait(20);
   assert.deepEqual(paths(calls), [
@@ -99,13 +98,13 @@ test("a late answer for a team that was switched away from does not make it acti
 });
 
 test("sign-out leaves nothing of the team", async (t) => {
-  const { slice, calls, names, active, clearVisitor, stop } = await setup();
+  const { slice, calls, names, clearVisitor, stop } = await setup();
   t.after(stop);
   await slice.getTeams.run();
   await slice.getTeamMembers.run({ team_id: 1 });
   slice.saveActiveTeam({ id: 1 });
   clearVisitor();
   await wait(10);
-  assert.deepEqual([names(), slice.selectTeamMembers(), slice.selectTeam(), active.at(-1)], [[], [], {}, undefined]);
+  assert.deepEqual([names(), slice.selectTeamMembers(), slice.selectTeam()], [[], [], {}]);
   assert.equal(calls.length, 2);
 });

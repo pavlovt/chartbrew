@@ -2,14 +2,21 @@ import { Autocomplete, Avatar, Button, Checkbox, Chip, ProgressCircle, Dropdown,
 import React, { useEffect, useMemo, useState } from "react"
 import { LuCalendarDays, LuCopy, LuEllipsis, LuInfo, LuLayers, LuListFilter, LuMonitorX, LuPencilLine, LuPlug, LuPlus, LuSearch, LuTags, LuTrash, LuX } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import HeroPaginationNav from "../../components/HeroPaginationNav";
 import getConnectionLogo from "../../modules/getConnectionLogo";
 import { selectTeam } from "../../slices/team.rune";
 import { selectConnections } from "../../slices/connection.rune";
-import { deleteDataset, deleteDrafts, duplicateDataset, getDatasets, getRelatedCharts, selectDatasets, updateDataset } from "../../slices/dataset";
+import {
+  deleteDataset,
+  deleteDrafts,
+  duplicateDataset,
+  getDatasets,
+  getRelatedCharts,
+  selectDatasets,
+  updateDataset,
+} from "../../slices/dataset.rune";
 import { useTheme } from "../../modules/ThemeContext";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user.rune";
@@ -44,12 +51,11 @@ function DatasetList() {
 
   const team = selectTeam();
   const connections = selectConnections();
-  const datasets = useSelector(selectDatasets);
+  const datasets = selectDatasets();
   const user = selectUser();
   const projects = selectProjects();
   const { isDark } = useTheme();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   const _onCreateDataset = () => {
     navigate("/datasets/new");
@@ -57,9 +63,9 @@ function DatasetList() {
 
   useEffect(() => {
     if (team?.id) {
-      dispatch(getDatasets({ team_id: team.id }));
+      getDatasets.run({ team_id: team.id });
     }
-  }, [dispatch, team?.id]);
+  }, [team?.id]);
 
   const _onToggleSelectionMode = () => {
     setSelectionModeEnabled((prev) => {
@@ -141,11 +147,11 @@ function DatasetList() {
 
     const projectIds = datasetToEdit.project_ids || [];
 
-    await dispatch(updateDataset({
+    await updateDataset.run({
       team_id: team.id,
       dataset_id: datasetToEdit.id,
       data: { project_ids: projectIds },
-    }));
+    });
 
     setModifyingDataset(false);
     setDatasetToEdit(null);
@@ -156,9 +162,9 @@ function DatasetList() {
     setDatasetToDelete(dataset);
     setRelatedCharts([]);
 
-    dispatch(getRelatedCharts({ team_id: team.id, dataset_id: dataset.id }))
+    getRelatedCharts.run({ team_id: team.id, dataset_id: dataset.id })
       .then((charts) => {
-        setRelatedCharts(charts.payload);
+        setRelatedCharts(charts);
         setFetchingRelatedCharts(false);
       })
       .catch(() => {
@@ -168,7 +174,7 @@ function DatasetList() {
 
   const _onDeleteDataset = () => {
     setDeletingDataset(true);
-    dispatch(deleteDataset({ team_id: team.id, dataset_id: datasetToDelete.id }))
+    deleteDataset.run({ team_id: team.id, dataset_id: datasetToDelete.id })
       .then(() => {
         setDeletingDataset(false);
         setDatasetToDelete(null);
@@ -180,13 +186,13 @@ function DatasetList() {
 
   const _onDuplicateDataset = () => {
     setDuplicateDatasetLoading(true);
-    dispatch(duplicateDataset({
+    duplicateDataset.run({
       team_id: team.id,
       dataset_id: datasetToDuplicate.id,
       name: duplicateDatasetName,
-    }))
+    })
       .then((response) => {
-        if (response?.error) {
+        if (response === undefined) {
           toast.error("Failed to duplicate dataset");
         }
         else {
@@ -207,14 +213,14 @@ function DatasetList() {
 
   const _onDeleteDrafts = async() => {
     setDeletingDatasets(true);
-    const response = await dispatch(deleteDrafts({ team_id: team.id }))
+    const response = await deleteDrafts.run({ team_id: team.id });
 
-    if (response?.error) {
+    if (response === undefined) {
       toast.error("Failed to delete drafts");
     }
     else {
       toast.success("Draft datasets deleted successfully");
-      await dispatch(getDatasets({ team_id: team.id }));
+      await getDatasets.run({ team_id: team.id });
       setShowDeleteAllDrafts(false);
     }
 
@@ -226,12 +232,12 @@ function DatasetList() {
     let errorsDetected = false;
     const deletionPromises = [];
     selectedDatasets.forEach(async (datasetId) => {
-      deletionPromises.push(dispatch(deleteDataset({ team_id: team.id, dataset_id: datasetId })));
+      deletionPromises.push(deleteDataset.run({ team_id: team.id, dataset_id: datasetId }));
     });
 
     const deletionResults = await Promise.all(deletionPromises);
     deletionResults.forEach((result) => {
-      if (result?.error) {
+      if (result === undefined) {
         errorsDetected = true;
       }
     });
@@ -241,7 +247,7 @@ function DatasetList() {
     }
     else {
       toast.success("Datasets deleted successfully");
-      await dispatch(getDatasets({ team_id: team.id }));
+      await getDatasets.run({ team_id: team.id });
       setSelectedDatasets([]);
       setSelectionModeEnabled(false);
       setShowDeleteDatasets(false);

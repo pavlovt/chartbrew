@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import PropTypes from "prop-types";
-import { connect, useDispatch, useSelector } from "react-redux";
+import { connect } from "react-redux";
 import {
   Button, Popover, Separator, Input, Tooltip, Chip, Checkbox,
   Select, Autocomplete, Spinner,
@@ -15,7 +15,8 @@ import { enGB } from "date-fns/locale";
 import { LuCalendarDays, LuInfo, LuPlay, LuTrash } from "react-icons/lu";
 import { useParams } from "react-router";
 
-import { getDataRequestBuilderMetadata, runDataRequest, selectDataRequests } from "../../slices/dataset";
+import { getDataRequestBuilderMetadata, runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import {
   testRequest, getConnection,
 } from "../../slices/connection.rune";
@@ -76,9 +77,8 @@ function GaBuilder(props) {
   const { isDark } = useTheme();
   const initRef = React.useRef(null);
   const params = useParams();
-  const dispatch = useDispatch();
 
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const team = selectTeam();
 
   useEffect(() => {
@@ -95,13 +95,13 @@ function GaBuilder(props) {
   useEffect(() => {
     if (connection?.id && !metadataLoaded && team?.id) {
       if (params.datasetId && dataRequest?.dataset_id && dataRequest?.id) {
-        dispatch(getDataRequestBuilderMetadata({
+        getDataRequestBuilderMetadata.run({
           team_id: team?.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
-        }))
+        })
           .then((data) => {
-            setAnalyticsData(data.payload?.accounts || []);
+            setAnalyticsData(data?.accounts || []);
             setMetadataLoaded(true);
             _initRequest();
           })
@@ -118,7 +118,7 @@ function GaBuilder(props) {
         })
         .catch(() => {});
     }
-  }, [connection, dataRequest?.dataset_id, dataRequest?.id, dispatch, metadataLoaded, params.datasetId, team]);
+  }, [connection, dataRequest?.dataset_id, dataRequest?.id, metadataLoaded, params.datasetId, team]);
 
   useEffect(() => {
     if (accountOptions.length > 0
@@ -272,14 +272,14 @@ function GaBuilder(props) {
     setPropertyMetadataLoading(true);
 
     if (params.datasetId && dataRequest?.dataset_id && dataRequest?.id) {
-      dispatch(getDataRequestBuilderMetadata({
+      getDataRequestBuilderMetadata.run({
         team_id: team?.id,
         dataset_id: dataRequest.dataset_id,
         dataRequest_id: dataRequest.id,
         property_id: propertyId,
-      }))
+      })
         .then((data) => {
-          _applyPropertyMetadata(data.payload?.metadata);
+          _applyPropertyMetadata(data?.metadata);
         })
         .catch(() => {})
         .finally(() => {
@@ -313,14 +313,13 @@ function GaBuilder(props) {
     setRequestError("");
 
     const getCache = !invalidateCache;
-    dispatch(runDataRequest({
+    runDataRequest.run({
       team_id: team?.id,
       dataset_id: params.datasetId,
       dataRequest_id: dr.id,
       getCache,
-    }))
-      .then((data) => {
-        const result = data.payload;
+    })
+      .then((result) => {
         if (result?.status?.statusCode >= 400) {
           setRequestError(result.response);
         }

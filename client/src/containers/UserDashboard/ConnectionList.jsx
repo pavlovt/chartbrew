@@ -1,7 +1,6 @@
 import { Avatar, Button, Card, Checkbox, Chip, Dropdown, InputGroup, Label, Modal, TextField, Tooltip } from "@heroui/react"
 import React, { useState } from "react"
 import { LuCopy, LuEllipsis, LuInfo, LuLayers, LuPencilLine, LuPlug, LuPlus, LuSearch, LuTags, LuTrash } from "react-icons/lu"
-import { useSelector } from "react-redux"
 import { Link, useNavigate } from "react-router"
 import { toast } from "react-hot-toast"
 
@@ -12,7 +11,7 @@ import getConnectionLogo from "../../modules/getConnectionLogo"
 import { duplicateConnection, removeConnection, saveConnection, selectConnections } from "../../slices/connection.rune"
 import { useTheme } from "../../modules/ThemeContext"
 import { selectProjects } from "../../slices/project.rune"
-import { selectDatasets } from "../../slices/dataset"
+import { selectDatasets } from "../../slices/dataset.rune";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName"
 import { findSourceForConnection } from "../../sources"
 
@@ -31,7 +30,7 @@ function ConnectionList() {
   const user = selectUser();
   const connections = selectConnections();
   const projects = selectProjects();
-  const datasets = useSelector(selectDatasets);
+  const datasets = selectDatasets();
   
   const navigate = useNavigate();
   const { isDark } = useTheme();

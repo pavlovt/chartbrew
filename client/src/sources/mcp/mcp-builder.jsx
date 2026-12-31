@@ -33,17 +33,13 @@ import {
   LuTrash2,
   LuWrench,
 } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useParams } from "react-router";
 
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import CodeEditor from "../../components/CodeEditor";
 import { useTheme } from "../../modules/ThemeContext";
 import DataTransform from "../../containers/Dataset/DataTransform";
-import {
-  getDataRequestBuilderMetadata,
-  runDataRequest,
-} from "../../slices/dataset";
+import { getDataRequestBuilderMetadata, runDataRequest } from "../../slices/datasetRequests.rune";
 import { selectTeam } from "../../slices/team.rune";
 import McpAiBuilder from "./mcp-ai-builder";
 import {
@@ -399,7 +395,6 @@ function McpBuilder({ dataRequest, onChangeRequest, onSave, onDelete }) {
   const [runError, setRunError] = useState("");
   const [showTransform, setShowTransform] = useState(false);
 
-  const dispatch = useDispatch();
   const params = useParams();
   const team = selectTeam();
   const { isDark } = useTheme();
@@ -448,12 +443,12 @@ function McpBuilder({ dataRequest, onChangeRequest, onSave, onDelete }) {
   const loadMetadata = () => {
     if (!team?.id || !dataRequest?.id || !dataRequest?.dataset_id) return;
     setMetadataLoading(true);
-    dispatch(getDataRequestBuilderMetadata({
+    getDataRequestBuilderMetadata.run({
       team_id: team.id,
       dataset_id: dataRequest.dataset_id,
       dataRequest_id: dataRequest.id,
-    }))
-      .then((action) => setMetadata(action.payload || null))
+    })
+      .then((data) => setMetadata(data || null))
       .catch(() => setMetadata(null))
       .finally(() => setMetadataLoading(false));
   };
@@ -531,13 +526,12 @@ function McpBuilder({ dataRequest, onChangeRequest, onSave, onDelete }) {
     try {
       const saved = await onSave(request);
       const requestId = saved?.payload?.id || dataRequest.id;
-      const action = await dispatch(runDataRequest({
+      const payload = await runDataRequest.run({
         team_id: team.id,
         dataset_id: dataRequest.dataset_id || params.datasetId,
         dataRequest_id: requestId,
         getCache: false,
-      }));
-      const payload = action.payload;
+      });
       if (payload?.status?.statusCode >= 400) {
         let failure = payload.response;
         if (typeof failure === "string") {

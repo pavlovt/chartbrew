@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import {
   Avatar,
   Breadcrumbs,
@@ -30,7 +30,7 @@ import {
   runQuery,
 } from "../../../slices/chart";
 import { selectConnections } from "../../../slices/connection.rune";
-import { selectDatasetsNoDrafts } from "../../../slices/dataset";
+import { selectDatasetsNoDrafts } from "../../../slices/dataset.rune";
 import { showAiModal } from "../../../slices/ui.rune";
 import { chartColors } from "../../../config/colors";
 import getConnectionLogo from "../../../modules/getConnectionLogo";
@@ -258,7 +258,7 @@ function DashboardStarter({
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const connections = selectConnections();
-  const datasets = useSelector(selectDatasetsNoDrafts);
+  const datasets = selectDatasetsNoDrafts();
   const { isDark } = useTheme();
 
   const createChartFromDataset = async (dataset) => {

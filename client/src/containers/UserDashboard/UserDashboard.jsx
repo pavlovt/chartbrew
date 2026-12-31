@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { connect, useDispatch } from "react-redux";
+import { connect } from "react-redux";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { dashboardLoginPath, needsDashboardSignIn } from "../TeamSso/api";
@@ -20,7 +20,7 @@ import Sidebar from "../../components/Sidebar";
 import { cn } from "../../modules/utils";
 import TopNav from "../../components/TopNav";
 import { selectSidebarCollapsed } from "../../slices/ui.rune";
-import { getDatasets } from "../../slices/dataset";
+import { getDatasets } from "../../slices/dataset.rune";
 import ChartbrewV6WelcomeModal from "./components/ChartbrewV6WelcomeModal";
 import SettingsSidebar from "../Settings/SettingsSidebar";
 
@@ -42,7 +42,6 @@ function UserDashboard(props) {
   const initRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const requestedTeam = linkedTeamId(location);
   const isSettings = location.pathname.startsWith("/settings");
   const isChartEditor = /^\/dashboard\/[^/]+\/chart\/[^/]+\/edit\/?$/.test(location.pathname);
@@ -115,7 +114,7 @@ function UserDashboard(props) {
       getTeamMembers.run({ team_id: team.id });
       getTeamConnections.run({ team_id: team.id });
       getProjects.run({ team_id: team.id });
-      dispatch(getDatasets({ team_id: team.id }));
+      getDatasets.run({ team_id: team.id });
     }
   }, [team?.id]);
 

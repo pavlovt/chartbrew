@@ -37,7 +37,7 @@ import DashboardList from "./UserDashboard/DashboardList";
 import Home from "./Home/Home";
 import Activity from "./Activity/Activity";
 import ObservationDetail from "./Observation/ObservationDetail";
-import { getDatasets } from "../slices/dataset";
+import { getDatasets } from "../slices/dataset.rune";
 import { getTeamConnections } from "../slices/connection.rune";
 import SharedChart from "./SharedChart";
 import Report from "./PublicDashboard/Report";
@@ -217,7 +217,7 @@ function Main(props) {
           return;
         }
         getTeamConnections.run({ team_id: selectedTeam.id });
-        dispatch(getDatasets({ team_id: selectedTeam.id }));
+        getDatasets.run({ team_id: selectedTeam.id });
       }
     }
   }, [teams]);

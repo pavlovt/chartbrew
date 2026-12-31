@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import moment from "moment";
-import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
   Accordion, Button, Chip, ProgressCircle, EmptyState, InputGroup, Table, TextField, cn,
@@ -22,6 +21,7 @@ import { selectProjects } from "../../../slices/project.rune";
 import { selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user.rune";
 import { getTeamConnections, selectConnections } from "../../../slices/connection.rune";
+import { selectDatasetsLoading } from "../../../slices/dataset.rune";
 import {
   clearChartTemplateResult,
   listChartTemplates,
@@ -90,7 +90,6 @@ function ChartDescription(props) {
   ));
   const [expandedTemplateKeys, setExpandedTemplateKeys] = useState(new Set());
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const params = useParams();
   const user = selectUser();
@@ -99,7 +98,7 @@ function ChartDescription(props) {
   const connections = selectConnections();
   const chartTemplates = selectChartTemplates();
   const templateResult = selectChartTemplateResult();
-  const datasetLoading = useSelector((state) => state.dataset.loading);
+  const datasetLoading = selectDatasetsLoading();
   const { availability, error: aiError, isLoading: aiLoading, reload: reloadAi } = useAiAvailability({ teamId: team?.id });
   const hasData = connections.length > 0 || datasets.length > 0;
   const aiEnabled = canSubmitAiMessage(availability);
@@ -231,7 +230,7 @@ function ChartDescription(props) {
     getTeamConnections.unwrap({ team_id: team.id })
       .catch(() => setConnectionError(true))
       .finally(() => setConnectionsReady(true));
-  }, [dispatch, team?.id]);
+  }, [team?.id]);
 
   const _onSelectDataset = (selectedDataset) => {
     const dataset = typeof selectedDataset === "object"

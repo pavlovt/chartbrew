@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch } from "react-redux";
 import {
   Autocomplete, Button, ButtonGroup, Calendar, Card,
   Checkbox, Chip, DateField, DatePicker, Drawer,
@@ -22,7 +21,7 @@ import toast from "react-hot-toast";
 import Row from "./Row";
 import { ButtonSpinner } from "./ButtonSpinner";
 import { operators } from "../modules/filterOperations";
-import { createDatasetVariableBinding, updateDatasetVariableBinding } from "../slices/dataset";
+import { createDatasetVariableBinding, updateDatasetVariableBinding } from "../slices/datasetVariables.rune";
 
 function DatasetFilters(props) {
   const { onUpdate, fieldOptions, dataset } = props;
@@ -36,7 +35,6 @@ function DatasetFilters(props) {
   const [variableLoading, setVariableLoading] = useState(false);
   const [localDataset, setLocalDataset] = useState(dataset);
 
-  const dispatch = useDispatch();
 
   useEffect(() => {
     if (dataset.conditions) {
@@ -170,18 +168,18 @@ function DatasetFilters(props) {
     try {
       let response;
       if (variableSettings.id) {
-        response = await dispatch(updateDatasetVariableBinding({
+        response = await updateDatasetVariableBinding.run({
           team_id: localDataset.team_id,
           dataset_id: localDataset.id,
           variable_id: variableSettings.id,
           data: variableSettings,
-        }));
+        });
       } else {
-        response = await dispatch(createDatasetVariableBinding({
+        response = await createDatasetVariableBinding.run({
           team_id: localDataset.team_id,
           dataset_id: localDataset.id,
           data: variableSettings,
-        }));
+        });
       }
 
       setVariableLoading(false);
@@ -189,8 +187,8 @@ function DatasetFilters(props) {
       toast.success("Variable saved successfully");
       
       // Update the local dataset with the fresh data from the backend
-      if (response.payload) {
-        setLocalDataset(response.payload);
+      if (response) {
+        setLocalDataset(response);
         // Also trigger onUpdate to let parent know dataset was modified
         await onUpdate({});
       }

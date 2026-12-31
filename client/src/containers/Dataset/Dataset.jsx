@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import {
   Autocomplete, EmptyState, Label, ListBox, SearchField, useFilter,
@@ -9,7 +9,9 @@ import { LuBookOpen, LuChartColumn, LuCheck, LuPencil } from "react-icons/lu";
 import { useLocation, useNavigate, useParams } from "react-router";
 
 import { createChart, createCdc, runQuery, updateChart } from "../../slices/chart";
-import { getDataset, saveNewDataset, updateDataset } from "../../slices/dataset";
+import {
+  getDataset, saveNewDataset, selectDataset, updateDataset,
+} from "../../slices/dataset.rune";
 import DatasetQuery from "./DatasetQuery";
 import { chartColors } from "../../config/colors";
 import useQuery from "../../modules/useQuery";
@@ -50,7 +52,7 @@ function Dataset() {
   const queryRef = useRef(null);
   const query = useQuery();
 
-  const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
+  const dataset = selectDataset(params.datasetId);
   const projects = selectProjects();
   const user = selectUser();
   const team = selectTeam();
@@ -58,10 +60,10 @@ function Dataset() {
   useEffect(() => {
     async function fetchData() {
       if (params.datasetId !== "new") {
-        dispatch(getDataset({
+        getDataset.run({
           team_id: team.id,
           dataset_id: params.datasetId,
-        }));
+        });
       }
       getProjects.run({ team_id: team.id });
     }
@@ -69,7 +71,7 @@ function Dataset() {
     if (team?.id) {
       fetchData();
     }
-  }, [dispatch, params.datasetId, team?.id]);
+  }, [params.datasetId, team?.id]);
 
   useEffect(() => {
     if (user?.id && !team) {
@@ -96,24 +98,24 @@ function Dataset() {
   useEffect(() => {
     if (params.datasetId === "new" && team?.id && !createInitRef.current) {
       createInitRef.current = true;
-      dispatch(saveNewDataset({
+      saveNewDataset.run({
         team_id: team.id,
         data: {
           name: "New dataset",
           team_id: team.id,
           draft: true,
         },
-      }))
+      })
         .then((newDataset) => {
-          if (newDataset?.error) {
+          if (newDataset === undefined) {
             toast.error("Could not create dataset. Please try again.");
           } else {
-            let newPathname = `/datasets/${newDataset.payload?.id}${search}`;
+            let newPathname = `/datasets/${newDataset.id}${search}`;
             navigate(newPathname);
-            dispatch(getDataset({
+            getDataset.run({
               team_id: team.id,
-              dataset_id: newDataset.payload?.id,
-            }));
+              dataset_id: newDataset.id,
+            });
           }
         });
     }
@@ -158,11 +160,11 @@ function Dataset() {
   }, [createChartModalOpen]);
 
   const _onUpdateDataset = (data) => {
-    return dispatch(updateDataset({
+    return updateDataset.run({
       team_id: team.id,
       dataset_id: dataset.id,
       data
-    }))
+    })
       .then((newDataset) => {
         toast.success("Dataset updated");
         return newDataset;
@@ -181,7 +183,7 @@ function Dataset() {
 
     try {
       await queryRef.current?.saveConfigurations();
-      await dispatch(updateDataset({
+      await updateDataset.unwrap({
         team_id: team.id,
         dataset_id: dataset.id,
         data: {
@@ -189,7 +191,7 @@ function Dataset() {
           name: trimmedName,
           project_ids: projectIds,
         },
-      })).unwrap();
+      });
 
       if (fromChart === "create") {
         const chartId = query.get("chart_id");

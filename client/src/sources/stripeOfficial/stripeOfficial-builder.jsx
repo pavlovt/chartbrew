@@ -3,7 +3,6 @@ import React, {
 } from "react";
 import PropTypes from "prop-types";
 import toast from "react-hot-toast";
-import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 
 import DataTransform from "../../containers/Dataset/DataTransform";
@@ -11,10 +10,10 @@ import VariableSettingsDrawer from "../../components/VariableSettingsDrawer";
 import {
   createVariableBinding,
   deleteVariableBinding,
-  runDataRequest,
-  selectDataRequests,
   updateVariableBinding,
-} from "../../slices/dataset";
+} from "../../slices/datasetVariables.rune";
+import { runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import { selectTeam } from "../../slices/team.rune";
 import {
   COMPILED_METRIC_OPTIONS,
@@ -72,9 +71,8 @@ function StripeOfficialBuilder(props) {
   const hydratedRequestRef = useRef({ id: null, signature: null });
 
   const params = useParams();
-  const dispatch = useDispatch();
   const team = selectTeam();
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const dataRequestConfigurationSignature = useMemo(() => {
     return JSON.stringify(dataRequest?.configuration || {});
   }, [dataRequest?.configuration]);
@@ -211,26 +209,26 @@ function StripeOfficialBuilder(props) {
 
       let response;
       if (variableSettings.id) {
-        response = await dispatch(updateVariableBinding({
+        response = await updateVariableBinding.run({
           team_id: team.id,
           dataset_id: currentRequest.dataset_id,
           dataRequest_id: currentRequest.id,
           variable_id: variableSettings.id,
           data: variableSettings,
-        }));
+        });
       } else {
-        response = await dispatch(createVariableBinding({
+        response = await createVariableBinding.run({
           team_id: team.id,
           dataset_id: currentRequest.dataset_id,
           dataRequest_id: currentRequest.id,
           data: variableSettings,
-        }));
+        });
       }
 
-      if (response.payload) {
+      if (response) {
         setStripeRequest({
           ...currentRequest,
-          ...response.payload,
+          ...response,
           configuration,
         });
       }
@@ -255,17 +253,17 @@ function StripeOfficialBuilder(props) {
     setVariableDeleteLoading(true);
 
     try {
-      const response = await dispatch(deleteVariableBinding({
+      const response = await deleteVariableBinding.run({
         team_id: team.id,
         dataset_id: stripeRequest.dataset_id,
         dataRequest_id: stripeRequest.id,
         variable_id: variableSettings.id,
-      }));
+      });
 
-      if (response.payload) {
+      if (response) {
         setStripeRequest({
           ...stripeRequest,
-          ...response.payload,
+          ...response,
           configuration,
         });
       }
@@ -431,15 +429,15 @@ function StripeOfficialBuilder(props) {
   const testRequest = () => {
     setRequestLoading(true);
     onSave(stripeRequest).then((savedRequest) => {
-      dispatch(runDataRequest({
+      runDataRequest.run({
         team_id: team?.id,
         dataset_id: savedRequest?.payload?.dataset_id || stripeRequest.dataset_id,
         dataRequest_id: savedRequest?.payload?.id || stripeRequest.id,
         getCache: false,
-      }))
+      })
         .then((data) => {
-          const response = data.payload?.response?.dataRequest?.responseData;
-          const payload = response || data.payload;
+          const response = data?.response?.dataRequest?.responseData;
+          const payload = response || data;
           setPreviewPayload(payload);
           setResult(JSON.stringify(payload, null, 2));
           setRequestLoading(false);

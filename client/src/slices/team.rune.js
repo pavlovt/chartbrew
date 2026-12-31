@@ -18,16 +18,8 @@ const members = resource(
   { initial: [], keepPrevious: true, staleTime: Infinity, groups: [visitor] },
 );
 
-const listeners = [];
-
-// For a slice that is still in Redux and reads which team is the active one.
-export const onActiveTeam = (listener) => {
-  listeners.push(listener);
-};
-
 function activate(team) {
   ui.active = team;
-  listeners.forEach((listener) => listener(team));
 }
 
 onSignOut(() => {

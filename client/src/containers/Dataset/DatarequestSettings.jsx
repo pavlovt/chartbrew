@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Avatar, Chip, Button, Checkbox, Separator, Input, Tooltip,
   Label, ListBox, Select,
@@ -12,8 +11,9 @@ import { LuInfo, LuPlay, LuPlus, LuX } from "react-icons/lu";
 import { useParams } from "react-router";
 
 import {
-  runRequest, runDataRequest, selectResponses, selectDataRequests,
-} from "../../slices/dataset";
+  runRequest, selectDataset, selectResponses, selectDataRequests,
+} from "../../slices/dataset.rune";
+import { runDataRequest } from "../../slices/datasetRequests.rune";
 import getConnectionLogo from "../../modules/getConnectionLogo";
 import fieldFinder from "../../modules/fieldFinder";
 import Row from "../../components/Row";
@@ -36,14 +36,13 @@ function DatarequestSettings(props) {
 
   const { isDark } = useTheme();
   const params = useParams();
-  const dispatch = useDispatch();
   const initRef = useRef(null);
   const responseInitRef = useRef(null);
   const joinInitRef = useRef(null);
 
-  const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
-  const dataRequests = useSelector((state) => selectDataRequests(state, parseInt(params.datasetId, 10))) || [];
-  const responses = useSelector(selectResponses);
+  const dataset = selectDataset(params.datasetId);
+  const dataRequests = selectDataRequests(params.datasetId);
+  const responses = selectResponses();
   const team = selectTeam();
 
   useEffect(() => {
@@ -68,12 +67,12 @@ function DatarequestSettings(props) {
       const dr = dataRequests.find((o) => o.id === dataset.main_dr_id);
       if (dr && !responseInitRef.current) {
         responseInitRef.current = true;
-        dispatch(runDataRequest({
+        runDataRequest.run({
           team_id: team?.id,
           dataset_id: dataset.id,
           dataRequest_id: dataset.main_dr_id,
           getCache: true
-        }))
+        })
           .catch(() => {});
       }
     }
@@ -84,20 +83,20 @@ function DatarequestSettings(props) {
       joinInitRef.current = true;
       dataset.joinSettings.joins.forEach(join => {
         if (join.dr_id) {
-          dispatch(runDataRequest({
+          runDataRequest.run({
             team_id: team?.id,
             dataset_id: dataset.id,
             dataRequest_id: join.dr_id,
             getCache: true
-          })).catch(() => {});
+          }).catch(() => {});
         }
         if (join.join_id) {
-          dispatch(runDataRequest({
+          runDataRequest.run({
             team_id: team?.id,
             dataset_id: dataset.id,
             dataRequest_id: join.join_id,
             getCache: true
-          })).catch(() => {});
+          }).catch(() => {});
         }
       });
     }
@@ -160,12 +159,12 @@ function DatarequestSettings(props) {
     if (data?.dr_id) {
       const dr = dataRequests.find((o) => o?.id === data.dr_id);
       if (!dr?.response || !dr.response?.data) {
-        dispatch(runDataRequest({
+        runDataRequest.run({
           team_id: team?.id,
           dataset_id: dataset.id,
           dataRequest_id: data.dr_id,
           getCache: true
-        }))
+        })
           .catch(() => { });
       }
     }
@@ -173,12 +172,12 @@ function DatarequestSettings(props) {
     if (data?.join_id) {
       const drJoin = dataRequests.find((o) => o?.id === data.join_id);
       if (!drJoin?.response || !drJoin.response?.data) {
-        dispatch(runDataRequest({
+        runDataRequest.run({
           team_id: team?.id,
           dataset_id: dataset.id,
           dataRequest_id: data.join_id,
           getCache: true,
-        }))
+        })
           .catch(() => { });
       }
     }
@@ -242,11 +241,11 @@ function DatarequestSettings(props) {
     setIsCompiling(true);
     _onSaveJoins()
       .then(() => {
-        return dispatch(runRequest({
+        return runRequest.run({
           team_id: team?.id,
           dataset_id: dataset.id,
           getCache: useCache
-        }));
+        });
       })
       .then(() => {
         setIsCompiling(false);

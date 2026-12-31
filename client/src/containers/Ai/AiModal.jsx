@@ -12,7 +12,7 @@ import { selectUser } from "../../slices/user.rune";
 import { selectCharts } from "../../slices/chart";
 import { selectProjects } from "../../slices/project.rune";
 import { selectConnections } from "../../slices/connection.rune";
-import { selectDatasetsNoDrafts } from "../../slices/dataset";
+import { selectDatasetsNoDrafts } from "../../slices/dataset.rune";
 import PixelLoader from "../../components/PixelLoader";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 import {
@@ -86,7 +86,7 @@ function AiModal({ isOpen, onClose }) {
   const projects = selectProjects();
   const charts = useSelector(selectCharts);
   const connections = selectConnections();
-  const datasets = useSelector(selectDatasetsNoDrafts);
+  const datasets = selectDatasetsNoDrafts();
   const teamRole = team?.TeamRoles?.find((role) => role.user_id === user.id)?.role;
   const isTeamAdmin = canAccess("teamAdmin", user.id, team?.TeamRoles);
   const {

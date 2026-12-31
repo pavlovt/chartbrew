@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useParams } from "react-router";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import { TbMathFunctionY } from "react-icons/tb";
 import { LuCircleCheck, LuInfo, LuLightbulb, LuCircleX } from "react-icons/lu";
@@ -12,7 +12,7 @@ import { Autocomplete, Chip, Separator, EmptyState, Input, Label, Link, ListBox,
 import Text from "../../components/Text";
 import autoFieldSelector from "../../modules/autoFieldSelector";
 import fieldFinder from "../../modules/fieldFinder";
-import { updateDataset } from "../../slices/dataset";
+import { selectDataset, selectDatasetResponse, updateDataset } from "../../slices/dataset.rune";
 import { operations } from "../../modules/filterOperations";
 import { runQuery, updateChart } from "../../slices/chart";
 import FormulaTips from "../../components/FormulaTips";
@@ -34,8 +34,8 @@ function DatasetBuilder(props) {
   const dispatch = useDispatch();
   const initRef = useRef(null);
   
-  const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
-  const datasetResponse = useSelector((state) => state.dataset.responses.find((r) => r.dataset_id === dataset?.id)?.data);
+  const dataset = selectDataset(params.datasetId);
+  const datasetResponse = selectDatasetResponse(dataset?.id);
 
   useEffect(() => {
     if (dataset?.formula) {
@@ -137,11 +137,11 @@ function DatasetBuilder(props) {
 
       if (Object.keys(updateObj).length > 0) {
         setLoadingFields(true);
-        dispatch(updateDataset({
+        updateDataset.run({
           team_id: dataset.team_id,
           dataset_id: dataset.id,
           data: updateObj,
-        }))
+        })
           .then(() => {
             return dispatch(runQuery({
               project_id: projectId,
@@ -226,11 +226,11 @@ function DatasetBuilder(props) {
   };
 
   const _onUpdateDataset = (data) => {
-    return dispatch(updateDataset({
+    return updateDataset.run({
       team_id: dataset.team_id,
       dataset_id: dataset.id,
       data,
-    }))
+    })
       .then(() => {
         toast.success("Dataset updated successfully.");
         dispatch(runQuery({

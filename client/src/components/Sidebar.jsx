@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react"
 import PropTypes from "prop-types"
 import { Avatar, Badge, Button, Chip, Dropdown, Separator, Tooltip } from "@heroui/react"
 import { useNavigate } from "react-router"
-import { useDispatch } from "react-redux"
 import { LuActivity, LuBook, LuBookOpenText, LuFileCode2, LuGithub, LuSmile, LuSquareKanban, LuCheck, LuChevronDown, LuCoffee, LuLayers, LuLayoutGrid, LuLogOut, LuMonitor, LuMoon, LuPlug, LuPlus, LuPuzzle, LuSettings, LuSun, LuUser, LuUserPlus, LuCircleHelp } from "react-icons/lu"
 
 import { TbBrandDiscord } from "react-icons/tb"
@@ -14,7 +13,7 @@ import { useTheme } from "../modules/ThemeContext"
 import canAccess from "../config/canAccess"
 import { getBusinessProfileLogo, getTeamMembers, saveActiveTeam, selectTeam, selectTeams } from "../slices/team.rune"
 import { clearConnections } from "../slices/connection.rune"
-import { clearDatasets, getDatasets } from "../slices/dataset"
+import { clearDatasets, getDatasets } from "../slices/dataset.rune";
 import { showFeedbackModal } from "../slices/ui.rune"
 import { logout, selectUser } from "../slices/user.rune"
 import { getActivityCounts } from "../api/observations"
@@ -45,7 +44,6 @@ function Sidebar({ collapsed }) {
   const userInitials = getInitials(user?.name, "U");
   
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   useEffect(() => {
     let active = true;
@@ -125,9 +123,9 @@ function Sidebar({ collapsed }) {
 
     saveActiveTeam(team);
     clearConnections();
-    dispatch(clearDatasets());
+    clearDatasets();
     getTeamMembers.run({ team_id: team.id });
-    dispatch(getDatasets({ team_id: team.id }));
+    getDatasets.run({ team_id: team.id });
 
     if (shouldResumeOnboarding(team, user.id)) {
       navigate(`/start?team=${team.id}`);

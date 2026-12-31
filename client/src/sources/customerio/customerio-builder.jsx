@@ -12,7 +12,6 @@ import AceEditor from "../../components/CodeEditor";
 import toast from "react-hot-toast";
 import { LuActivity, LuInfo, LuMessageCircle, LuPlay, LuTrash, LuUsers } from "react-icons/lu";
 import { useParams } from "react-router";
-import { useDispatch, useSelector } from "react-redux";
 
 import CustomerQuery from "./customerio-customer-query";
 import CampaignsQuery from "./customerio-campaigns-query";
@@ -21,7 +20,8 @@ import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Row from "../../components/Row";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
-import { runDataRequest, selectDataRequests } from "../../slices/dataset";
+import { runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import ActivitiesQuery from "./customerio-activities-query";
 import DataTransform from "../../containers/Dataset/DataTransform";
 import { selectTeam } from "../../slices/team.rune";
@@ -45,9 +45,8 @@ function CustomerioBuilder(props) {
 
   const { isDark } = useTheme();
   const params = useParams();
-  const dispatch = useDispatch();
 
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const team = selectTeam();
 
   const {
@@ -158,20 +157,13 @@ function CustomerioBuilder(props) {
 
     onSave(drData).then(() => {
       const getCache = !invalidateCache;
-      dispatch(runDataRequest({
+      runDataRequest.run({
         team_id: team?.id,
         dataset_id: drData.dataset_id,
         dataRequest_id: drData.id,
         getCache
-      }))
-        .then((data) => {
-          if (data?.error) {
-            setRequestLoading(false);
-            toast.error("The request failed. Please check your request 🕵️‍♂️");
-            setResult(JSON.stringify(data.error, null, 2));
-          }
-
-          const result = data.payload;
+      })
+        .then((result) => {
           if (result?.status?.statusCode >= 400) {
             setRequestError(result.response);
           }

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import {
   Button, Chip, Label, ListBox, Modal, Select, TextArea, TextField,
@@ -17,7 +16,7 @@ import {
   getDatasetIntelligence,
   refreshDatasetIntelligence,
   updateDatasetIntelligence,
-} from "../../slices/dataset";
+} from "../../slices/datasetIntelligence.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 
 const EMPTY_OVERRIDES = {
@@ -76,7 +75,6 @@ function DatasetIntelligenceModal({
   onClose,
   teamId,
 }) {
-  const dispatch = useDispatch();
   const [intelligence, setIntelligence] = useState(null);
   const [overrides, setOverrides] = useState(copyOverrides());
   const [summary, setSummary] = useState("");
@@ -107,15 +105,14 @@ function DatasetIntelligenceModal({
   const load = useCallback(() => {
     setLoading(true);
     setLoadError(false);
-    dispatch(getDatasetIntelligence({
+    getDatasetIntelligence.unwrap({
       team_id: teamId,
       dataset_id: datasetId,
-    }))
-      .unwrap()
+    })
       .then(hydrate)
       .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [datasetId, dispatch, hydrate, teamId]);
+  }, [datasetId, hydrate, teamId]);
 
   useEffect(() => {
     if (!isOpen || !teamId || !datasetId) return;
@@ -159,11 +156,11 @@ function DatasetIntelligenceModal({
 
     setSaving(true);
     try {
-      const result = await dispatch(updateDatasetIntelligence({
+      const result = await updateDatasetIntelligence.unwrap({
         team_id: teamId,
         dataset_id: datasetId,
         overrides: payload,
-      })).unwrap();
+      });
       hydrate(result);
       toast.success("Dataset meaning saved");
     } catch (error) {
@@ -176,10 +173,10 @@ function DatasetIntelligenceModal({
   const refresh = async () => {
     setLoading(true);
     try {
-      const result = await dispatch(refreshDatasetIntelligence({
+      const result = await refreshDatasetIntelligence.unwrap({
         team_id: teamId,
         dataset_id: datasetId,
-      })).unwrap();
+      });
       hydrate(result);
       toast.success("Dataset meaning refreshed");
     } catch (error) {
@@ -192,11 +189,11 @@ function DatasetIntelligenceModal({
   const useAutomaticValues = async () => {
     setSaving(true);
     try {
-      const result = await dispatch(updateDatasetIntelligence({
+      const result = await updateDatasetIntelligence.unwrap({
         team_id: teamId,
         dataset_id: datasetId,
         overrides: copyOverrides(),
-      })).unwrap();
+      });
       hydrate(result);
       toast.success("Automatic values restored");
     } catch (error) {

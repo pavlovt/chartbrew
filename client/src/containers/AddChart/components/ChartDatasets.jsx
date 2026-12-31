@@ -10,7 +10,7 @@ import {
   Avatar, Button, Card, Chip, InputGroup, ScrollShadow, Separator, TextField, Tooltip
 } from "@heroui/react";
 import getConnectionLogo from "../../../modules/getConnectionLogo";
-import { getDatasets, selectDatasetsNoDrafts } from "../../../slices/dataset";
+import { getDatasets, selectDatasetsNoDrafts } from "../../../slices/dataset.rune";
 import { useTheme } from "../../../modules/ThemeContext";
 import ChartDatasetConfig from "./ChartDatasetConfig";
 import DraggableList from "../../../components/DraggableList";
@@ -28,7 +28,7 @@ function ChartDatasets(props) {
   const user = selectUser();
 
   const chart = useSelector((state) => selectChart(state, chartId));
-  const datasets = useSelector(selectDatasetsNoDrafts) || [];
+  const datasets = selectDatasetsNoDrafts();
   const projects = selectProjects();
 
   const [datasetSearch, setDatasetSearch] = useState("");
@@ -45,9 +45,9 @@ function ChartDatasets(props) {
 
   useEffect(() => {
     if (team?.id) {
-      dispatch(getDatasets({ team_id: team.id }));
+      getDatasets.run({ team_id: team.id });
     }
-  }, [team?.id, chartId, dispatch]);
+  }, [team?.id, chartId]);
 
   useEffect(() => {
     if (datasets?.length > 0 && !initRef.current && chart) {

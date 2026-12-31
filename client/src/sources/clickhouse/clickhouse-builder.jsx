@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Button,
   Input,
@@ -18,7 +17,9 @@ import { LuChevronsRight } from "react-icons/lu";
 import { useParams } from "react-router";
 
 import { selectConnections } from "../../slices/connection.rune";
-import { createVariableBinding, runDataRequest, selectDataRequests, updateVariableBinding } from "../../slices/dataset";
+import { createVariableBinding, updateVariableBinding } from "../../slices/datasetVariables.rune";
+import { runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import { useTheme } from "../../modules/ThemeContext";
 import { getConnection } from "../../slices/connection.rune";
@@ -65,8 +66,7 @@ function ClickHouseBuilder(props) {
 
   const { isDark } = useTheme();
   const params = useParams();
-  const dispatch = useDispatch();
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const storedConnection = selectConnections().find((c) => c.id === dataRequest?.connection_id);
   const team = selectTeam();
   const connection = storedConnection?.id ? { ...initialConnection, ...storedConnection } : initialConnection;
@@ -126,15 +126,13 @@ function ClickHouseBuilder(props) {
 
     onSave(dr).then(() => {
       const getCache = !invalidateCache;
-      dispatch(runDataRequest({
+      runDataRequest.run({
         team_id: team?.id,
         dataset_id: dr.dataset_id,
         dataRequest_id: dr.id,
         getCache
-      }))
-        .then(async (data) => {
-          const result = data.payload;
-
+      })
+        .then(async (result) => {
           if (!noError && result?.status?.statusCode >= 400) {
             setRequestError(result.response);
             setResult(JSON.stringify(result.response, null, 2));
@@ -197,27 +195,27 @@ function ClickHouseBuilder(props) {
     try {
       let response;
       if (variableSettings.id) {
-        response = await dispatch(updateVariableBinding({
+        response = await updateVariableBinding.run({
           team_id: team?.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           variable_id: variableSettings.id,
           data: variableSettings,
-        }));
+        });
       } else {
-        response = await dispatch(createVariableBinding({
+        response = await createVariableBinding.run({
           team_id: team?.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           data: variableSettings,
-        }));
+        });
       }
 
       // Use the updated dataRequest from the API response, but preserve the current query
-      if (response.payload) {
+      if (response) {
         setSqlRequest({
           ...sqlRequest,
-          ...response.payload,
+          ...response,
           query: sqlRequest.query, // Preserve the current query being edited
         });
       }

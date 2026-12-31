@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Button,
   Checkbox,
@@ -27,14 +26,13 @@ import moment from "moment";
 import { cloneDeep, isEqual } from "lodash";
 
 import ApiPagination from "./api-pagination";
+import { getDataRequestBuilderMetadata, runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import {
-  getDataRequestBuilderMetadata,
-  runDataRequest,
-  selectDataRequests,
   createVariableBinding,
   deleteVariableBinding,
   updateVariableBinding,
-} from "../../slices/dataset";
+} from "../../slices/datasetVariables.rune";
 import {
   getConnection,
 } from "../../slices/connection.rune";
@@ -120,10 +118,9 @@ function ApiBuilder(props) {
 
   const { isDark } = useTheme();
   const params = useParams();
-  const dispatch = useDispatch();
   const initRef = useRef(false);
 
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const team = selectTeam();
 
   const {
@@ -225,17 +222,17 @@ function ApiBuilder(props) {
     const isDatasetScopedRequest = !!params.datasetId && !!dataRequest?.dataset_id && !!dataRequest?.id;
 
     if (isDatasetScopedRequest) {
-      dispatch(getDataRequestBuilderMetadata({
+      getDataRequestBuilderMetadata.run({
         team_id: team.id,
         dataset_id: dataRequest.dataset_id,
         dataRequest_id: dataRequest.id,
-      }))
+      })
         .then((data) => {
-          if (data.payload) {
+          if (data) {
             setBuilderMetadata({
-              host: data.payload.host || connection?.host || "",
-              globalHeaders: _normalizeGlobalHeaders(data.payload.globalHeaders, false),
-              hasGlobalHeaders: !!data.payload.hasGlobalHeaders,
+              host: data.host || connection?.host || "",
+              globalHeaders: _normalizeGlobalHeaders(data.globalHeaders, false),
+              hasGlobalHeaders: !!data.hasGlobalHeaders,
             });
           }
         })
@@ -264,7 +261,7 @@ function ApiBuilder(props) {
           host: connection?.host || prev.host || "",
         }));
       });
-  }, [connection?.id, dataRequest?.dataset_id, dataRequest?.id, dispatch, params.datasetId, team?.id]);
+  }, [connection?.id, dataRequest?.dataset_id, dataRequest?.id, params.datasetId, team?.id]);
 
   useEffect(() => {
     if (stateDrs && stateDrs.length > 0) {
@@ -378,14 +375,13 @@ function ApiBuilder(props) {
 
     onSave(dr).then(() => {
       const getCache = !invalidateCache;
-      dispatch(runDataRequest({
+      runDataRequest.run({
         team_id: team.id,
         dataset_id: params.datasetId,
         dataRequest_id: dr.id,
         getCache,
-      }))
-        .then((data) => {
-          const result = data.payload;
+      })
+        .then((result) => {
           if (result?.status?.statusCode >= 400) {
             setRequestError(result);
           }
@@ -437,27 +433,27 @@ function ApiBuilder(props) {
     try {
       let response;
       if (variableSettings.id) {
-        response = await dispatch(updateVariableBinding({
+        response = await updateVariableBinding.run({
           team_id: team.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           variable_id: variableSettings.id,
           data: variableSettings,
-        }));
+        });
       } else {
-        response = await dispatch(createVariableBinding({
+        response = await createVariableBinding.run({
           team_id: team.id,
           dataset_id: dataRequest.dataset_id,
           dataRequest_id: dataRequest.id,
           data: variableSettings,
-        }));
+        });
       }
 
       // Use the updated dataRequest from the API response, but preserve the current configuration
-      if (response.payload) {
+      if (response) {
         setApiRequest({
           ...apiRequest,
-          ...response.payload,
+          ...response,
           route: apiRequest.route, // Preserve the current route being edited
           headers: apiRequest.headers,
           body: apiRequest.body,
@@ -478,17 +474,17 @@ function ApiBuilder(props) {
 
     setVariableLoading(true);
     try {
-      const response = await dispatch(deleteVariableBinding({
+      const response = await deleteVariableBinding.run({
         team_id: team.id,
         dataset_id: dataRequest.dataset_id,
         dataRequest_id: dataRequest.id,
         variable_id: variableSettings.id,
-      }));
+      });
 
-      if (response.payload) {
+      if (response) {
         setApiRequest({
           ...apiRequest,
-          ...response.payload,
+          ...response,
           route: apiRequest.route,
           headers: apiRequest.headers,
           body: apiRequest.body,

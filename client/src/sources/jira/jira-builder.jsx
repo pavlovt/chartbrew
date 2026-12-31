@@ -7,7 +7,6 @@ import React, {
 } from "react";
 import PropTypes from "prop-types";
 import toast from "react-hot-toast";
-import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 
 import VariableSettingsDrawer from "../../components/VariableSettingsDrawer";
@@ -15,10 +14,10 @@ import DataTransform from "../../containers/Dataset/DataTransform";
 import {
   createVariableBinding,
   deleteVariableBinding,
-  runDataRequest,
-  selectDataRequests,
   updateVariableBinding,
-} from "../../slices/dataset";
+} from "../../slices/datasetVariables.rune";
+import { runDataRequest } from "../../slices/datasetRequests.rune";
+import { selectDataRequests } from "../../slices/dataset.rune";
 import { runSourceAction } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team.rune";
 import { JiraBuilderProvider } from "./components/jira-builder-context";
@@ -74,9 +73,8 @@ function JiraBuilder(props) {
   const hydratedRequestRef = useRef({ id: null, signature: null });
 
   const params = useParams();
-  const dispatch = useDispatch();
   const team = selectTeam();
-  const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
+  const stateDrs = selectDataRequests(params.datasetId);
   const connectionId = jiraRequest.connection_id
     || dataRequest.connection_id
     || dataRequest.Connection?.id
@@ -223,26 +221,26 @@ function JiraBuilder(props) {
 
       let response;
       if (variableSettings.id) {
-        response = await dispatch(updateVariableBinding({
+        response = await updateVariableBinding.run({
           team_id: team.id,
           dataset_id: currentRequest.dataset_id,
           dataRequest_id: currentRequest.id,
           variable_id: variableSettings.id,
           data: variableSettings,
-        }));
+        });
       } else {
-        response = await dispatch(createVariableBinding({
+        response = await createVariableBinding.run({
           team_id: team.id,
           dataset_id: currentRequest.dataset_id,
           dataRequest_id: currentRequest.id,
           data: variableSettings,
-        }));
+        });
       }
 
-      if (response.payload) {
+      if (response) {
         setJiraRequest({
           ...currentRequest,
-          ...response.payload,
+          ...response,
           configuration,
         });
       }
@@ -267,17 +265,17 @@ function JiraBuilder(props) {
     setVariableDeleteLoading(true);
 
     try {
-      const response = await dispatch(deleteVariableBinding({
+      const response = await deleteVariableBinding.run({
         team_id: team.id,
         dataset_id: jiraRequest.dataset_id,
         dataRequest_id: jiraRequest.id,
         variable_id: variableSettings.id,
-      }));
+      });
 
-      if (response.payload) {
+      if (response) {
         setJiraRequest({
           ...jiraRequest,
-          ...response.payload,
+          ...response,
           configuration,
         });
       }
@@ -401,15 +399,15 @@ function JiraBuilder(props) {
   const testRequest = () => {
     setRequestLoading(true);
     onSave(jiraRequest).then((savedRequest) => {
-      dispatch(runDataRequest({
+      runDataRequest.run({
         team_id: team?.id,
         dataset_id: savedRequest?.payload?.dataset_id || jiraRequest.dataset_id,
         dataRequest_id: savedRequest?.payload?.id || jiraRequest.id,
         getCache: false,
-      }))
+      })
         .then((data) => {
-          const response = data.payload?.response?.dataRequest?.responseData;
-          const payload = response || data.payload;
+          const response = data?.response?.dataRequest?.responseData;
+          const payload = response || data;
           setPreviewPayload(payload);
           setRequestLoading(false);
         })

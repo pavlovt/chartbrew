@@ -14,6 +14,7 @@ import { selectSidebarCollapsed, toggleAiModal, toggleSidebar } from "../slices/
 import { selectTeam } from "../slices/team.rune";
 import { selectProject } from "../slices/project.rune";
 import { selectChart } from "../slices/chart";
+import { selectDataset } from "../slices/dataset.rune";
 import { selectIntegrations } from "../slices/integration.rune";
 import { getObservation } from "../api/observations";
 import getDatasetDisplayName from "../modules/getDatasetDisplayName";
@@ -67,7 +68,7 @@ function TopNav() {
   const project = selectProject();
   const chart = useSelector((state) => selectChart(state, params.chartId));
   const connection = selectConnections().find((item) => `${item.id}` === `${params.connectionId}`);
-  const dataset = useSelector((state) => state.dataset.data.find((item) => `${item.id}` === `${params.datasetId}`));
+  const dataset = selectDataset(params.datasetId);
   const integrations = selectIntegrations();
   const [newsItems, setNewsItems] = useState([]);
   const [observation, setObservation] = useState(null);

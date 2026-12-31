@@ -38,6 +38,7 @@ import {
 
 import Text from "../../../components/Text";
 import Row from "../../../components/Row";
+import { selectDataset } from "../../../slices/dataset.rune";
 import {
   removeCdc,
   runQuery,
@@ -290,11 +291,7 @@ function ChartDatasetConfig(props) {
   const [seriesSearch, setSeriesSearch] = useState("");
 
   const cdc = useSelector((state) => selectCdc(state, chartId, cdcId));
-  const dataset = useSelector((state) => (
-    cdc?.dataset_id
-      ? state.dataset.data.find((d) => d.id === parseInt(cdc.dataset_id, 10))
-      : null
-  ));
+  const dataset = selectDataset(cdc?.dataset_id);
   const drs = dataset?.DataRequests;
   const chart = useSelector((state) => state.chart.data.find((c) => c.id === chartId));
   const bindingLayers = (chart?.visualization?.layers || []).filter((layer) => {

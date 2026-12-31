@@ -12,18 +12,20 @@ import {
   Tooltip,
 } from "@heroui/react";
 import { LuArrowLeft, LuGitMerge, LuInfo, LuLayers, LuPlus, LuSearch, LuX } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router";
 import { cloneDeep, findIndex } from "lodash";
 import moment from "moment";
 import toast from "react-hot-toast";
 
 import { getTeamConnections, selectConnections } from "../../slices/connection.rune";
+import { selectDataset, updateDataset, selectDataRequests } from "../../slices/dataset.rune";
 import {
-  updateDataset, createDataRequest, updateDataRequest, deleteDataRequest, runDataRequest,
-  selectDataRequests,
+  createDataRequest,
+  updateDataRequest,
+  deleteDataRequest,
+  runDataRequest,
   getDataRequestsByDataset,
-} from "../../slices/dataset";
+} from "../../slices/datasetRequests.rune";
 import getConnectionLogo from "../../modules/getConnectionLogo";
 import DatarequestSettings from "./DatarequestSettings";
 import Container from "../../components/Container";
@@ -49,14 +51,13 @@ function DatasetQuery(props) {
 
   const { isDark } = useTheme();
   const theme = isDark ? "dark" : "light";
-  const dispatch = useDispatch();
   const params = useParams();
   const navigate = useNavigate();
   const initRef = useRef(null);
 
-  const stateDataRequests = useSelector((state) => selectDataRequests(state, parseInt(params.datasetId, 10))) || [];
+  const stateDataRequests = selectDataRequests(params.datasetId);
   const connections = selectConnections();
-  const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
+  const dataset = selectDataset(params.datasetId);
   const projects = selectProjects();
   const team = selectTeam();
   const user = selectUser();
@@ -66,12 +67,12 @@ function DatasetQuery(props) {
       for (const id of ids) {
         if (!pendingConfigurations.current.has(id)) continue;
         const configuration = pendingConfigurations.current.get(id);
-        await dispatch(updateDataRequest({
+        await updateDataRequest.unwrap({
           team_id: team.id,
           dataset_id: dataset.id,
           dataRequest_id: id,
           data: { configuration },
-        })).unwrap();
+        });
         if (pendingConfigurations.current.get(id) === configuration) pendingConfigurations.current.delete(id);
       }
     });
@@ -83,12 +84,12 @@ function DatasetQuery(props) {
 
   async function testConfiguration(id) {
     await saveConfigurations([id]);
-    const { response, status } = await dispatch(runDataRequest({
+    const { response, status } = await runDataRequest.unwrap({
       team_id: team.id,
       dataset_id: dataset.id,
       dataRequest_id: id,
       getCache: false,
-    })).unwrap();
+    });
     if (status.statusCode !== 200) throw new Error("Could not run the data request.");
     return response.dataRequest.responseData;
   }
@@ -97,29 +98,29 @@ function DatasetQuery(props) {
     if (dataset?.id && team?.id && !initRef.current) {
       initRef.current = true;
 
-      dispatch(getDataRequestsByDataset({
+      getDataRequestsByDataset.run({
         team_id: team?.id,
         dataset_id: params.datasetId,
-      }))
+      })
         .then((drs) => {
-          if (drs.payload?.length > 1) {
-            setDataRequests(drs.payload);
-            setSelectedRequest(drs.payload[0] || {});
-          } else if (drs.payload?.length === 1) {
-            setDataRequests(drs.payload);
-            setSelectedRequest(drs.payload[0] || {});
+          if (drs?.length > 1) {
+            setDataRequests(drs);
+            setSelectedRequest(drs[0] || {});
+          } else if (drs?.length === 1) {
+            setDataRequests(drs);
+            setSelectedRequest(drs[0] || {});
             setCreateMode(false);
           }
 
-          if (drs.payload?.[0] > 0 && !dataset.main_dr_id) {
-            dispatch(updateDataset({
+          if (drs?.[0] > 0 && !dataset.main_dr_id) {
+            updateDataset.run({
               team_id: team?.id,
               dataset_id: dataset.id,
-              data: { main_dr_id: drs.payload[0].id },
-            }));
+              data: { main_dr_id: drs[0].id },
+            });
           }
 
-          if (!drs.payload?.[0]) {
+          if (!drs?.[0]) {
             setCreateMode(true);
 
             const urlParams = new URLSearchParams(window.location.search);
@@ -157,7 +158,7 @@ function DatasetQuery(props) {
 
     connectionListInitRef.current = true;
     getTeamConnections.run({ team_id: team.id });
-  }, [createMode, dispatch, team?.id]);
+  }, [createMode, team?.id]);
 
   const _updateDataRequest = (newData) => {
     let newDr = newData;
@@ -184,24 +185,22 @@ function DatasetQuery(props) {
   };
 
   const _onSaveRequest = (dr = selectedRequest) => {
-    return dispatch(updateDataRequest({
+    return updateDataRequest.unwrap({
       team_id: team?.id,
       dataset_id: dataset.id,
       dataRequest_id: dr.id,
       data: dr,
-    }))
-      .then((data) => {
-        if (data.error) throw new Error(data.error.message);
-        const savedDr = data.payload;
+    })
+      .then((savedDr) => {
         setSelectedRequest(savedDr);
 
         // if it's the first data request, update the main_dr_id
         if (dataRequests.length === 1 && !dataset.main_dr_id) {
-          dispatch(updateDataset({
+          updateDataset.run({
             team_id: team?.id,
             dataset_id: dataset.id,
             data: { main_dr_id: savedDr.id }
-          }));
+          });
           toast.success("Dataset updated");
         }
 
@@ -214,30 +213,30 @@ function DatasetQuery(props) {
   };
 
   const _onCreateNewRequest = (connection) => {
-    return dispatch(createDataRequest({
+    return createDataRequest.run({
       team_id: team?.id,
       dataset_id: dataset.id,
       data: {
         dataset_id: dataset.id,
         connection_id: connection.id,
       }
-    }))
+    })
       .then((newDr) => {
         if (dataRequests.length < 1) {
-          dispatch(updateDataset({
+          updateDataset.run({
             team_id: team?.id,
             dataset_id: dataset.id,
-            data: { main_dr_id: newDr.payload.id },
-          }));
+            data: { main_dr_id: newDr.id },
+          });
           toast.success("Dataset updated");
         }
 
-        setSelectedRequest(newDr.payload);
+        setSelectedRequest(newDr);
         setCreateMode(false);
 
         // update the dataRequests array
         const newDrArray = cloneDeep(dataRequests);
-        newDrArray.push(newDr.payload);
+        newDrArray.push(newDr);
         setDataRequests(newDrArray);
       })
       .catch((e) => {
@@ -253,11 +252,11 @@ function DatasetQuery(props) {
 
   const _onDeleteRequest = (drId) => {
     if (selectedRequest) {
-      dispatch(deleteDataRequest({
+      deleteDataRequest.run({
         team_id: team?.id,
         dataset_id: dataset.id,
         dataRequest_id: drId
-      }))
+      })
         .then(() => {
           // update the dataRequests array
           pendingConfigurations.current.delete(drId);

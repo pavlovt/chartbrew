@@ -1,6 +1,6 @@
 # Migration to re-runes and torioki
 
-## Status: C1 to C3 done, C4 begun: `project` moved (repository at `C:\work\chartbrew`)
+## Status: C1 to C3 done, C4 begun: `project` and `dataset` moved (repository at `C:\work\chartbrew`)
 
 Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
 
@@ -16,18 +16,25 @@ Done:
   shared filters), `projectSharing.rune.js` (share links) and `publicDashboard.rune.js` (what visitors read; no state).
   30 smoke flows (4 added, first run on the Redux slice: filters and their order; share links and passwords; layout and
   report; a failed list and a quick change of dashboard).
-- Findings C-1 to C-10 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
+- C4, second of three: `dataset`, cut into `dataset.rune.js` (list, responses, compile), `datasetRequests.rune.js` (data
+  requests), `datasetVariables.rune.js` (variables) and `datasetIntelligence.rune.js` (no state). 33 smoke flows (3 added,
+  first run on the Redux slice: the dataset editor with a variable and a failed query; a join; the list). One difference:
+  a dataset that could not be saved ended the page, as `unwrap()` of Redux Toolkit gives a copy that is not an `Error` and
+  `Dataset.jsx` put it in a message. `unwrap()` of `write()` gives the `Error`, and the page shows its messages.
+- Findings C-1 to C-11 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 2 in Redux (`chart`, `dataset`),
-10 moved (`alert`, `chartTemplate`, `connection`, `integration`, `project`, `savedQuery`, `team`, `template`, `ui`, `user`).
+Slices: 1 in Redux (`chart`),
+11 moved (`alert`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `savedQuery`, `team`, `template`, `ui`, `user`).
 
-Next step: C4, `dataset` and `chart`. `chart` gets charts from the project files through `onCharts()` (`App.jsx`). A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
+Next step: C4, `chart`. It gets charts from the project files through `onCharts()` (`App.jsx`). A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
 template smoke flow (`CustomTemplates.jsx`).
 
 Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`,
 `client/src/actions/connection.js` (only the unused `reducers/project.js` imports it) and `client/src/actions/user.js`
 (`actions/tutorial.js` imports it). Also `containers/PrintView/PrintView.jsx` and `containers/Variables/Variables.jsx`:
-ported, but no page shows them, so no smoke flow reaches them.
+ported, but no page shows them, so no smoke flow reaches them. The same for `containers/Dataset/DatasetBuilder.jsx`.
+`containers/AddChart/components/DatarequestModal.jsx` (not ported: it reads `state.dataset`, and imports a file that does not
+exist) and `client/src/reducers/dataset.js` are imported by nothing, and only they import `client/src/actions/dataset.js`.
 
 ## Pattern: moving one slice
 
@@ -63,11 +70,11 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 | `fulfilled` case that patches a list which may be loading at that moment | `patch(data, (list) => next)` of `api.rune.js`: `set()` drops a load that runs, and the list with it (C-10) |
 | a call of someone who is not signed in | `headers: { authorization: null }` on the call: the client adds the token to every call (`slices/user.rune.js`) |
 | thunk that does not look at the status, so the body of a refusal is its answer | `api.fetch(url, { cache: false, invalidates: false })` and `.json()` (`slices/connection.rune.js`); `testRequest` gives the `Response` itself |
-| a slice still in Redux reads the state of the moved one | the rune file calls listeners, at once, on each change (`onActiveTeam` of `slices/team.rune.js`), and `App.jsx` dispatches the value into that slice. Not `useSelector` over rune state: it keeps the old result |
+| a slice still in Redux reads the state of the moved one | the rune file calls listeners, at once, on each change (as `onCharts` of `slices/publicDashboard.rune.js`), and `App.jsx` dispatches the value into that slice. Not `useSelector` over rune state: it keeps the old result |
 | thunk dispatched and then aborted (`request.abort()`) | where the abort matters, an `AbortController` of the component, and its `signal` in the input of the `write` (`getProject`, `getReport`; `ProjectBoard.jsx`). A `signal` cannot be in the source of a `resource`. Else the write itself leaves out a late answer that no longer applies (`getTeam`) |
 | a thunk that dispatches an action of a slice still in Redux | the rune file calls listeners, and `App.jsx` dispatches (`onCharts` of `slices/publicDashboard.rune.js`) |
 | a `fulfilled` case that changes the same item in two places | give each place a new object (`changeProject` of `slices/project.rune.js`): after `active = list.find(…)` both are one object, and a `push` on each adds twice |
-| one `loading` / `error` for several thunks | `loading`: `a.pending \|\| b.pending`, `true` until the last one ends; `error`: a private `$state` that each operation empties when it starts and sets when it fails (`slices/chartTemplate.rune.js`). To keep the flags exactly as Redux had them: `tracked()` of `slices/project.rune.js` |
+| one `loading` / `error` for several thunks | `loading`: `a.pending \|\| b.pending`, `true` until the last one ends; `error`: a private `$state` that each operation empties when it starts and sets when it fails (`slices/chartTemplate.rune.js`). To keep the flags exactly as Redux had them: `tracked()` of `slices/project.rune.js`, or of `slices/dataset.rune.js` where a late answer for another team must change nothing |
 | thunk that writes, with its `fulfilled` case | `export const createX = write(async (input) => { const answer = await api.post(url, body, { invalidates: false }); data.set(next); return answer; })` |
 | `dispatch(thunk(input))`, result not used | `thunk.run(input)` |
 | `await dispatch(thunk(input)).unwrap()` | `await thunk.unwrap(input)` |

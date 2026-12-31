@@ -3,7 +3,7 @@
 Versions: @re-runes/react 0.19.0, torioki 0.31.1. Kinds: bug, cannot replace, rough.
 
 Each finding has a test that fails for the reason given, in `client/test/findings/`. They are not in `npm test`: run them with
-`npm run test:findings` in `client` (9 tests, 9 fail).
+`npm run test:findings` in `client` (10 tests, 10 fail).
 
 ## C-1 (cannot replace): no way to run a rune file under Node
 
@@ -92,9 +92,19 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Blocked: no. `patch()` in `client/src/api.rune.js` uses `update()` while the resource loads, `set()` otherwise. `update()` alone does nothing when no answer is kept (a first load that failed). The writes of `connection`, `savedQuery` and `integration` use it, each with a test.
 - Change: nothing in the library may be needed; a single call that changes what is kept or makes it, and leaves the load running, would avoid the `loading` test in the app.
 
+## C-11 (rough): whether `$state` follows the object it was given depends on what was read
+
+- Library: re-runes (`$state`). App: none; seen with random runs of the rune files of `dataset`.
+- What happened: `$state` keeps the object it is given and copies a part of it when that part is first read. Until then, a caller that changes the answer it got changes the state too, and nothing is told; the changed value shows up at some later write. After the read, the same change is not in the state. `coming-from-zustand.md` says "An object you keep a reference to after putting it into state is not the state", which holds only for what was read.
+- Smallest input: `box.data = answer; answer[0].name = "x"; box.data[0].name` gives `"x"`, or the old name if `box.data[0].name` was read before the change.
+- Failing test: `client/test/findings/c11-state-follows-the-source-until-read.test.js`.
+- Blocked: no. No caller changes the answer of a thunk: Redux froze it, so a change threw. With the rune files it no longer throws.
+- Change: say it in the docs, and in development warn about it or freeze the given object.
+
 ## Answers to the plan's guesses
 
 - X14 (tests under `node --test`): a way that works, the loader of C-1. No fix in re-runes was needed to go on.
 - X13 (no TypeScript), so far: the ESLint plugin runs inside oxlint as a JS plugin (`jsPlugins` in `client/.oxlintrc.json`, alias `re-runes`), and both rules report in `.jsx`: a factory, and a `resource(…)` of `bind(api)`, called in render, and a write to a snapshot in a handler. What it does not catch in JavaScript is in C-4.
 - X15 (snapshots), so far: none of the 13 files that read the `ui` slice changes what it read, and `no-snapshot-mutation` reported nothing in them. `setActiveAiConversation(object)` does not change the object it was given when the state is updated later (tested in `client/src/slices/ui.rune.test.js`).
-- `project` (C4), tried and held, so no finding: a patch with `update()` during a first load that then fails is kept; `cache: "no-store"` of a call reaches `fetch`; runs of one `write` at the same time each give their own answer; an abort through `signal` rejects with `AbortError`; `$state` is not touched when the object it was given is frozen or changed later; `cloneDeep` of a snapshot can be changed. Random runs of the 20 thunks (2,135 calls, 648 groups at once, one in five refused) gave the same requests, answers and state in the Redux slice and in the rune files.
+- `project` (C4), tried and held, so no finding: a patch with `update()` during a first load that then fails is kept; `cache: "no-store"` of a call reaches `fetch`; runs of one `write` at the same time each give their own answer; an abort through `signal` rejects with `AbortError`; `$state` is not touched when the object it was given is frozen (changed later: see C-11); `cloneDeep` of a snapshot can be changed. Random runs of the 20 thunks (2,135 calls, 648 groups at once, one in five refused) gave the same requests, answers and state in the Redux slice and in the rune files.
+- `dataset` (C4), tried and held, so no finding: a `$derived` filter of a list and a nested list read in render keep their identity until they change, so an effect with them does not loop; answers out of order, for another team or after sign-out change nothing. Cost of a large result in deep `$state`: the first snapshot of 50,000 rows of 10 fields takes about 300 ms (1,000 rows: 13 ms), and later ones less than 1 ms, also after a change next to it. Random runs of the 24 thunks (four seeds, 15,917 calls, over 1,300 groups at once in each run, with refusals and network failures) gave the same requests, answers and state in the Redux slice and in the rune files.
