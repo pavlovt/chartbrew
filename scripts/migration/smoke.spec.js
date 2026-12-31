@@ -1187,3 +1187,315 @@ test("datasets are duplicated, tagged and deleted from the list, and a failure s
   await expect(rows(extra)).toHaveCount(0);
   expect((await mine()).map((item) => item.name)).toEqual([name]);
 });
+
+const REFUSED = { status: 500, headers: { "access-control-allow-origin": "*" }, json: { message: "Smoke refusal" } };
+const refuse = (method) => (route) => (route.request().method() === method ? route.fulfill(REFUSED) : route.fallback());
+const chartsOf = ({ token }, project) => call(token, "GET", `/project/${project.id}/chart`);
+const CHART_RUN = /\/project\/\d+\/chart\/\d+\/query(\?.*)?$/;
+
+test("a chart is created from a dataset and edited, and a refusal says so", async ({ page, owner, guard }) => {
+  const project = await createDashboard(owner, unique("board"));
+  const name = unique("data");
+  await createDataset(owner, name, [project.id]);
+  const drawn = page.getByRole("img", { name: /The data is as follows: the data for \S+ is / });
+
+  await page.goto(`/dashboard/${project.id}/chart`);
+  await page.getByRole("button", { name: "Start from a dataset" }).click();
+  const create = page.getByRole("button", { name: `Create chart from ${name}` });
+  const list = /\/project\/\d+\/chart$/;
+  guard.allow("POST", list, 500);
+  await page.route(list, refuse("POST"));
+  await create.click();
+  await expect(page.getByText("Can't create the chart")).toBeVisible();
+  expect(await chartsOf(owner, project)).toEqual([]);
+  await page.unroute(list);
+  await create.click();
+  await expect(page).toHaveURL(/\/chart\/\d+\/edit(\?.*)?$/);
+  await expect(drawn).toBeVisible();
+  const [{ id }] = await chartsOf(owner, project);
+  const stored = async () => (await chartsOf(owner, project))[0];
+
+  await page.getByRole("tab", { name: "Appearance" }).click();
+  const legend = page.getByRole("checkbox", { name: "Legend" });
+  const labels = page.getByRole("checkbox", { name: "Data labels" });
+  const settings = async () => {
+    const { legend: shown, dataLabels } = (await stored()).visualization.settings;
+    return [shown?.visible, dataLabels];
+  };
+  // Quick changes are saved one after the other
+  await legend.press("Space");
+  await labels.press("Space");
+  await expect.poll(settings).toEqual([true, true]);
+  await expect(page.getByRole("button", { name: "Chart saved" })).toBeVisible();
+
+  const one = new RegExp(`/project/${project.id}/chart/${id}(\\?.*)?$`);
+  guard.allow("PUT", one, 500);
+  await page.route(one, refuse("PUT"));
+  await legend.press("Space");
+  await expect(page.getByRole("alert").getByText("Smoke refusal")).toBeVisible();
+  await page.unroute(one);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Reload latest" }).click();
+  await expect(page.getByText("Smoke refusal")).toHaveCount(0);
+  await expect(legend).toBeChecked();
+
+  // A second dataset, its label, and removing it again
+  await page.getByRole("tab", { name: "Data", exact: true }).last().click();
+  await page.getByRole("button", { name: "Add dataset" }).click();
+  await page.getByRole("button", { name: new RegExp(`^${name}.*Created`) }).click();
+  await expect.poll(async () => (await stored()).ChartDatasetConfigs.length).toBe(2);
+  const label = page.getByRole("textbox", { name: "Dataset label" });
+  await label.fill("Second label");
+  // The server refuses the run that follows the label
+  guard.allow("POST", CHART_RUN, 400);
+  const ran = page.waitForResponse((item) => item.url().includes("skip_parsing=true"));
+  await label.press("Enter");
+  await ran;
+  await expect.poll(async () => (await stored()).ChartDatasetConfigs.map((item) => item.legend)).toContain("Second label");
+  await page.getByRole("button", { name: "Remove dataset: Second label" }).click();
+  await expect.poll(async () => (await stored()).ChartDatasetConfigs.length).toBe(1);
+
+  guard.allow("POST", CHART_RUN, 500);
+  await page.route(CHART_RUN, refuse("POST"));
+  await page.getByRole("button", { name: "Refresh chart" }).click();
+  await expect(page.getByRole("button", { name: "Refresh chart" })).toBeEnabled();
+  await expect(drawn).toBeVisible();
+  await page.unroute(CHART_RUN);
+  await page.reload();
+  await expect(drawn).toBeVisible();
+});
+
+test("a chart is refreshed, put on the report and deleted from its menu, and a failed run says so", async ({ page, owner, guard }) => {
+  const name = unique("chart");
+  const project = await createDashboardWithChart(owner, unique("board"), name);
+  const stored = async () => (await chartsOf(owner, project))[0];
+  const choose = async (item) => {
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+    await page.locator(".chart-settings-tutorial").click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  await page.goto(`/dashboard/${project.id}`);
+  await expectChart(page, name);
+
+  const run = /\/project\/\d+\/chart\/\d+\/(query|filter)(\?.*)?$/;
+  guard.allow("POST", /\/project\/\d+\/chart\/\d+\/(query|filter)$/, 500);
+  await page.route(run, refuse("POST"));
+  await choose("Refresh chart");
+  await expect(page.getByRole("alert").getByText("Could not load this chart.")).toBeVisible();
+  await page.unroute(run);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expectChart(page, name);
+  const again = page.waitForResponse((item) => run.test(item.url()) && item.request().method() === "POST");
+  await choose("Refresh chart");
+  expect((await again).status()).toBe(200);
+  await expectChart(page, name);
+
+  const download = page.waitForEvent("download");
+  await choose("Export to Excel");
+  expect((await download).suggestedFilename()).toMatch(/\.xlsx$/);
+
+  await choose("Remove from report");
+  await expect.poll(async () => (await stored()).onReport).toBe(false);
+  await choose("Add to report");
+  await expect.poll(async () => (await stored()).onReport).toBe(true);
+
+  const one = /\/project\/\d+\/chart\/\d+$/;
+  guard.allow("DELETE", one, 500);
+  await page.route(one, refuse("DELETE"));
+  await choose("Delete chart");
+  await page.getByRole("button", { name: "Remove completely" }).click();
+  await wait(1000);
+  await page.unroute(one);
+  expect((await chartsOf(owner, project)).length).toBe(1);
+  await page.reload();
+  await expectChart(page, name);
+  await choose("Delete chart");
+  await page.getByRole("button", { name: "Remove completely" }).click();
+  await expect(page.locator(".card").filter({ has: page.getByText(name, { exact: true }) })).toHaveCount(0);
+  await expect.poll(async () => (await chartsOf(owner, project)).length).toBe(0);
+});
+
+test("a text widget is added, cancelled, saved, edited and deleted, and a chart is dragged", async ({ page, owner }) => {
+  const name = unique("chart");
+  const project = await createDashboardWithChart(owner, unique("board"), name);
+  const widget = page.locator("[data-chart-id]").filter({ hasNotText: name });
+  const add = async (text) => {
+    await page.getByRole("button", { name: "More items" }).click();
+    await page.getByRole("menuitem", { name: "Add text" }).click();
+    await page.getByRole("textbox", { name: "Markdown content" }).fill(text);
+  };
+  const save = page.getByRole("button", { name: "Save changes" }).first();
+  const choose = async (item) => {
+    await widget.getByRole("button").last().click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  await page.goto(`/dashboard/${project.id}`);
+  await expectChart(page, name);
+  await add("First words");
+  await page.getByRole("button", { name: "Cancel" }).first().click();
+  await expect(widget).toHaveCount(0);
+  await add("Second words");
+  await save.click();
+  await expect(save).toBeHidden();
+  await expect(widget.getByText("Second words")).toBeVisible();
+  const text = async () => (await chartsOf(owner, project)).filter((chart) => chart.type === "markdown").map((chart) => chart.content);
+  await expect.poll(text).toEqual(["Second words"]);
+
+  await choose("Edit content");
+  await page.getByRole("textbox", { name: "Markdown content" }).fill("Third words");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(widget.getByText("Third words")).toBeVisible();
+  await expect.poll(text).toEqual(["Third words"]);
+  await choose("Delete widget");
+  await page.getByRole("button", { name: "Remove completely" }).click();
+  await expect(widget).toHaveCount(0);
+  await expect.poll(text).toEqual([]);
+
+  const layout = async () => (await chartsOf(owner, project))[0].layout;
+  const before = await layout();
+  await page.getByRole("button", { name: "Dashboard actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit layout" }).click();
+  const box = await page.locator("[data-chart-id]").boundingBox();
+  await page.mouse.move(box.x + 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.move(box.x + 460, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await save.click();
+  await expect(save).toBeHidden();
+  await expect.poll(layout).not.toEqual(before);
+  await expectChart(page, name);
+});
+
+test("a filter on a chart changes what it shows, and only the last one counts", async ({ page, owner }) => {
+  const name = unique("chart");
+  const project = await createDashboardWithChart(owner, unique("board"), name);
+  const [{ ChartDatasetConfigs: [{ dataset_id: dataset }] }] = await chartsOf(owner, project);
+  await call(owner.token, "PUT", `/team/${owner.teamId}/datasets/${dataset}`, {
+    conditions: [{
+      id: randomUUID(), field: "root[].region", operator: "is", value: "", type: "string",
+      exposed: true, hideValues: true, displayName: "Region",
+    }],
+  });
+  const run = /\/project\/\d+\/chart\/(batch|\d+\/filter)(\?.*)?$/;
+  const field = page.locator("[data-chart-id]").getByRole("textbox").first();
+  await page.goto(`/dashboard/${project.id}`);
+  await expectChart(page, name);
+  const shows = (region) => expect(page.getByRole("img", {
+    name: new RegExp(`The data is as follows: the data for ${region} is [\\d, ]+\\.?$`),
+  })).toBeVisible();
+  const filter = async (region) => {
+    const asked = page.waitForRequest((item) => run.test(item.url()) && item.postData()?.includes(region));
+    await field.fill(region);
+    await field.press("Enter");
+    await asked;
+  };
+
+  // The first answer is the last to arrive
+  await page.route(run, async (route) => {
+    const slow = route.request().postData().includes("east");
+    const response = await route.fetch();
+    if (slow) await wait(3000);
+    await route.fulfill({ response });
+  });
+  await filter("east");
+  await filter("west");
+  await shows("west");
+  await wait(3500);
+  await shows("west");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("a shared chart opens by its link and embedded, also with a password", async ({ page, browser, baseURL, owner, guard }) => {
+  const name = unique("chart");
+  const project = await createDashboardWithChart(owner, unique("board"), name);
+  const [{ id }] = await chartsOf(owner, project);
+  await call(owner.token, "PUT", `/project/${project.id}`, { public: true });
+  await page.goto(`/dashboard/${project.id}`);
+  await expectChart(page, name);
+  await page.locator(".chart-settings-tutorial").click();
+  await page.getByRole("menuitem", { name: "Share", exact: true }).click();
+  const toggle = page.getByRole("switch", { name: "Public sharing" });
+  await toggle.press("Space");
+  await expect(toggle).toBeChecked();
+  const direct = page.getByRole("textbox", { name: "Direct link" });
+  await expect(direct).toHaveValue(/token=.+/);
+  const link = await direct.inputValue();
+  const links = page.getByRole("listbox", { name: "Share policies" }).getByRole("option");
+  await page.getByRole("dialog").getByRole("button", { name: "New", exact: true }).click();
+  await expect(page.getByText("New share link created!")).toBeVisible();
+  await expect(links).toHaveCount(2);
+  await links.last().getByRole("button").click();
+  await expect(page.getByText("Share link deleted!")).toBeVisible();
+  await expect(links).toHaveCount(1);
+  const [{ configurationVersion: expectedVersion }] = await chartsOf(owner, project);
+  await call(owner.token, "PUT", `/project/${project.id}/chart/${id}`, { public: true, expectedVersion, operationId: randomUUID() });
+
+  const visitorContext = await browser.newContext({ baseURL, storageState: SIGNED_OUT });
+  guard.watch(visitorContext);
+  const visitor = await visitorContext.newPage();
+  const drawn = visitor.getByRole("img", { name: /The data is as follows: the data for east is / });
+  const embedded = link.replace(/\/chart\/.*\/share/, `/chart/${id}/embedded`);
+  try {
+    await visitor.goto(link);
+    await expect(drawn).toBeVisible();
+    await visitor.goto(embedded);
+    await expect(drawn).toBeVisible();
+    await call(owner.token, "PUT", `/project/${project.id}`, { passwordProtected: true, password: "smoke-secret" });
+    guard.allow("GET", /^\/chart\/(share\/.+|\d+\/embedded)$/, 403);
+    guard.allow("GET", /^\/chart\/(share\/.+|\d+\/embedded)$/, 401);
+    for (const [index, address] of [link, embedded].entries()) {
+      await visitor.goto(address);
+      const password = visitor.getByLabel("Dashboard password");
+      if (index === 0) {
+        await password.fill("wrong");
+        await visitor.getByRole("button", { name: "View chart" }).click();
+        await expect(visitor.getByText("Enter the correct password.")).toBeVisible();
+      }
+      await password.fill("smoke-secret");
+      await visitor.getByRole("button", { name: "View chart" }).click();
+      await expect(drawn).toBeVisible();
+    }
+  } finally {
+    await visitorContext.close();
+  }
+});
+
+test("a visitor refreshes the charts of a public dashboard", async ({ page, owner, guard }) => {
+  const name = unique("report");
+  const chartName = unique("chart");
+  const project = await createDashboardWithChart(owner, name, chartName);
+  const { brewName } = await call(owner.token, "GET", `/project/${project.id}`);
+  const allow = (allowReportRefresh) => call(owner.token, "PUT", `/team/${owner.teamId}`, { allowReportRefresh });
+  await allow(true);
+  try {
+    await page.goto(`/b/${brewName}`);
+    await expectChart(page, chartName);
+    const run = /\/chart\/\d+\/query$/;
+    const ran = page.waitForResponse((item) => run.test(new URL(item.url()).pathname) && item.request().method() === "POST");
+    await page.getByRole("button", { name: "Refresh charts" }).click();
+    expect((await ran).status()).toBe(200);
+    await expectChart(page, chartName);
+    guard.allow("POST", run, 500);
+    await page.route(run, refuse("POST"));
+    await page.getByRole("button", { name: "Refresh charts" }).click();
+    await expect(page.getByRole("button", { name: "Refresh charts" })).toBeEnabled();
+    await expectChart(page, chartName);
+  } finally {
+    await allow(false);
+  }
+});
+
+test("a chart is made from the page of a dataset", async ({ page, owner }) => {
+  const name = unique("board");
+  const project = await createDashboard(owner, name);
+  const { id } = await createDataset(owner, unique("data"), [project.id]);
+  await page.goto(`/datasets/${id}`);
+  await page.getByRole("button", { name: "Save & create chart" }).click();
+  const dialog = page.getByRole("dialog").filter({ hasText: "Create chart" });
+  await expect(dialog.getByRole("group").getByText(name)).toBeVisible();
+  const create = dialog.getByRole("button", { name: "Create chart" });
+  await create.click();
+  await expect(page).toHaveURL(/\/chart\/\d+\/edit(\?.*)?$/);
+  await expect(page.getByRole("img", { name: /The data is as follows/ })).toBeVisible();
+});
