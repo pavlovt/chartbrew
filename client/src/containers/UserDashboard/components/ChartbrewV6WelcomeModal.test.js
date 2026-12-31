@@ -25,12 +25,6 @@ async function setup(teamSettings = {}, role = "teamOwner") {
         return [state[index], (value) => { state[index] = value; }];
       },
     },
-    "react-redux": {
-      useDispatch: () => (action) => {
-        saved.push(action);
-        return { unwrap: () => Promise.resolve() };
-      },
-    },
     "@heroui/react": {
       Button: "button",
       Description: "description",

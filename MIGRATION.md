@@ -1,6 +1,6 @@
 # Migration to re-runes and torioki
 
-## Status: C1 to C5 done, nothing is kept in Redux (repository at `C:\work\chartbrew`)
+## Status: C1 to C6 done, Redux is removed (repository at `C:\work\chartbrew`)
 
 Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
 
@@ -45,10 +45,17 @@ Slices: 0 in Redux,
   second store of `shopify-report-view.jsx`.
 - The two class components are error boundaries that do not read the store: they are left as they are.
 
-Next step: C6. Left of Redux: the `Provider` and `configureStore` in `App.jsx`, `client/src/reducers/index.js` (a reducer
-that keeps nothing), the packages, and the `react-redux` fake in `ChartbrewV6WelcomeModal.test.js`. A `pending` or
-`loading` flag of `read()` / `write()` read in a component is checked in the browser by the template smoke flow
-(`CustomTemplates.jsx`).
+- C6: `@reduxjs/toolkit`, `react-redux`, `redux`, `redux-first-history`, `redux-logger`, `redux-thunk`, the `Provider`,
+  the store and `client/src/reducers/` are removed. The numbers after the migration are in `MIGRATION-BASELINE.md`.
+  `client/tests/fixtures/shopify-report.jsx` lost its store; the fake user and connections it put there were not read since
+  those slices moved, and the page was not run.
+
+A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the template smoke
+flow (`CustomTemplates.jsx`).
+
+The dataset smoke flow (`a dataset is created, its request runs with a variable, ...`) fails now and then with a page error
+`Canceled: Canceled` thrown while the Monaco editor is disposed: 1 of 3 runs after C6, 1 of 8 on the commit before it.
+Not investigated, and not tried on `master`.
 
 No smoke flow reaches `containers/PrintView/PrintView.jsx`, `containers/Variables/Variables.jsx` (no page shows them) or
 `containers/Dataset/DatasetBuilder.jsx`. `Chart.jsx` never calls the `onChangeOrder` that `ProjectDashboard.jsx` gives it,

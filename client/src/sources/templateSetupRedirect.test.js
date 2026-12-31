@@ -10,7 +10,7 @@ test("Stripe template setup redirects to the dashboard after loading completes",
   const source = await readSource("./stripe/stripe-template-setup.jsx");
 
   assert.match(source, /const \[hasStartedCreate, setHasStartedCreate\] = useState\(false\);/);
-  assert.match(source, /setHasStartedCreate\(true\);\s*dispatch\(createFromChartTemplate/s);
+  assert.match(source, /setHasStartedCreate\(true\);\s*createFromChartTemplate\.run/s);
   assert.match(source, /useEffect\(\(\) => \{\s*if \(!hasStartedCreate \|\| !showCreateResult \|\| !result\?\.project_id\) return;\s*navigate\(`\/dashboard\/\$\{result\.project_id\}`\);\s*\}, \[hasStartedCreate, navigate, result\?\.project_id, showCreateResult\]\);/s);
 });
 

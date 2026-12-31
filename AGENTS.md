@@ -6,7 +6,7 @@ This is a monorepo containing two main applications:
 - **Framework**: React with Vite
 - **Location**: `client/`
 - **Purpose**: Frontend web application for creating and managing charts
-- **Tech Stack**: React, Vite, Redux, Tailwind CSS, HeroUI
+- **Tech Stack**: React, Vite, re-runes, torioki, Tailwind CSS, HeroUI
 - **Entry Point**: `client/src/main.jsx`
 - **Build**: `npm run build` (outputs to `client/dist/`)
 
