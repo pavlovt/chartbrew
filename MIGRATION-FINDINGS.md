@@ -74,6 +74,15 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Blocked: no. The production build does not warn.
 - Change: do not count what a resource's source reads as a read of the component that reads the resource.
 
+## C-9 (not covered): reads of one resource that run at the same time all give the last answer
+
+- Library: torioki (`load()` of a bound `resource`), through `read()` in `client/src/api.rune.js`. App: `getChartTemplate`, dispatched with `Promise.all` once for each template, with `.unwrap()` (`sources/jira/jira-template-setup.jsx`, `sources/stripeOfficial/stripeOfficial-template-setup.jsx`).
+- What happened: a resource has one source. Each `read()` writes its input there before the load of the one before has answered, so the first caller gets the answer of the last one. With the thunk each caller got its own template.
+- Smallest input: `Promise.all([getTodos.unwrap("first"), getTodos.unwrap("second")])` gives the answer for "second" twice.
+- Failing test: `client/test/findings/c9-parallel-reads.test.js`.
+- Blocked: yes. `chartTemplate` stays in Redux: the pattern has no row for a read that is run several times at once. A possible way, not decided: `write()` around `api.get` for this thunk, with `active` in `$state`.
+- Change that would make it possible: a row in the pattern for this, or in torioki a documented way to ask for one answer of a resource without moving its source.
+
 ## Answers to the plan's guesses
 
 - X14 (tests under `node --test`): a way that works, the loader of C-1. No fix in re-runes was needed to go on.

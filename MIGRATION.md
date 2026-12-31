@@ -11,13 +11,13 @@ Done:
   with the token from a `headers` function, and `bind(api)`. Rune files run under `node --test` through
   `client/test/rune-loader.mjs` (X14).
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
-- Findings C-1 to C-8 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
+- Findings C-1 to C-9 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
 Slices: 8 in Redux (`chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `team`, `user`),
 4 moved (`alert`, `savedQuery`, `template`, `ui`).
 
 Next step: C3. A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
-template smoke flow (`CustomTemplates.jsx`).
+template smoke flow (`CustomTemplates.jsx`). `chartTemplate` is left in Redux (C-9).
 
 Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`.
 
