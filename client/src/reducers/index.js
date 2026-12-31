@@ -8,7 +8,6 @@ import error from "./error";
 import dataset from "../slices/dataset";
 import dataRequest from "./dataRequest";
 import tutorial from "./tutorial";
-import template from "../slices/template";
 import alert from "../slices/alert";
 import integration from "../slices/integration";
 import chartTemplate from "../slices/chartTemplate";
@@ -23,7 +22,6 @@ const AppReducer = {
   dataRequest,
   error,
   tutorial,
-  template,
   alert,
   integration,
   chartTemplate,

@@ -13,13 +13,13 @@ Done:
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
 - Findings C-1 to C-8 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 10 in Redux (`alert`, `chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `team`, `template`, `user`),
-2 moved (`savedQuery`, `ui`).
+Slices: 9 in Redux (`alert`, `chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `team`, `user`),
+3 moved (`savedQuery`, `template`, `ui`).
 
-Next step: C3. Not checked in a browser yet: a `pending` or `loading` flag of `read()` / `write()` read in a component
-(`SavedQueries.jsx` keeps its own flags in `useState`). `template` is the smallest slice that needs it.
+Next step: C3. A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
+template smoke flow (`CustomTemplates.jsx`).
 
-Left for C5/C6: files that nothing imports, `client/src/actions/{savedQuery,template}.js` and `client/src/reducers/{savedQuery,template}.js`.
+Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`.
 
 ## Pattern: moving one slice
 

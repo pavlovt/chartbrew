@@ -3,9 +3,8 @@ import PropTypes from "prop-types";
 import {
   Button, Input, Modal,
 } from "@heroui/react";
-import { useDispatch } from "react-redux";
 
-import { createTemplate } from "../slices/template";
+import { createTemplate } from "../slices/template.rune";
 
 function CreateTemplateForm(props) {
   const {
@@ -16,8 +15,6 @@ function CreateTemplateForm(props) {
   const [loading, setLoading] = useState(false);
   const [validationError, setValidationError] = useState(false);
 
-  const dispatch = useDispatch();
-
   const _onSaveTemplate = () => {
     if (!templateName) {
       setValidationError(true);
@@ -27,11 +24,11 @@ function CreateTemplateForm(props) {
     setValidationError(false);
     setLoading(true);
 
-    return dispatch(createTemplate({
+    return createTemplate.run({
       team_id: teamId,
       project_id: projectId,
       name: templateName
-    }))
+    })
       .then(() => {
         setLoading(false);
         onClose(true);

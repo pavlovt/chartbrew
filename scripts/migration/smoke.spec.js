@@ -668,3 +668,32 @@ test("the sidebar stays collapsed after a reload, and the feedback form and the 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("a dashboard template can be saved, listed and deleted", async ({ page, owner }) => {
+  const name = unique("template");
+  const project = await createDashboardWithChart(owner, unique("board"), unique("chart"));
+  await page.goto(`/dashboard/${project.id}`);
+  await page.getByRole("button", { name: "Dashboard actions" }).click();
+  await page.getByRole("menuitem", { name: "Create a template" }).click();
+  await page.getByRole("textbox", { name: "Enter a name for the template" }).fill(name);
+  await page.getByRole("button", { name: "Save template" }).click();
+  await expect(page.getByText("The template was saved successfully")).toBeVisible();
+
+  // The answers are held back, so that the loader in place of the list is seen
+  await goTo(page, "Dashboards");
+  await page.route(/\/team\/\d+\/template(\/\d+)?$/, async (route) => {
+    await wait(3000);
+    await route.continue();
+  });
+  await page.getByRole("button", { name: /^Create/ }).click();
+  const form = page.getByRole("dialog").first();
+  await form.getByRole("textbox", { name: "Dashboard name" }).fill(unique("board"));
+  await form.getByRole("tab", { name: "Create from template" }).click();
+  await expect(form.getByRole("status", { name: "Loading" })).toBeVisible();
+  await form.getByRole("button", { name }).click();
+  await form.getByRole("button", { name: "Delete template" }).click();
+  await page.getByRole("dialog", { name: /delete this template/ }).getByRole("button", { name: "Delete template" }).click();
+  await expect(form.getByRole("status", { name: "Loading" })).toBeVisible();
+  await expect(form.getByRole("status", { name: "Loading" })).toHaveCount(0);
+  await expect(form.getByText(name)).toHaveCount(0);
+});

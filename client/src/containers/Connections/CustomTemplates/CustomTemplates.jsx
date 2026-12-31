@@ -5,12 +5,11 @@ import {
 } from "@heroui/react";
 import moment from "moment";
 import { LuChartColumn } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
 
 import CupLoader from "../../../components/CupLoader";
 import CreateTemplateForm from "../../../components/CreateTemplateForm";
 import CustomTemplateForm from "./CustomTemplateForm";
-import { deleteTemplate, selectTemplates } from "../../../slices/template";
+import { deleteTemplate, selectTemplates, selectTemplatesLoading } from "../../../slices/template.rune";
 import Text from "../../../components/Text";
 import Row from "../../../components/Row";
 
@@ -23,9 +22,8 @@ function CustomTemplates(props) {
   const [createTemplate, setCreateTemplate] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
 
-  const dispatch = useDispatch();
-  const templates = useSelector(selectTemplates);
-  const loading = useSelector((state) => state.template.loading);
+  const templates = selectTemplates();
+  const loading = selectTemplatesLoading();
 
   const _getUpdatedTime = (updatedAt) => {
     if (moment().diff(moment(updatedAt), "hours") < 24) {
@@ -36,10 +34,10 @@ function CustomTemplates(props) {
   };
 
   const _onDelete = (templateId) => {
-    return dispatch(deleteTemplate({
+    return deleteTemplate.run({
       team_id: teamId,
       template_id: templateId
-    }))
+    })
       .then(() => setSelectedTemplate(null));
   };
 

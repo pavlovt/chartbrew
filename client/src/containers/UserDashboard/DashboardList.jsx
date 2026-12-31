@@ -45,7 +45,7 @@ import canAccess from "../../config/canAccess";
 import { cn, displayInitials } from "../../modules/utils";
 import { removeProject, selectProjects, updateProject } from "../../slices/project";
 import { getTeams, saveActiveTeam, selectTeam, selectTeamMembers } from "../../slices/team";
-import { getTemplates } from "../../slices/template";
+import { getTemplates } from "../../slices/template.rune";
 import { pinDashboard, selectUser, unpinDashboard } from "../../slices/user";
 import DashboardShortcutAppearance, { DashboardShortcutMark } from "../../components/DashboardShortcutAppearance";
 
@@ -252,7 +252,7 @@ function DashboardList() {
     setAddProject(true);
     dispatch(saveActiveTeam(activeTeam));
     if (_canAccess("teamAdmin", activeTeam.TeamRoles)) {
-      dispatch(getTemplates(activeTeam.id));
+      getTemplates.run(activeTeam.id);
     }
   };
 
