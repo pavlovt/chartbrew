@@ -18,7 +18,7 @@ import { chartColors } from "../../../config/colors";
 import { selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user.rune";
 import canAccess from "../../../config/canAccess";
-import { selectProjects } from "../../../slices/project";
+import { selectProjects } from "../../../slices/project.rune";
 import getDatasetDisplayName from "../../../modules/getDatasetDisplayName";
 import { getBindingPresentation } from "../../../modules/visualization";
 import getDefaultCdcBindings from "../../../modules/getDefaultCdcBindings";
@@ -29,7 +29,7 @@ function ChartDatasets(props) {
 
   const chart = useSelector((state) => selectChart(state, chartId));
   const datasets = useSelector(selectDatasetsNoDrafts) || [];
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
 
   const [datasetSearch, setDatasetSearch] = useState("");
   const [tag, setTag] = useState("project");

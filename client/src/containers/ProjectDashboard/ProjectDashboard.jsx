@@ -65,7 +65,7 @@ import { cols, margin, widthSize } from "../../modules/layoutBreakpoints";
 import { selectUser } from "../../slices/user.rune";
 import UpdateSchedule from "./components/UpdateSchedule";
 import { exportMultipleChartsToExcel, canExportChart } from "../../modules/exportChart";
-import { selectProject, getProject, saveDashboardLayout } from "../../slices/project";
+import { selectProject, getProject, saveDashboardLayout } from "../../slices/project.rune";
 import SharingSettings from "../PublicDashboard/components/SharingSettings";
 import isMac from "../../modules/isMac";
 import { displayInitials } from "../../modules/utils";
@@ -103,7 +103,7 @@ const getFiltersFromStorage = () => {
 */
 function ProjectDashboard() {
   const params = useParams();
-  const project = useSelector(selectProject);
+  const project = selectProject();
   const [creationOpen, setCreationOpen] = useState(false);
   const [creationCount, setCreationCount] = useState(0);
   const [selectedInlineChart, setSelectedInlineChart] = useState(null);
@@ -293,7 +293,7 @@ function ProjectDashboard() {
     if (editingLayout || layoutSaving || creationOpen || creationCount || selectedInlineChart) return;
     setLayoutError("");
     try {
-      const current = await dispatch(getProject({ project_id: params.projectId })).unwrap();
+      const current = await getProject.unwrap({ project_id: params.projectId });
       const currentCharts = [...current.Charts, ...charts.filter((chart) => chart.staged)];
       dispatch(setCharts(currentCharts));
       setLayoutOrder(getReportOrder(currentCharts, current.layoutOrder));
@@ -651,7 +651,7 @@ function ProjectDashboard() {
     setLayoutSaving(true);
     setLayoutError("");
     try {
-      const result = await dispatch(saveDashboardLayout({
+      const result = await saveDashboardLayout.unwrap({
         projectId: params.projectId,
         data: {
           revision: layoutRevision, layouts: screenLayouts, custom: [...new Set(layoutCustom.map((key) => key ?? bp))],
@@ -661,7 +661,7 @@ function ProjectDashboard() {
             content: stagedContent[chart.id] ?? chart.content ?? "",
           })),
         },
-      })).unwrap();
+      });
       setLayouts(getLayouts(result.Charts));
       setStagedContent({});
       setLayoutUndo(null);
@@ -725,7 +725,7 @@ function ProjectDashboard() {
     : projectMemberStack.slice(0, projectMemberStackMax);
   const _onInlineChartSaved = (chartId) => {
     inlineRefresh.current = inlineRefresh.current.catch(() => {}).then(async () => {
-      const current = await dispatch(getProject({ project_id: params.projectId })).unwrap();
+      const current = await getProject.unwrap({ project_id: params.projectId });
       const saved = await dispatch(getChart({ project_id: params.projectId, chart_id: chartId })).unwrap();
       const latestCharts = selectCharts(store.getState());
       dispatch(setCharts(current.Charts.map((item) => {
@@ -1041,7 +1041,7 @@ function ProjectDashboard() {
           <p>{layoutError}</p>
           <Button variant="secondary" size="sm" onPress={async () => {
             try {
-              const current = await dispatch(getProject({ project_id: params.projectId })).unwrap();
+              const current = await getProject.unwrap({ project_id: params.projectId });
               dispatch(setCharts(current.Charts));
               setLayouts(getLayouts(current.Charts));
               setLayoutRevision(current.layoutRevision);

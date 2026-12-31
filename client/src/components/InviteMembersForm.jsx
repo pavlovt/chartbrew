@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { motion, useReducedMotion } from "framer-motion";
-import { useSelector } from "react-redux";
 import {
   Accordion, Button, Checkbox, Chip, Description, InputGroup, Label, Radio, RadioGroup, TextField, Tooltip,
 } from "@heroui/react";
@@ -11,7 +10,7 @@ import { LuCheck, LuCheckCheck, LuCopy, LuInfo, LuX } from "react-icons/lu";
 import { ButtonSpinner } from "./ButtonSpinner";
 import { generateInviteUrl } from "../slices/team.rune";
 import { selectTeam } from "../slices/team.rune";
-import { selectProjects } from "../slices/project";
+import { selectProjects } from "../slices/project.rune";
 
 /*
   Contains the team members invitation functionality
@@ -34,7 +33,7 @@ function InviteMembersForm(props) {
   const isTeamRole = ["teamOwner", "teamAdmin", "teamEditor", "teamViewer"].includes(role);
 
   const team = selectTeam();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
 
   useEffect(() => {
     if (selectedProjects?.length > 0) {

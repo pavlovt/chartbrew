@@ -23,6 +23,7 @@ import autoUpdatePicture from "../../../assets/chartbrew-auto-update.webp";
 import Container from "../../../components/Container";
 import Row from "../../../components/Row";
 import { selectCharts } from "../../../slices/chart";
+import { selectProject } from "../../../slices/project.rune";
 import { selectUser } from "../../../slices/user.rune";
 
 const ruleTypes = [{
@@ -92,7 +93,7 @@ function DatasetAlerts(props) {
   const [selectedIntegrations, setSelectedIntegrations] = useState([]);
 
   const alerts = selectAlerts().filter((a) => a.cdc_id === cdcId);
-  const project = useSelector((state) => state.project?.active);
+  const project = selectProject();
 
   const initRef = useRef(false);
 

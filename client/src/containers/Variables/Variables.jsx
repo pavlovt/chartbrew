@@ -1,9 +1,9 @@
 import React, { useState } from "react"
 
 import { Button, EmptyState, Input, Modal, Table } from "@heroui/react"
-import { useDispatch, useSelector } from "react-redux"
 
-import { createVariable, deleteVariable, selectProject } from "../../slices/project"
+import { selectProject } from "../../slices/project.rune"
+import { createVariable, deleteVariable } from "../../slices/projectFilters.rune"
 import Segment from "../../components/Segment"
 import { LuPlus, LuTrash } from "react-icons/lu"
 
@@ -18,8 +18,7 @@ function Variables() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
 
-  const project = useSelector(selectProject);
-  const dispatch = useDispatch();
+  const project = selectProject();
 
   const _onCreateVariable = () => {
     setCreateModal(true);
@@ -37,9 +36,9 @@ function Variables() {
     setSaveError(false);
     setSaveLoading(true);
 
-    await dispatch(createVariable({ project_id: project.id, data: { name: variableName } }))
-      .then((res) => {
-        if (res.error) {
+    await createVariable.run({ project_id: project.id, data: { name: variableName } })
+      .then((answer) => {
+        if (!answer) {
           return;
         }
 
@@ -54,9 +53,9 @@ function Variables() {
     setDeleteLoading(true);
     setDeleteError(false);
 
-    await dispatch(deleteVariable({ project_id: project.id, variable_id: vId }))
-      .then((res) => {
-        if (res.error) {
+    await deleteVariable.run({ project_id: project.id, variable_id: vId })
+      .then((answer) => {
+        if (!answer) {
           setDeleteError(true);
           return;
         }

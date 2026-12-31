@@ -37,9 +37,7 @@ import CupLoader from "../../components/CupLoader";
 import AceEditor from "../../components/CodeEditor";
 
 import { getReport, getShopifyReport } from "../../slices/publicDashboard.rune";
-import {
-  getProject, updateProject, updateProjectLogo, saveDashboardLayout,
-} from "../../slices/project";
+import { getProject, updateProject, updateProjectLogo, saveDashboardLayout } from "../../slices/project.rune";
 import { selectTeams } from "../../slices/team.rune";
 import {
   getDashboardChartBatch, runQueryOnPublic, runQueryWithFilters, selectCharts, shouldSkipFiltering, setCharts
@@ -360,12 +358,11 @@ function Report({ editMode = false, shopify = false }) {
           if (shopify) return;
 
           // now get the project (mainly to check if the user can edit)
-          dispatch(getProject({ project_id: data.payload?.id, configurationOnly: true }))
-            .then((projectData) => {
+          getProject.unwrap({ project_id: data.payload?.id, configurationOnly: true })
+            .then((fullProject) => {
               if (request !== loadRequest.current) return;
-              if (!projectData.payload) throw new Error(projectData.error.status);
 
-              setProject({ ...projectData.payload });
+              setProject({ ...fullProject });
               setEditorVisible(editMode);
             })
             .catch(() => {});
@@ -406,9 +403,9 @@ function Report({ editMode = false, shopify = false }) {
         setSavedAppearance(result.reportAppearance);
       }
       if (!isSaved) {
-        await dispatch(updateProject({ project_id: project.id, data: updateData })).unwrap();
+        await updateProject.unwrap({ project_id: project.id, data: updateData });
         if (typeof newChanges.logo === "object" && newChanges.logo !== null) {
-          const updated = await dispatch(updateProjectLogo({ project_id: project.id, logo: newChanges.logo })).unwrap();
+          const updated = await updateProjectLogo.unwrap({ project_id: project.id, logo: newChanges.logo });
           setNewChanges((current) => ({ ...current, logo: `${API_HOST}/${updated.logo}` }));
         }
       }
@@ -426,7 +423,7 @@ function Report({ editMode = false, shopify = false }) {
   const reloadAppearance = async () => {
     setSaveLoading(true);
     try {
-      const result = await dispatch(getProject({ project_id: project.id })).unwrap();
+      const result = await getProject.unwrap({ project_id: project.id });
       setSavedAppearance(result.reportAppearance || null);
       setAppearanceDraft(result.reportAppearance || null);
       setAppearanceRevision(result.reportAppearanceRevision || 0);
@@ -565,7 +562,7 @@ function Report({ editMode = false, shopify = false }) {
     setLayoutBusy(true);
     setLayoutError("");
     try {
-      const current = await dispatch(getProject({ project_id: project.id })).unwrap();
+      const current = await getProject.unwrap({ project_id: project.id });
       setLayoutDraft({
         charts: current.Charts,
         layouts: getLayouts(current.Charts),
@@ -607,10 +604,10 @@ function Report({ editMode = false, shopify = false }) {
     setLayoutError("");
     try {
       const { layouts: draftLayouts, order, custom, revision } = layoutDraft;
-      const result = await dispatch(saveDashboardLayout({
+      const result = await saveDashboardLayout.unwrap({
         projectId: project.id,
         data: { layouts: draftLayouts, order, custom, revision },
-      })).unwrap();
+      });
       setSavedLayoutOrder(result.layoutOrder);
       setLayoutDraft(null);
       setLayoutUndo(null);

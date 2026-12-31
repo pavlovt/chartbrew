@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   Avatar, Button, Dropdown, Modal, ProgressCircle,
@@ -15,6 +15,7 @@ import FeedbackForm from "./FeedbackForm";
 import cbLogo from "../assets/logo_blue.png";
 import cbLogoInverted from "../assets/logo_inverted.png";
 import canAccess from "../config/canAccess";
+import { selectProject } from "../slices/project.rune";
 import { selectTeam, selectTeams } from "../slices/team.rune";
 import { selectAiModalOpen, hideAiModal, toggleAiModal } from "../slices/ui.rune";
 import { useTheme } from "../modules/ThemeContext";
@@ -33,7 +34,7 @@ function NavbarContainer() {
 
   const team = selectTeam();
   const teams = selectTeams();
-  const project = useSelector((state) => state.project.active);
+  const project = selectProject();
   const user = selectUser();
   const aiModalOpen = selectAiModalOpen();
 

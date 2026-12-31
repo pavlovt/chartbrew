@@ -9,9 +9,8 @@ import {
 import {
   LuArrowLeft, LuArrowRight, LuCheckCheck, LuDatabase, LuTrash, LuX,
 } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 
-import { generateDashboard } from "../../../slices/project";
+import { generateDashboard } from "../../../slices/project.rune";
 import Row from "../../../components/Row";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import Text from "../../../components/Text";
@@ -36,7 +35,6 @@ function CustomTemplateForm(props) {
   const [newDatasets, setNewDatasets] = useState(false);
   const [canChangeNewDatasets, setCanChangeNewDatasets] = useState(true);
 
-  const dispatch = useDispatch();
   const connections = selectConnections();
   const { isDark } = useTheme();
 
@@ -122,7 +120,7 @@ function CustomTemplateForm(props) {
       newDatasets,
     };
 
-    dispatch(generateDashboard({ project_id: projectId, data, template: "custom" }))
+    generateDashboard.run({ project_id: projectId, data, template: "custom" })
       .then(() => {
         setTimeout(() => {
           setIsCreating(false);

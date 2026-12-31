@@ -7,8 +7,7 @@ import {
 import { LuCalendarDays, LuListTree, LuPlus, LuVariable } from "react-icons/lu";
 import { toast } from "react-hot-toast";
 
-import { useSelector } from "react-redux";
-import { selectProject } from "../../../slices/project";
+import { selectProject } from "../../../slices/project.rune";
 import EditDateRangeFilter from "./EditDateRangeFilter";
 import EditVariableFilter from "./EditVariableFilter";
 import EditFieldFilter from "./EditFieldFilter";
@@ -35,7 +34,7 @@ function AddFilters(props) {
     allowValueChange: false,
   });
 
-  const project = useSelector(selectProject);
+  const project = selectProject();
 
   const _handleFilterChange = (newFilter) => {
     setFilter(newFilter);

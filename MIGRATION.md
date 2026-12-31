@@ -1,6 +1,6 @@
 # Migration to re-runes and torioki
 
-## Status: C1 and C2 done (repository at `C:\work\chartbrew`)
+## Status: C1 to C3 done, C4 begun: `project` moved (repository at `C:\work\chartbrew`)
 
 Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
 
@@ -11,17 +11,23 @@ Done:
   with the token from a `headers` function, and `bind(api)`. Rune files run under `node --test` through
   `client/test/rune-loader.mjs` (X14).
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
+- C3: `alert`, `chartTemplate`, `connection`, `integration`, `team`, `template` and `user`.
+- C4, first of three: `project`, cut into `project.rune.js` (list, active one, layout), `projectFilters.rune.js` (variables,
+  shared filters), `projectSharing.rune.js` (share links) and `publicDashboard.rune.js` (what visitors read; no state).
+  30 smoke flows (4 added, first run on the Redux slice: filters and their order; share links and passwords; layout and
+  report; a failed list and a quick change of dashboard).
 - Findings C-1 to C-10 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 3 in Redux (`chart`, `dataset`, `project`),
-9 moved (`alert`, `chartTemplate`, `connection`, `integration`, `savedQuery`, `team`, `template`, `ui`, `user`).
+Slices: 2 in Redux (`chart`, `dataset`),
+10 moved (`alert`, `chartTemplate`, `connection`, `integration`, `project`, `savedQuery`, `team`, `template`, `ui`, `user`).
 
-Next step: C3. A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
+Next step: C4, `dataset` and `chart`. `chart` gets charts from the project files through `onCharts()` (`App.jsx`). A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
 template smoke flow (`CustomTemplates.jsx`).
 
 Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`,
 `client/src/actions/connection.js` (only the unused `reducers/project.js` imports it) and `client/src/actions/user.js`
-(`actions/tutorial.js` imports it).
+(`actions/tutorial.js` imports it). Also `containers/PrintView/PrintView.jsx` and `containers/Variables/Variables.jsx`:
+ported, but no page shows them, so no smoke flow reaches them.
 
 ## Pattern: moving one slice
 
@@ -58,8 +64,10 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 | a call of someone who is not signed in | `headers: { authorization: null }` on the call: the client adds the token to every call (`slices/user.rune.js`) |
 | thunk that does not look at the status, so the body of a refusal is its answer | `api.fetch(url, { cache: false, invalidates: false })` and `.json()` (`slices/connection.rune.js`); `testRequest` gives the `Response` itself |
 | a slice still in Redux reads the state of the moved one | the rune file calls listeners, at once, on each change (`onActiveTeam` of `slices/team.rune.js`), and `App.jsx` dispatches the value into that slice. Not `useSelector` over rune state: it keeps the old result |
-| thunk dispatched and then aborted (`request.abort()`) | there is no abort: the write itself leaves out a late answer that no longer applies (`getTeam`) |
-| one `loading` / `error` for several thunks | `loading`: `a.pending \|\| b.pending`, `true` until the last one ends; `error`: a private `$state` that each operation empties when it starts and sets when it fails (`slices/chartTemplate.rune.js`) |
+| thunk dispatched and then aborted (`request.abort()`) | where the abort matters, an `AbortController` of the component, and its `signal` in the input of the `write` (`getProject`, `getReport`; `ProjectBoard.jsx`). A `signal` cannot be in the source of a `resource`. Else the write itself leaves out a late answer that no longer applies (`getTeam`) |
+| a thunk that dispatches an action of a slice still in Redux | the rune file calls listeners, and `App.jsx` dispatches (`onCharts` of `slices/publicDashboard.rune.js`) |
+| a `fulfilled` case that changes the same item in two places | give each place a new object (`changeProject` of `slices/project.rune.js`): after `active = list.find(…)` both are one object, and a `push` on each adds twice |
+| one `loading` / `error` for several thunks | `loading`: `a.pending \|\| b.pending`, `true` until the last one ends; `error`: a private `$state` that each operation empties when it starts and sets when it fails (`slices/chartTemplate.rune.js`). To keep the flags exactly as Redux had them: `tracked()` of `slices/project.rune.js` |
 | thunk that writes, with its `fulfilled` case | `export const createX = write(async (input) => { const answer = await api.post(url, body, { invalidates: false }); data.set(next); return answer; })` |
 | `dispatch(thunk(input))`, result not used | `thunk.run(input)` |
 | `await dispatch(thunk(input)).unwrap()` | `await thunk.unwrap(input)` |
@@ -132,6 +140,10 @@ Smoke flows (API running, client on 3200; set `CB_CHROMIUM` if Playwright's own 
    client shows nothing.
 3. Saving a Postgres connection without certificates sends a `/files` request that answers 400, while the success message
    appears (`postgres-connection-form.jsx`, `ConnectionWizard.jsx` ignores the result).
+
+4. After "New Link" in the sharing drawer, "Open direct link" opens the token of the link before it until the new token has
+   come: a deleted link gives the visitor 401 (`SharingSettings.jsx`; the smoke flow waits for the token).
+5. A dashboard with shared filters cannot be deleted either: 400, foreign key (the smoke sweep removes the filters first).
 
 Also seen, server side, no test: deleting a dashboard or dataset leaves `ProjectRole` and `DataRequest` rows, and
 `CleanChartCache.js` appears to delete entries younger than 23 hours.

@@ -15,7 +15,6 @@ async function setup() {
   const requests = [];
   const chartLists = [];
   const dispatch = (action) => {
-    if (action.type === "changeActiveProject") return action;
     if (action.type === "setCharts") { chartLists.push(action.arg); return action; }
     const deferred = Promise.withResolvers();
     const request = {
@@ -52,7 +51,16 @@ async function setup() {
       Alert: Object.assign(() => null, { Indicator: "indicator", Content: "content", Title: "title", Description: "description" }),
       Button: "button",
     },
-    "../../slices/project": Object.fromEntries(["getProject", "getProjects", "changeActiveProject"].map((name) => [name, action(name)])),
+    "../../slices/project.rune": {
+      ...Object.fromEntries(["getProject", "getProjects"].map((name) => [name, {
+        unwrap: ({ signal, ...arg }) => {
+          const request = dispatch(action(name)(arg));
+          signal.addEventListener("abort", request.abort);
+          return request.unwrap();
+        },
+      }])),
+      changeActiveProject: () => {},
+    },
     "../../slices/team.rune": {
       ...Object.fromEntries(["getTeam", "getTeamMembers"].map((name) => [name, { unwrap: (arg) => dispatch(action(name)(arg)).unwrap() }])),
       selectTeam: () => ({ id: 10 }),
@@ -60,7 +68,7 @@ async function setup() {
     "../../slices/chart": { getChart: action("getChart"), setCharts: action("setCharts") },
     "../../components/LoadingScreen": { default: "loader" },
   };
-  const context = vm.createContext({ window: { localStorage: { setItem() {} } } });
+  const context = vm.createContext({ AbortController, window: { localStorage: { setItem() {} } } });
   const source = await readFile(new URL("./ProjectBoard.jsx", import.meta.url), "utf8");
   const { code } = await transformWithOxc(source, "ProjectBoard.jsx", { jsx: { runtime: "classic" } });
   const mod = new vm.SourceTextModule(code, { context });

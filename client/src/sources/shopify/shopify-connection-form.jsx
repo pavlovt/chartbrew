@@ -3,10 +3,10 @@ import PropTypes from "prop-types";
 import { Button, buttonVariants, Description, FieldError, Input, Label, Link, ListBox, Radio, RadioGroup, Select, TextField } from "@heroui/react";
 import { LuExternalLink } from "react-icons/lu";
 import { Link as RouterLink } from "react-router";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 
 import { getAuthToken } from "../../modules/auth";
-import { getProjects, selectProjects } from "../../slices/project";
+import { getProjects, selectProjects } from "../../slices/project.rune";
 import { selectTeam } from "../../slices/team.rune";
 import { API_HOST } from "../../config/settings";
 import { useShopifyApp } from "./shopify-app";
@@ -111,7 +111,7 @@ ShopifyAppSetup.propTypes = {
 function ShopifyConnectionForm({ editConnection, onComplete, hostedOnly = false }) {
   const dispatch = useDispatch();
   const team = selectTeam();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const [projectId, setProjectId] = useState("");
   const [store, setStore] = useState(null);
   const [name, setName] = useState(editConnection?.name ?? null);
@@ -132,7 +132,7 @@ function ShopifyConnectionForm({ editConnection, onComplete, hostedOnly = false 
   const available = (projects || []).filter((item) => !item.ghost && item.team_id === team?.id);
 
   useEffect(() => {
-    if (hostedOnly && team?.id) dispatch(getProjects({ team_id: team.id }));
+    if (hostedOnly && team?.id) getProjects.run({ team_id: team.id });
   }, [hostedOnly, team?.id, dispatch]);
 
   async function connectInShopify(domain) {

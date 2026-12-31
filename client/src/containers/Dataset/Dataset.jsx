@@ -15,7 +15,7 @@ import { chartColors } from "../../config/colors";
 import useQuery from "../../modules/useQuery";
 import { selectUser } from "../../slices/user.rune";
 import { getTeams, selectTeam } from "../../slices/team.rune";
-import { getProjects, selectProjects } from "../../slices/project";
+import { getProjects, selectProjects } from "../../slices/project.rune";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
 import getDefaultCdcBindings from "../../modules/getDefaultCdcBindings";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
@@ -51,7 +51,7 @@ function Dataset() {
   const query = useQuery();
 
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const user = selectUser();
   const team = selectTeam();
 
@@ -63,7 +63,7 @@ function Dataset() {
           dataset_id: params.datasetId,
         }));
       }
-      dispatch(getProjects({ team_id: team.id }));
+      getProjects.run({ team_id: team.id });
     }
 
     if (team?.id) {

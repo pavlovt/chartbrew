@@ -6,10 +6,9 @@ import {
 import cookie from "react-cookies";
 import _ from "lodash";
 import { LuArrowLeft, LuArrowUp, LuCheckCheck, LuLink, LuPlus, LuX } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useNavigation } from "react-router";
 
-import { createProject, generateDashboard } from "../../../slices/project";
+import { createProject, generateDashboard } from "../../../slices/project.rune";
 import { API_HOST } from "../../../config/settings";
 import Text from "../../../components/Text";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
@@ -33,7 +32,6 @@ function ChartMogulTemplate(props) {
   const [selectedConnection, setSelectedConnection] = useState(null);
   const [formVisible, setFormVisible] = useState(true);
 
-  const dispatch = useDispatch();
   const navigate = useNavigation();
 
   useEffect(() => {
@@ -71,9 +69,9 @@ function ChartMogulTemplate(props) {
 
     let newProjectId = projectId;
     if (!projectId && projectName) {
-      await dispatch(createProject({ data: { team_id: teamId, name: projectName } }))
-        .then((data) => {
-          newProjectId = data.payload?.id;
+      await createProject.run({ data: { team_id: teamId, name: projectName } })
+        .then((created) => {
+          newProjectId = created?.id;
         });
     }
 
@@ -82,7 +80,7 @@ function ChartMogulTemplate(props) {
       return;
     }
 
-    dispatch(generateDashboard({ project_id: newProjectId, data, template: "chartmogul" }))
+    generateDashboard.run({ project_id: newProjectId, data, template: "chartmogul" })
       .then(() => {
         setTimeout(() => {
           navigate(`/dashboard/${newProjectId}`);

@@ -1,7 +1,6 @@
 import roles from "../../../../shared/roles.json";
 import React, { useState, useEffect } from "react";
 import PropTypes from "prop-types";
-import { useSelector } from "react-redux";
 import {
   Chip, Button, Checkbox, Separator, Dropdown, Modal, Table, Tooltip, TextField, InputGroup,
   Label,
@@ -19,7 +18,7 @@ import {
 import CupLoader from "../../components/CupLoader";
 import InviteMembersForm from "../../components/InviteMembersForm";
 import canAccess from "../../config/canAccess";
-import { selectProjects } from "../../slices/project";
+import { selectProjects } from "../../slices/project.rune";
 import { selectUser } from "../../slices/user.rune";
 
 /*
@@ -41,7 +40,7 @@ function TeamMembers(props) {
 
   const team = selectTeam();
   const teamMembers = selectTeamMembers();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const user = selectUser();
   const teams = selectTeams();
 

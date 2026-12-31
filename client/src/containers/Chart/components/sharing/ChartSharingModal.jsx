@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Modal, Tabs } from "@heroui/react";
 import { LuCopy, LuDownload, LuImage, LuLink, LuRefreshCcw } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
-import { selectProject } from "../../../../slices/project";
+import { selectProject } from "../../../../slices/project.rune";
 import { selectTeam } from "../../../../slices/team.rune";
 import LinksEmbedTab from "./LinksEmbedTab";
 import ShareImageTab from "./ShareImageTab";
@@ -18,7 +17,7 @@ function ChartSharingModal({
   isOpen,
   onClose,
 }) {
-  const project = useSelector(selectProject) || {};
+  const project = selectProject();
   const team = selectTeam() || {};
   const firstTab = canManageLinks ? "links" : "image";
   const [selectedTab, setSelectedTab] = useState(firstTab);

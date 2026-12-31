@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { Autocomplete, Button, Separator, EmptyState, Input, Label, Link, ListBox, Modal, SearchField, Select, TimeField, useFilter } from "@heroui/react";
 import timezones from "../../../modules/timezones";
 import { LuMapPin, LuMonitorUp } from "react-icons/lu";
-import { getProject, selectProject, updateProject } from "../../../slices/project";
+import { getProject, selectProject, updateProject } from "../../../slices/project.rune";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { Time } from "@internationalized/date";
@@ -15,7 +15,7 @@ const getMachineTimezone = () => {
 };
 
 function UpdateSchedule({ isOpen, onClose, openSnapshotSchedule }) {
-  const project = useSelector(selectProject);
+  const project = selectProject();
   const charts = useSelector(selectCharts)?.filter((chart) => chart.project_id === project.id);
 
   const [schedule, setSchedule] = useState({
@@ -66,18 +66,21 @@ function UpdateSchedule({ isOpen, onClose, openSnapshotSchedule }) {
     setIsLoading(true);
     const { timezone, ...updateScheduleData } = schedule;
     const updateSchedule = _prepareScheduleForSave(updateScheduleData);
-    const response = await dispatch(updateProject({
+    let error;
+    await updateProject.unwrap({
       project_id: project.id,
       data: {
         timezone,
         updateSchedule,
       },
-    }));
+    }).catch((failure) => {
+      error = failure;
+    });
 
-    await dispatch(getProject({ project_id: project.id, active: true }));
+    await getProject.run({ project_id: project.id, active: true });
 
-    if (response?.error?.message) {
-      toast.error(response.error.message, { autoClose: 2000 });
+    if (error?.message) {
+      toast.error(error.message, { autoClose: 2000 });
     } else {
       toast.success("Schedule updated", { autoClose: 2000 });
       onClose();
@@ -104,7 +107,7 @@ function UpdateSchedule({ isOpen, onClose, openSnapshotSchedule }) {
       }
     }));
 
-    await dispatch(getProject({ project_id: project.id, active: true }));
+    await getProject.run({ project_id: project.id, active: true });
 
     setRemovingUpdates(false);
   };
@@ -143,11 +146,11 @@ function UpdateSchedule({ isOpen, onClose, openSnapshotSchedule }) {
   }
 
   const _disableAutomaticUpdates = async () => {
-    await dispatch(updateProject({
+    await updateProject.run({
       project_id: project.id,
       data: { updateSchedule: {} },
-    }));
-    await dispatch(getProject({ project_id: project.id, active: true }));
+    });
+    await getProject.run({ project_id: project.id, active: true });
     setSchedule({
       timezone: project.timezone || getMachineTimezone(),
     });

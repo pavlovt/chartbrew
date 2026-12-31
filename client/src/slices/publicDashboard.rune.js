@@ -9,9 +9,6 @@ export const onCharts = (listener) => {
 };
 export const showCharts = (charts) => listeners.forEach((listener) => listener(charts));
 
-// The `cache` option of a call is the one of torioki, so the mode of `fetch` is given here.
-const fetchFresh = (input, init) => fetch(input, { ...init, cache: "no-store" });
-
 const SECRETS = ["token", "pass", "password"];
 
 function search({ token, queryParams, configurationOnly }) {
@@ -28,7 +25,7 @@ const visit = (path) => write(async (input) => {
   const { password, configurationOnly, signal } = input;
   const response = await request(`${path(input)}${search(input)}`, {
     headers: { "Cache-Control": "no-cache", ...(password && { pass: password }) },
-    fetch: fetchFresh,
+    cache: "no-store",
     signal,
   });
   if (!response.ok) throw new Error(response.status);

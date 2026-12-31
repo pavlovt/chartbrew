@@ -18,7 +18,7 @@ import { canSubmitAiMessage } from "../../Ai/aiAvailability";
 import ChartbrewAiIcon from "../../../components/ChartbrewAiIcon";
 import canAccess from "../../../config/canAccess";
 import availableConnections from "../../../modules/availableConnections";
-import { selectProjects } from "../../../slices/project";
+import { selectProjects } from "../../../slices/project.rune";
 import { selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user.rune";
 import { getTeamConnections, selectConnections } from "../../../slices/connection.rune";
@@ -95,7 +95,7 @@ function ChartDescription(props) {
   const params = useParams();
   const user = selectUser();
   const team = selectTeam();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const connections = selectConnections();
   const chartTemplates = selectChartTemplates();
   const templateResult = selectChartTemplateResult();

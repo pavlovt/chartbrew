@@ -7,11 +7,12 @@ import { formatRelative } from "date-fns";
 import {
   LuChartNoAxesCombined, LuCheck, LuCopy, LuDatabase, LuKeyRound, LuPlus, LuRefreshCw, LuTrash, LuTriangleAlert,
 } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
 
 import CupLoader from "../../components/CupLoader";
 import { getApiKeys, createApiKey, deleteApiKey, selectTeam } from "../../slices/team.rune";
-import { getProjects, selectProjects } from "../../slices/project";
+import {
+  getProjects, selectProjects, selectProjectsError, selectProjectsLoading,
+} from "../../slices/project.rune";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user.rune";
 import {
@@ -38,14 +39,13 @@ function ApiKeys() {
   const [allowDashboardFilters, setAllowDashboardFilters] = useState(false);
   const [createError, setCreateError] = useState("");
 
-  const dispatch = useDispatch();
   const initRef = useRef(false);
 
   const team = selectTeam();
   const user = selectUser();
-  const teamProjects = useSelector(selectProjects);
-  const projectsLoading = useSelector((state) => state.project.loading);
-  const projectsError = useSelector((state) => state.project.error);
+  const teamProjects = selectProjects();
+  const projectsLoading = selectProjectsLoading();
+  const projectsError = selectProjectsError();
 
   useEffect(() => {
     if (team?.id && initRef.current !== team.id) {
@@ -448,7 +448,7 @@ function ApiKeys() {
                     {projects.length === 0 && !projectsLoading && projectsError && (
                       <div className="flex flex-col items-start gap-2">
                         <p className="text-sm text-muted">Projects could not be loaded.</p>
-                        <Button size="sm" variant="secondary" onPress={() => dispatch(getProjects({ team_id: team.id }))}>
+                        <Button size="sm" variant="secondary" onPress={() => getProjects.run({ team_id: team.id })}>
                           Retry
                         </Button>
                       </div>

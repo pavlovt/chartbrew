@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import { Outlet, useLocation, useParams } from "react-router";
 import { Alert, Button } from "@heroui/react";
 
-import { getProject, changeActiveProject, getProjects } from "../../slices/project";
+import { getProject, changeActiveProject, getProjects } from "../../slices/project.rune";
 import { getTeam, getTeamMembers, selectTeam } from "../../slices/team.rune";
 import { getChart, setCharts } from "../../slices/chart";
 import LoadingScreen from "../../components/LoadingScreen";
@@ -22,22 +22,19 @@ function ProjectBoard() {
     if (!projectId || !team?.id) return undefined;
 
     let cancelled = false;
-    const requests = [];
-    const run = (action) => {
-      const request = dispatch(action);
-      requests.push(request);
-      return request.unwrap();
-    };
+    let chartRequest;
+    const controller = new AbortController();
+    const { signal } = controller;
 
     const load = async () => {
       try {
         await Promise.all([
           getTeam.unwrap(team.id),
           getTeamMembers.unwrap({ team_id: team.id }),
-          run(getProjects({ team_id: team.id })),
+          getProjects.unwrap({ team_id: team.id, signal }),
         ]);
         if (cancelled) return;
-        const project = await run(getProject({ project_id: projectId, configurationOnly: true }));
+        const project = await getProject.unwrap({ project_id: projectId, configurationOnly: true, signal });
         if (cancelled) return;
         const charts = project.Charts || [];
         dispatch(setCharts(charts.map((chart) => ({
@@ -45,10 +42,11 @@ function ProjectBoard() {
           initialDataPending: chart.type !== "markdown",
         }))));
         if (chartId) {
-          await run(getChart({ project_id: projectId, chart_id: Number(chartId) }));
+          chartRequest = dispatch(getChart({ project_id: projectId, chart_id: Number(chartId) }));
+          await chartRequest.unwrap();
           if (cancelled) return;
         }
-        dispatch(changeActiveProject(projectId));
+        changeActiveProject(projectId);
         window.localStorage.setItem("__cb_active_team", team.id);
         setResult({ key: requestKey, error: false });
 
@@ -60,7 +58,8 @@ function ProjectBoard() {
     load();
     return () => {
       cancelled = true;
-      requests.forEach((request) => request.abort());
+      controller.abort();
+      chartRequest?.abort();
     };
   }, [projectId, chartId, team?.id, dispatch, requestKey, retry]);
 

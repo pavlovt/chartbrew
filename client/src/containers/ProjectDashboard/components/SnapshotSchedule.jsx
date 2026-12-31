@@ -23,12 +23,11 @@ import {
   LuSlack, LuSmartphone, LuTablet, LuWebhook, LuSun, LuMoon,
   LuCopy,
 } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { Time } from "@internationalized/date";
 
 import timezones from "../../../modules/timezones";
-import { getProject, selectProject, updateProject, takeSnapshot } from "../../../slices/project";
+import { getProject, selectProject, updateProject, takeSnapshot } from "../../../slices/project.rune";
 import { selectIntegrations, getTeamIntegrations } from "../../../slices/integration.rune";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import { API_HOST } from "../../../config/settings";
@@ -43,7 +42,7 @@ const getMachineTimezone = () => {
 function SnapshotSchedule({ isOpen, onClose }) {
   const params = useParams();
 
-  const project = useSelector(selectProject);
+  const project = selectProject();
   const integrations = selectIntegrations();
   const team = selectTeam();
   const projectMembers = selectProjectMembers(params.projectId);
@@ -62,7 +61,6 @@ function SnapshotSchedule({ isOpen, onClose }) {
   const [snapshotPath, setSnapshotPath] = useState("");
   const { contains } = useFilter({ sensitivity: "base" });
 
-  const dispatch = useDispatch();
   const snapshotRef = useRef(null);
   const navigate = useNavigate();
 
@@ -179,7 +177,8 @@ function SnapshotSchedule({ isOpen, onClose }) {
     setIsLoading(true);
     const { timezone, ...snapshotScheduleData } = schedule;
     const snapshotSchedule = _prepareScheduleForSave(snapshotScheduleData);
-    const response = await dispatch(updateProject({
+    let error;
+    await updateProject.unwrap({
       project_id: project.id,
       data: { 
         timezone,
@@ -189,12 +188,14 @@ function SnapshotSchedule({ isOpen, onClose }) {
           customEmails: customEmails,
         }
       },
-    }));
+    }).catch((failure) => {
+      error = failure;
+    });
 
-    await dispatch(getProject({ project_id: project.id, active: true }));
+    await getProject.run({ project_id: project.id, active: true });
 
-    if (response?.error?.message) {
-      toast.error(response.error.message, { autoClose: 2000 });
+    if (error?.message) {
+      toast.error(error.message, { autoClose: 2000 });
     } else {
       toast.success("Schedule updated", { autoClose: 2000 });
     }
@@ -204,16 +205,19 @@ function SnapshotSchedule({ isOpen, onClose }) {
 
   const _onRemoveSchedule = async () => {
     setIsLoading(true);
-    const response = await dispatch(updateProject({
+    let error;
+    await updateProject.unwrap({
       project_id: project.id,
       data: { snapshotSchedule: null }
-    }));
+    }).catch((failure) => {
+      error = failure;
+    });
 
-    if (response?.error?.message) {
-      toast.error(response.error.message, { autoClose: 2000 });
+    if (error?.message) {
+      toast.error(error.message, { autoClose: 2000 });
     } else {
       toast.success("Schedule removed", { autoClose: 2000 });
-      await dispatch(getProject({ project_id: project.id, active: true }));
+      await getProject.run({ project_id: project.id, active: true });
       onClose();
     }
 
@@ -277,11 +281,14 @@ function SnapshotSchedule({ isOpen, onClose }) {
 
   const _onTakeSnapshot = async () => {
     setIsLoading(true);
-    const response = await dispatch(takeSnapshot({ project_id: project.id, options: schedule }));
-    if (response?.error?.message) {
-      toast.error(response.error.message, { autoClose: 2000 });
+    let error;
+    const snapshot = await takeSnapshot.unwrap({ project_id: project.id, options: schedule }).catch((failure) => {
+      error = failure;
+    });
+    if (error?.message) {
+      toast.error(error.message, { autoClose: 2000 });
     } else {
-      setSnapshotPath(`${API_HOST}/${response.payload.snapshot_path}?v=${Date.now()}`);
+      setSnapshotPath(`${API_HOST}/${snapshot.snapshot_path}?v=${Date.now()}`);
     }
     setIsLoading(false);
   };

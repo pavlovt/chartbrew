@@ -2,7 +2,7 @@ import React, {
   useEffect, useState,
 } from "react";
 import PropTypes from "prop-types";
-import { connect, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import {
   Button, Input, Tooltip,
 } from "@heroui/react";
@@ -15,10 +15,11 @@ import Container from "../../components/Container";
 import Text from "../../components/Text";
 import Row from "../../components/Row";
 import { selectCharts } from "../../slices/chart";
+import { selectProject } from "../../slices/project.rune";
 
 function PrintView(props) {
   const {
-    onPrint, isPrinting, project,
+    onPrint, isPrinting,
   } = props;
 
   const [orientation, setOrientation] = useState("portrait");
@@ -29,6 +30,7 @@ function PrintView(props) {
   const [printTitle, setPrintTitle] = useState("");
 
   const charts = useSelector(selectCharts);
+  const project = selectProject();
 
   useEffect(() => {
     if (charts && charts.length > 0) {
@@ -206,7 +208,6 @@ function PrintView(props) {
 PrintView.propTypes = {
   onPrint: PropTypes.func.isRequired,
   isPrinting: PropTypes.bool.isRequired,
-  project: PropTypes.object.isRequired,
 };
 
 const styles = {
@@ -242,15 +243,4 @@ const styles = {
   },
 };
 
-const mapStateToProps = (state) => {
-  return {
-    project: state.project.active,
-  };
-};
-
-const mapDispatchToProps = () => {
-  return {
-  };
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(PrintView);
+export default PrintView;

@@ -11,7 +11,7 @@ import { selectUser } from "../../slices/user.rune"
 import getConnectionLogo from "../../modules/getConnectionLogo"
 import { duplicateConnection, removeConnection, saveConnection, selectConnections } from "../../slices/connection.rune"
 import { useTheme } from "../../modules/ThemeContext"
-import { selectProjects } from "../../slices/project"
+import { selectProjects } from "../../slices/project.rune"
 import { selectDatasets } from "../../slices/dataset"
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName"
 import { findSourceForConnection } from "../../sources"
@@ -30,7 +30,7 @@ function ConnectionList() {
   const team = selectTeam();
   const user = selectUser();
   const connections = selectConnections();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const datasets = useSelector(selectDatasets);
   
   const navigate = useNavigate();

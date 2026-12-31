@@ -28,7 +28,7 @@ import getConnectionLogo from "../../modules/getConnectionLogo";
 import DatarequestSettings from "./DatarequestSettings";
 import Container from "../../components/Container";
 import { useTheme } from "../../modules/ThemeContext";
-import { selectProjects } from "../../slices/project";
+import { selectProjects } from "../../slices/project.rune";
 import { selectTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user.rune";
@@ -57,7 +57,7 @@ function DatasetQuery(props) {
   const stateDataRequests = useSelector((state) => selectDataRequests(state, parseInt(params.datasetId, 10))) || [];
   const connections = selectConnections();
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const team = selectTeam();
   const user = selectUser();
 

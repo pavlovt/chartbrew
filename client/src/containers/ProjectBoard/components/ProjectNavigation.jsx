@@ -11,7 +11,6 @@ import {
   LuPanelLeftOpen, LuPin, LuPuzzle, LuSettings,
   LuTvMinimal, LuUser, LuSearch,
 } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import { selectUser } from "../../../slices/user.rune";
 
 import {
@@ -19,7 +18,7 @@ import {
 } from "../../../config/colors";
 import { APP_VERSION } from "../../../config/settings";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
-import { selectProject, selectProjects } from "../../../slices/project";
+import { selectProject, selectProjects } from "../../../slices/project.rune";
 import { selectTeam } from "../../../slices/team.rune";
 
 const sideMaxSize = 220;
@@ -66,8 +65,8 @@ function ProjectNavigation(props) {
   const [showUpdate, setShowUpdate] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
 
-  const projects = useSelector(selectProjects);
-  const project = useSelector(selectProject) || {};
+  const projects = selectProjects();
+  const project = selectProject();
   const team = selectTeam();
   const pinnedDashboards = selectUser()?.PinnedDashboards;
 

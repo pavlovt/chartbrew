@@ -11,13 +11,12 @@ import { SITE_HOST } from "../../../config/settings";
 import Text from "../../../components/Text";
 import Row from "../../../components/Row";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
-import { useDispatch, useSelector } from "react-redux";
 import { updateTeam } from "../../../slices/team.rune";
 import toast from "react-hot-toast";
-import { 
-  getProject, selectProject, updateProject, createSharePolicy, generateShareToken, 
-  updateSharePolicy, deleteSharePolicy 
-} from "../../../slices/project";
+import { getProject, selectProject, updateProject } from "../../../slices/project.rune";
+import {
+  createSharePolicy, generateShareToken, updateSharePolicy, deleteSharePolicy,
+} from "../../../slices/projectSharing.rune";
 import { useNavigate } from "react-router";
 
 const urlPathRegex = /^[a-zA-Z0-9\-._~!$&'()*+,;=:@]+$/;
@@ -27,7 +26,7 @@ function SharingSettings(props) {
     open = false, onClose, onReport = false,
   } = props;
 
-  const project = useSelector(selectProject);
+  const project = selectProject();
 
   const [newBrewName, setNewBrewName] = useState("");
   const [urlCopied, setUrlCopied] = useState(false);
@@ -47,7 +46,6 @@ function SharingSettings(props) {
   const [sharePolicies, setSharePolicies] = useState([]);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -147,7 +145,7 @@ function SharingSettings(props) {
   };
 
   const _onTogglePublic = (value) => {
-    dispatch(updateProject({ project_id: project.id, data: { public: value } }))
+    updateProject.run({ project_id: project.id, data: { public: value } })
       .then(() => {
         toast.success("The report can now be shared!");
       })
@@ -163,7 +161,7 @@ function SharingSettings(props) {
       setNewPassword("");
     }
 
-    dispatch(updateProject({ project_id: project.id, data: { passwordProtected: value } }))
+    updateProject.run({ project_id: project.id, data: { passwordProtected: value } })
       .then(() => {
         if (value) {
           toast.success("The report is now password protected!");
@@ -179,9 +177,9 @@ function SharingSettings(props) {
   };
 
   const _onSavePassword = (value) => {
-    dispatch(updateProject({ project_id: project.id, data: { password: value } }))
-      .then((newProject) => {
-        if (newProject?.error) {
+    updateProject.run({ project_id: project.id, data: { password: value } })
+      .then((saved) => {
+        if (!saved) {
           toast.error("Failed to update password");
           return;
         }
@@ -197,7 +195,7 @@ function SharingSettings(props) {
       .then(() => {
         toast.success("The branding settings are saved!");
 
-        dispatch(getProject({ project_id: project.id }));
+        getProject.run({ project_id: project.id });
       }, () => {
           toast.error("Failed to update branding settings");
       })
@@ -214,17 +212,17 @@ function SharingSettings(props) {
     setUrlLoading(true);
 
     const processedName = encodeURI(newBrewName);
-    dispatch(updateProject({ project_id: project.id, data: { brewName: processedName } }))
-      .then((project) => {
+    updateProject.run({ project_id: project.id, data: { brewName: processedName } })
+      .then((saved) => {
         setUrlLoading(false);
 
-        if (project?.error) {
+        if (!saved) {
           setUrlError("This dashboard URL is already taken. Please try another one.");
           return;
         }
 
         if (onReport) {
-          window.location.href = `${SITE_HOST}/report/${project.payload.brewName}`;
+          window.location.href = `${SITE_HOST}/report/${saved.brewName}`;
         } else {
           toast.success("The dashboard URL is saved!");
         }
@@ -245,7 +243,7 @@ function SharingSettings(props) {
     }
 
     try {
-      const data = await dispatch(generateShareToken({
+      const data = await generateShareToken.run({
         project_id: project.id,
         data: {
           sharePolicyId: policy.id,
@@ -256,9 +254,9 @@ function SharingSettings(props) {
           exp,
           preserveLegacy,
         },
-      }));
-      const token = data?.payload?.token || "";
-      const securePolicy = data?.payload?.sharePolicy;
+      });
+      const token = data?.token || "";
+      const securePolicy = data?.sharePolicy;
 
       if (securePolicy) {
         setSharePolicies((currentPolicies) => currentPolicies.map((currentPolicy) => {
@@ -338,14 +336,12 @@ function SharingSettings(props) {
   const _onCreateNewPolicy = async () => {
     setShareLoading(true);
     try {
-      const result = await dispatch(createSharePolicy({ 
-        project_id: project.id 
-      }));
+      const policy = await createSharePolicy.run({ project_id: project.id });
       
-      if (result.payload) {
-        const newPolicies = [...sharePolicies, result.payload];
+      if (policy) {
+        const newPolicies = [...sharePolicies, policy];
         setSharePolicies(newPolicies);
-        setSelectedPolicy(result.payload);
+        setSelectedPolicy(policy);
         toast.success("New share link created!");
       }
     } catch (error) {
@@ -365,29 +361,29 @@ function SharingSettings(props) {
         expires_at: !expirationDate ? null : expirationDate,
       };
 
-      const result = await dispatch(updateSharePolicy({
+      const policy = await updateSharePolicy.run({
         project_id: project.id,
         policy_id: selectedPolicy.id,
         data: updateData,
-      }));
+      });
 
-      if (result.payload) {
+      if (policy) {
         const updatedPolicies = sharePolicies.map(p => 
-          p.id === selectedPolicy.id ? result.payload : p
+          p.id === selectedPolicy.id ? policy : p
         );
         setSharePolicies(updatedPolicies);
-        setSelectedPolicy(result.payload);
+        setSelectedPolicy(policy);
         toast.success("Share link updated!");
         
         // Regenerate token with new settings using the specific policy
-        const tokenData = await dispatch(generateShareToken({
+        const tokenData = await generateShareToken.run({
           project_id: project.id,
           data: {
-            sharePolicyId: result.payload.id,
+            sharePolicyId: policy.id,
             exp: expirationDate,
           },
-        }));
-        setShareToken(tokenData?.payload?.token);
+        });
+        setShareToken(tokenData?.token);
       }
     } catch (error) {
       toast.error("Failed to update share policy");
@@ -398,10 +394,10 @@ function SharingSettings(props) {
   const _onDeletePolicy = async (policyId) => {
     setShareLoading(true);
     try {
-      await dispatch(deleteSharePolicy({
+      await deleteSharePolicy.run({
         project_id: project.id,
         policy_id: policyId,
-      }));
+      });
 
       const updatedPolicies = sharePolicies.filter(p => p.id !== policyId);
       setSharePolicies(updatedPolicies);

@@ -12,7 +12,7 @@ import { Badge, Breadcrumbs, Button, Chip, Popover, Separator } from "@heroui/re
 import { selectConnections } from "../slices/connection.rune";
 import { selectSidebarCollapsed, toggleAiModal, toggleSidebar } from "../slices/ui.rune";
 import { selectTeam } from "../slices/team.rune";
-import { selectProject } from "../slices/project";
+import { selectProject } from "../slices/project.rune";
 import { selectChart } from "../slices/chart";
 import { selectIntegrations } from "../slices/integration.rune";
 import { getObservation } from "../api/observations";
@@ -64,7 +64,7 @@ function TopNav() {
 
   const collapsed = selectSidebarCollapsed();
   const team = selectTeam();
-  const project = useSelector(selectProject);
+  const project = selectProject();
   const chart = useSelector((state) => selectChart(state, params.chartId));
   const connection = selectConnections().find((item) => `${item.id}` === `${params.connectionId}`);
   const dataset = useSelector((state) => state.dataset.data.find((item) => `${item.id}` === `${params.datasetId}`));

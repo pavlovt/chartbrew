@@ -6,10 +6,9 @@ import {
 import _ from "lodash";
 import cookie from "react-cookies";
 import { LuArrowLeft, LuArrowRight, LuArrowUp, LuCheckCheck, LuExternalLink, LuPlus, LuX } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
-import { createProject, generateDashboard } from "../../../slices/project";
+import { createProject, generateDashboard } from "../../../slices/project.rune";
 import { API_HOST } from "../../../config/settings";
 import Text from "../../../components/Text";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
@@ -42,7 +41,6 @@ function MailgunTemplate(props) {
 
   const connections = selectConnections();
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -94,9 +92,9 @@ function MailgunTemplate(props) {
 
     let newProjectId = projectId;
     if (!projectId && projectName) {
-      await dispatch(createProject({ data: { team_id: teamId, name: projectName } }))
-        .then((data) => {
-          newProjectId = data.payload?.id;
+      await createProject.run({ data: { team_id: teamId, name: projectName } })
+        .then((created) => {
+          newProjectId = created?.id;
         });
     }
 
@@ -105,7 +103,7 @@ function MailgunTemplate(props) {
       return;
     }
 
-    dispatch(generateDashboard({ project_id: newProjectId, data, template: "mailgun" }))
+    generateDashboard.run({ project_id: newProjectId, data, template: "mailgun" })
       .then(() => {
         setTimeout(() => {
           navigate(`/dashboard/${newProjectId}`);

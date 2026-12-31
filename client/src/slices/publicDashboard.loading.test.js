@@ -24,8 +24,8 @@ const failure = (promise) => promise.then(() => assert.fail("It gave an answer")
 for (const name of ["getPublicDashboard", "getReport"]) {
   test(`${name} loads configuration with password headers and chart placeholders`, async () => {
     const calls = [];
-    const { slice, shown } = await setup(async (request, init) => {
-      calls.push({ request, init });
+    const { slice, shown } = await setup(async (request) => {
+      calls.push({ request });
       return json({ id: 7, Charts: [{ id: 1, type: "line" }, { id: 2, type: "markdown" }] });
     });
     const project = await slice[name].unwrap({
@@ -33,14 +33,14 @@ for (const name of ["getPublicDashboard", "getReport"]) {
       queryParams: { pass: "secret", password: "secret", token: "other", region: "east" },
       signal: new AbortController().signal,
     });
-    const { request, init } = calls[0];
+    const { request } = calls[0];
     const url = new URL(request.url);
     assert.equal(url.pathname, name === "getReport" ? "/project/shared/report" : "/project/dashboard/shared");
     assert.equal(url.search, "?token=token&region=east&view=configuration");
     assert.equal(request.url.includes("secret"), false);
     assert.equal(request.headers.get("pass"), "secret");
     assert.equal(request.headers.get("cache-control"), "no-cache");
-    assert.equal(init.cache, "no-store");
+    assert.equal(request.cache, "no-store");
     assert.deepEqual(shown.map((charts) => charts.map((chart) => chart.initialDataPending)), [[true, false]]);
     assert.equal(project.id, 7);
 

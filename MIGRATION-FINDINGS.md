@@ -3,7 +3,7 @@
 Versions: @re-runes/react 0.19.0, torioki 0.31.1. Kinds: bug, cannot replace, rough.
 
 Each finding has a test that fails for the reason given, in `client/test/findings/`. They are not in `npm test`: run them with
-`npm run test:findings` in `client` (6 tests, 6 fail).
+`npm run test:findings` in `client` (9 tests, 9 fail).
 
 ## C-1 (cannot replace): no way to run a rune file under Node
 
@@ -97,3 +97,4 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - X14 (tests under `node --test`): a way that works, the loader of C-1. No fix in re-runes was needed to go on.
 - X13 (no TypeScript), so far: the ESLint plugin runs inside oxlint as a JS plugin (`jsPlugins` in `client/.oxlintrc.json`, alias `re-runes`), and both rules report in `.jsx`: a factory, and a `resource(…)` of `bind(api)`, called in render, and a write to a snapshot in a handler. What it does not catch in JavaScript is in C-4.
 - X15 (snapshots), so far: none of the 13 files that read the `ui` slice changes what it read, and `no-snapshot-mutation` reported nothing in them. `setActiveAiConversation(object)` does not change the object it was given when the state is updated later (tested in `client/src/slices/ui.rune.test.js`).
+- `project` (C4), tried and held, so no finding: a patch with `update()` during a first load that then fails is kept; `cache: "no-store"` of a call reaches `fetch`; runs of one `write` at the same time each give their own answer; an abort through `signal` rejects with `AbortError`; `$state` is not touched when the object it was given is frozen or changed later; `cloneDeep` of a snapshot can be changed. Random runs of the 20 thunks (2,135 calls, 648 groups at once, one in five refused) gave the same requests, answers and state in the Redux slice and in the rune files.

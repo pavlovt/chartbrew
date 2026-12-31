@@ -8,12 +8,11 @@ import cookie from "react-cookies";
 import { LuArrowLeft, LuArrowRight, LuCheckCheck, LuChevronRight, LuExternalLink, LuPlus, LuX } from "react-icons/lu";
 import { useNavigate } from "react-router";
 
-import { createProject, generateDashboard } from "../../../slices/project";
+import { createProject, generateDashboard } from "../../../slices/project.rune";
 import { API_HOST } from "../../../config/settings";
 import Row from "../../../components/Row";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import Text from "../../../components/Text";
-import { useDispatch } from "react-redux";
 import { selectConnections } from "../../../slices/connection.rune";
 
 /*
@@ -37,7 +36,6 @@ function SimpleAnalyticsTemplate(props) {
 
   const connections = selectConnections();
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -75,9 +73,9 @@ function SimpleAnalyticsTemplate(props) {
 
     let newProjectId = projectId;
     if (!projectId && projectName) {
-      await dispatch(createProject({ data: { team_id: teamId, name: projectName } }))
-        .then((data) => {
-          newProjectId = data.payload?.id;
+      await createProject.run({ data: { team_id: teamId, name: projectName } })
+        .then((created) => {
+          newProjectId = created?.id;
         });
     }
 
@@ -86,7 +84,7 @@ function SimpleAnalyticsTemplate(props) {
       return;
     }
 
-    dispatch(generateDashboard({ project_id: newProjectId, data, template: "simpleanalytics" }))
+    generateDashboard.run({ project_id: newProjectId, data, template: "simpleanalytics" })
       .then(() => {
         setTimeout(() => {
           navigate(`/dashboard/${newProjectId}`);

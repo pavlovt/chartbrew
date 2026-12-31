@@ -28,7 +28,6 @@ import AddChart from "./AddChart/AddChart";
 import ProjectSettings from "./ProjectSettings";
 import Integrations from "./Integrations/Integrations";
 import Dataset from "./Dataset/Dataset";
-// import { getProjects } from "../slices/project";
 import ConnectionWizard from "./Connections/ConnectionWizard";
 import ConnectionTemplates from "./Connections/ConnectionTemplates";
 import toast, { Toaster } from "react-hot-toast";

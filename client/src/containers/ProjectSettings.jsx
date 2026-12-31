@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { connect, useDispatch, useSelector } from "react-redux";
+import { connect } from "react-redux";
 import { PropTypes } from "prop-types";
 import {
   Autocomplete,
@@ -13,7 +13,7 @@ import { useNavigate } from "react-router";
 
 import CupLoader from "../components/CupLoader";
 import canAccess from "../config/canAccess";
-import { updateProject, changeActiveProject, removeProject, selectProject } from "../slices/project";
+import { updateProject, changeActiveProject, removeProject, selectProject } from "../slices/project.rune";
 import { cleanErrors as cleanErrorsAction } from "../actions/error";
 import timezones from "../modules/timezones";
 import Callout from "../components/Callout";
@@ -46,10 +46,9 @@ function ProjectSettings(props) {
   const [loadingDescription, setLoadingDescription] = useState(false);
 
   const team = selectTeam();
-  const project = useSelector(selectProject);
+  const project = selectProject();
 
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   useEffect(() => {
     cleanErrors();
@@ -76,13 +75,10 @@ function ProjectSettings(props) {
 
     setLoading(true);
 
-    dispatch(updateProject({ project_id: project.id, data: { name, ...shortcutAppearance } }))
-      .then((data) => {
-        if (data.error) {
-          throw new Error(data.error);
-        }
+    updateProject.unwrap({ project_id: project.id, data: { name, ...shortcutAppearance } })
+      .then(() => {
         setLoading(false);
-        dispatch(changeActiveProject(project.id));
+        changeActiveProject(project.id);
         toast.success("Dashboard updated.");
       })
       .catch(() => {
@@ -98,7 +94,7 @@ function ProjectSettings(props) {
   const _onRemove = () => {
     setRemoveLoading(true);
     setRemoveError(false);
-    dispatch(removeProject({ project_id: project.id }))
+    removeProject.run({ project_id: project.id })
       .then(() => {
         navigate("/");
       })
@@ -110,11 +106,11 @@ function ProjectSettings(props) {
 
   const _onSaveTimezone = (clear) => {
     setLoadingTimezone(true);
-    dispatch(updateProject({ project_id: project.id, data: { timezone: clear ? "" : projectTimezone } }))
+    updateProject.run({ project_id: project.id, data: { timezone: clear ? "" : projectTimezone } })
       .then(() => {
         setProjectTimezone("");
         setLoadingTimezone(false);
-        dispatch(changeActiveProject(project.id));
+        changeActiveProject(project.id);
         toast.success("The timezone was updated successfully!");
       })
       .catch(() => {
@@ -124,14 +120,10 @@ function ProjectSettings(props) {
 
   const _onSaveDescription = () => {
     setLoadingDescription(true);
-    dispatch(updateProject({ project_id: project.id, data: { description: projectDescription } }))
-    .then((resp) => {
+    updateProject.unwrap({ project_id: project.id, data: { description: projectDescription } })
+      .then(() => {
         setLoadingDescription(false);
-        if (resp.error) {
-          toast.error("There was a problem updating the dashboard description. Please try again.");
-          return;
-        }
-        dispatch(changeActiveProject(project.id));
+        changeActiveProject(project.id);
         toast.success("The description was updated successfully!");
       })
       .catch(() => {

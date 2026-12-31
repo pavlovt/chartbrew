@@ -10,7 +10,7 @@ import { assignAiStudioChart, getAiConversation, getAiConversations, getAiTools,
 import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user.rune";
 import { selectCharts } from "../../slices/chart";
-import { selectProjects } from "../../slices/project";
+import { selectProjects } from "../../slices/project.rune";
 import { selectConnections } from "../../slices/connection.rune";
 import { selectDatasetsNoDrafts } from "../../slices/dataset";
 import PixelLoader from "../../components/PixelLoader";
@@ -83,7 +83,7 @@ function AiModal({ isOpen, onClose }) {
   const inputRef = useRef(null);
   const fetchedChartsRef = useRef(new Set());
   const routeContextSeedRef = useRef("");
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const charts = useSelector(selectCharts);
   const connections = selectConnections();
   const datasets = useSelector(selectDatasetsNoDrafts);

@@ -2,7 +2,7 @@ import React, { useState } from "react"
 import PropTypes from "prop-types"
 import { Dropdown, Modal, Button } from "@heroui/react"
 import { LuArrowLeft, LuArrowRight, LuCircleMinus, LuCircleX, LuEllipsisVertical, LuIterationCw, LuPencil, LuTvMinimal, LuUsers } from "react-icons/lu"
-import { useDispatch, useSelector } from "react-redux"
+import { useSelector } from "react-redux"
 import toast from "react-hot-toast"
 
 import VariableFilter from "./VariableFilter"
@@ -12,7 +12,10 @@ import EditVariableFilter from "./EditVariableFilter"
 import EditFieldFilter from "./EditFieldFilter"
 import FieldFilter from "./FieldFilter"
 import { selectCharts } from "../../../slices/chart"
-import { createDashboardFilter, deleteDashboardFilter, reorderDashboardFilters, selectProject, updateDashboardFilter } from "../../../slices/project"
+import { selectProject } from "../../../slices/project.rune"
+import {
+  createDashboardFilter, deleteDashboardFilter, reorderDashboardFilters, updateDashboardFilter,
+} from "../../../slices/projectFilters.rune"
 import canAccess from "../../../config/canAccess"
 import { selectUser } from "../../../slices/user.rune"
 import { selectTeam } from "../../../slices/team.rune"
@@ -31,11 +34,10 @@ function DashboardFilters({
   const charts = useSelector(selectCharts);
   const user = selectUser();
   const team = selectTeam();
-  const project = useSelector(selectProject);
+  const project = selectProject();
   const dashboardFilters = project?.DashboardFilters || [];
   const projectFilters = filters?.[projectId] || []
 
-  const dispatch = useDispatch();
 
   const _onApplyFilterValue = (filter, value) => {
     if (onReport) {
@@ -141,35 +143,35 @@ function DashboardFilters({
   }
 
   const _saveForEveryone = async (filter, onReport = false) => {
-    const response = await dispatch(createDashboardFilter({
+    const saved = await createDashboardFilter.run({
       project_id: projectId,
       configuration: filter,
       onReport,
       dashboard_filter_id: filter.id,
-    }));
+    });
 
-    if (response.error) {
+    if (!saved) {
       toast.error("Failed to save the filter for everyone. Please try again.");
     } else {
       toast.success("Filter saved for everyone successfully.");
     }
 
-    return response;
+    return saved;
   };
 
   const _updateReportVisibility = async (filter, onReport) => {
-    let response;
+    let saved;
     if (dashboardFilters.findIndex(f => f.id === filter.id) === -1) {
-      response = await _saveForEveryone(filter, onReport);
+      saved = await _saveForEveryone(filter, onReport);
     } else {
-      response = await dispatch(updateDashboardFilter({
+      saved = await updateDashboardFilter.run({
         project_id: projectId,
         dashboard_filter_id: filter.id,
         data: { onReport },
-      }));
+      });
     }
 
-    if (response.error) {
+    if (!saved) {
       toast.error("Failed to update the filter. Please try again.");
     } else {
       toast.success("Filter updated successfully.");
@@ -177,12 +179,12 @@ function DashboardFilters({
   };
 
   const _removeFromEveryone = async (filterId) => {
-    const response = await dispatch(deleteDashboardFilter({
+    const removed = await deleteDashboardFilter.run({
       project_id: projectId,
       dashboard_filter_id: filterId,
-    }));
+    });
 
-    if (response.error) {
+    if (!removed) {
       toast.error("Failed to remove the filter from everyone. Please try again.");
     } else {
       toast.success("Filter removed from everyone successfully.");
@@ -208,11 +210,11 @@ function DashboardFilters({
 
     if (JSON.stringify(currentSharedOrder) === JSON.stringify(nextSharedOrder)) return;
 
-    const response = await dispatch(reorderDashboardFilters({
+    const reordered = await reorderDashboardFilters.run({
       project_id: projectId,
       filterIds: nextSharedOrder,
-    }));
-    if (response.error) {
+    });
+    if (!reordered) {
       onReorderFilters(projectFilters);
       toast.error("Failed to update the filter order. Please try again.");
     }

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch } from "react-redux";
 import {
   Input,
   Button,
@@ -12,7 +11,7 @@ import {
 } from "@heroui/react";
 import { LuArrowRight } from "react-icons/lu";
 
-import { createProject } from "../slices/project";
+import { createProject } from "../slices/project.rune";
 import canAccess from "../config/canAccess";
 import { selectUser } from "../slices/user.rune";
 import { selectTeam } from "../slices/team.rune";
@@ -54,19 +53,18 @@ function ProjectForm(props) {
   const canUseTemplates = canAccess("teamAdmin", user.id, team.TeamRoles);
   const connections = selectConnections();
 
-  const dispatch = useDispatch();
 
   const _onCreateProject = (noRedirect) => {
     setLoading(true);
-    return dispatch(createProject({ data: newProject }))
-      .then((project) => {
+    return createProject.run({ data: newProject })
+      .then((created) => {
         setLoading(false);
         setNewProject({});
-        setCreatedProject(project.payload);
+        setCreatedProject(created);
 
-        if (noRedirect) return project.payload;
+        if (noRedirect) return created;
 
-        return onComplete(project.payload);
+        return onComplete(created);
       })
       .catch((error) => {
         setLoading(false);

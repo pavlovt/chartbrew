@@ -13,7 +13,7 @@ import { deleteDataset, deleteDrafts, duplicateDataset, getDatasets, getRelatedC
 import { useTheme } from "../../modules/ThemeContext";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user.rune";
-import { selectProjects } from "../../slices/project";
+import { selectProjects } from "../../slices/project.rune";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
 
 const DATASETS_PER_PAGE = 25;
@@ -46,7 +46,7 @@ function DatasetList() {
   const connections = selectConnections();
   const datasets = useSelector(selectDatasets);
   const user = selectUser();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const { isDark } = useTheme();
   const navigate = useNavigate();
   const dispatch = useDispatch();

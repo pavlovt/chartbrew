@@ -28,9 +28,7 @@ import "react-resizable/css/styles.css";
 import AceEditor from "../../components/CodeEditor";
 
 import { getPublicDashboard } from "../../slices/publicDashboard.rune";
-import {
-  getProject, updateProject, updateProjectLogo,
-} from "../../slices/project";
+import { getProject, updateProject, updateProjectLogo } from "../../slices/project.rune";
 import { selectTeams } from "../../slices/team.rune";
 import {
   runQueryOnPublic, runQueryWithFilters, selectCharts, shouldSkipFiltering, setCharts
@@ -295,12 +293,11 @@ function PublicDashboard() {
           setPasswordRequired(false);
 
           // now get the project (mainly to check if the user can edit)
-          dispatch(getProject({ project_id: data.payload?.id, configurationOnly: true }))
-            .then((projectData) => {
+          getProject.unwrap({ project_id: data.payload?.id, configurationOnly: true })
+            .then((fullProject) => {
               if (request !== loadRequest.current) return;
-              if (!projectData.payload) throw new Error(404);
 
-              setProject({ ...projectData.payload });
+              setProject({ ...fullProject });
               setEditorVisible(true);
             })
             .catch(() => {});
@@ -331,10 +328,10 @@ function PublicDashboard() {
     const updateData = clone(newChanges);
     if (updateData.logo) delete updateData.logo;
 
-    dispatch(updateProject({ project_id: project.id, data: updateData }))
+    updateProject.run({ project_id: project.id, data: updateData })
       .then(async () => {
         if (typeof newChanges.logo === "object" && newChanges.logo !== null) {
-          await dispatch(updateProjectLogo({ project_id: project.id, logo: newChanges.logo }));
+          await updateProjectLogo.run({ project_id: project.id, logo: newChanges.logo });
         }
 
         setSaveLoading(false);

@@ -36,14 +36,13 @@ import {
   LuCoffee,
   LuSettings,
 } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router";
 
 import ProjectForm from "../../components/ProjectForm";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import canAccess from "../../config/canAccess";
 import { cn, displayInitials } from "../../modules/utils";
-import { removeProject, selectProjects, updateProject } from "../../slices/project";
+import { removeProject, selectProjects, updateProject } from "../../slices/project.rune";
 import { getTeams, saveActiveTeam, selectTeam, selectTeamMembers } from "../../slices/team.rune";
 import { getTemplates } from "../../slices/template.rune";
 import { pinDashboard, selectUser, unpinDashboard } from "../../slices/user.rune";
@@ -138,7 +137,6 @@ const getProjectTimezoneLabel = (project) => {
 };
 
 function DashboardAppearancePopover({ project, canEdit }) {
-  const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState({});
@@ -161,7 +159,7 @@ function DashboardAppearancePopover({ project, canEdit }) {
   const save = async () => {
     setSaving(true);
     try {
-      await dispatch(updateProject({ project_id: project.id, data: draft })).unwrap();
+      await updateProject.unwrap({ project_id: project.id, data: draft });
       setOpen(false);
     } catch {
       toast.error("Could not save the dashboard appearance. Try again.");
@@ -224,11 +222,10 @@ function DashboardList() {
 
   const team = selectTeam();
   const user = selectUser();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const teamMembers = selectTeamMembers();
   const pinnedDashboards = user?.PinnedDashboards || [];
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -310,7 +307,7 @@ function DashboardList() {
   const _onEditProjectSubmit = () => {
     if (projectToEdit && projectToEdit.id) {
       setModifyingProject(true);
-      dispatch(updateProject({
+      updateProject.unwrap({
         project_id: projectToEdit.id,
         data: {
           name: projectToEdit.name.trim(),
@@ -318,7 +315,7 @@ function DashboardList() {
           sidebarColor: projectToEdit.sidebarColor || "blue",
           sidebarDisplay: projectToEdit.sidebarDisplay || "icon",
         },
-      })).unwrap()
+      })
         .then(() => getTeams.run())
         .then(() => {
           setModifyingProject(false);
@@ -338,7 +335,7 @@ function DashboardList() {
   const _onDeleteProjectSubmit = () => {
     if (projectToDelete && projectToDelete.id) {
       setModifyingProject(true);
-      dispatch(removeProject({ project_id: projectToDelete.id }))
+      removeProject.run({ project_id: projectToDelete.id })
         .then(() => getTeams.run())
         .then(() => {
           setProjectToDelete(null);

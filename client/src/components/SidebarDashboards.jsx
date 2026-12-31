@@ -2,14 +2,15 @@ import React, { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Checkbox, Popover, SearchField, Tooltip } from "@heroui/react";
 import { LuGrid2X2Plus, LuLayers2, LuPin, LuPinOff, LuPlus, LuUnplug } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 
 import canAccess from "../config/canAccess";
 import { cn } from "../modules/utils";
 import { getSidebarDashboards, readDashboardVisits } from "../modules/sidebarDashboards";
-import { getProjects, selectProjects } from "../slices/project";
+import {
+  getProjects, selectProjects, selectProjectsError, selectProjectsLoading,
+} from "../slices/project.rune";
 import { selectTeam } from "../slices/team.rune";
 import { pinDashboard, selectUser, unpinDashboard } from "../slices/user.rune";
 import { DashboardShortcutMark } from "./DashboardShortcutAppearance";
@@ -17,10 +18,9 @@ import { DashboardShortcutMark } from "./DashboardShortcutAppearance";
 function SidebarDashboards({ collapsed }) {
   const team = selectTeam();
   const user = selectUser();
-  const projects = useSelector(selectProjects);
-  const loading = useSelector((state) => state.project.loading);
-  const loadError = useSelector((state) => state.project.error);
-  const dispatch = useDispatch();
+  const projects = selectProjects();
+  const loading = selectProjectsLoading();
+  const loadError = selectProjectsError();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const storageKey = `__cb_dashboard_visits_${user.id}_${team.id}`;
@@ -147,7 +147,7 @@ function SidebarDashboards({ collapsed }) {
       {loading && !dashboards.length ? (
         <p role="status" className="px-3 text-xs text-muted">{collapsed ? "…" : "Loading dashboards…"}</p>
       ) : loadError && !dashboards.length ? (
-        <Button size="sm" variant="ghost" aria-label="Retry loading dashboards" onPress={() => dispatch(getProjects({ team_id: team.id }))}>
+        <Button size="sm" variant="ghost" aria-label="Retry loading dashboards" onPress={() => getProjects.run({ team_id: team.id })}>
           {collapsed ? "Retry" : "Retry loading dashboards"}
         </Button>
       ) : (

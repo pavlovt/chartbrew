@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 
 import { getHome } from "../../api/observations";
 import InviteMembersForm from "../../components/InviteMembersForm";
-import { getProjects } from "../../slices/project";
+import { getProjects } from "../../slices/project.rune";
 import CupLoader from "../../components/CupLoader";
 import SimpleNavbar from "../../components/SimpleNavbar";
 import {
@@ -216,9 +216,9 @@ function Onboarding() {
     setOwningTeam(savedTeam);
     saveActiveTeam(savedTeam);
     if (!complete) {
-      const projectsAction = await dispatch(getProjects({ team_id: targetTeam.id }));
+      const projects = await getProjects.run({ team_id: targetTeam.id });
       setPending(false);
-      if (projectsAction.error) {
+      if (!projects) {
         setError("We could not load your dashboards. Try again.");
         return;
       }

@@ -9,7 +9,7 @@ import {
   LuLayoutDashboard,
 } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 
 import canAccess from "../../config/canAccess";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
@@ -22,7 +22,7 @@ import {
   selectChartTemplateResult,
 } from "../../slices/chartTemplate.rune";
 import { getConnection, selectConnections } from "../../slices/connection.rune";
-import { getProjects, selectProjects } from "../../slices/project";
+import { getProjects, selectProjects } from "../../slices/project.rune";
 import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user.rune";
 import { showAiModal } from "../../slices/ui.rune";
@@ -38,7 +38,7 @@ function ConnectionTemplates() {
   const team = selectTeam();
   const user = selectUser();
   const connections = selectConnections();
-  const projects = useSelector(selectProjects);
+  const projects = selectProjects();
   const templates = selectChartTemplates();
   const result = selectChartTemplateResult();
   const templateLoading = selectChartTemplatesLoading();
@@ -54,7 +54,7 @@ function ConnectionTemplates() {
   useEffect(() => {
     if (team?.id && params.connectionId) {
       getConnection.run({ team_id: team.id, connection_id: params.connectionId });
-      dispatch(getProjects({ team_id: team.id }));
+      getProjects.run({ team_id: team.id });
     }
   }, [dispatch, params.connectionId, team?.id]);
 

@@ -9,7 +9,7 @@ import NoAccessPage from "../../components/NoAccessPage";
 import { linkedTeamId } from "../../modules/oauthReturn";
 import { relog, selectUser, selectUserLoading } from "../../slices/user.rune";
 import { cleanErrors as cleanErrorsAction } from "../../actions/error";
-import { getProjects } from "../../slices/project";
+import { getProjects } from "../../slices/project.rune";
 import { getTeamConnections } from "../../slices/connection.rune";
 import {
   selectTeam, selectTeams, getTeams, saveActiveTeam, getTeamMembers,
@@ -114,7 +114,7 @@ function UserDashboard(props) {
     if (team?.id) {
       getTeamMembers.run({ team_id: team.id });
       getTeamConnections.run({ team_id: team.id });
-      dispatch(getProjects({ team_id: team.id }));
+      getProjects.run({ team_id: team.id });
       dispatch(getDatasets({ team_id: team.id }));
     }
   }, [team?.id]);
