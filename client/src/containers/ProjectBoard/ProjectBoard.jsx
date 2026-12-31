@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useDispatch } from "react-redux";
 import { Outlet, useLocation, useParams } from "react-router";
 import { Alert, Button } from "@heroui/react";
 
 import { getProject, changeActiveProject, getProjects } from "../../slices/project.rune";
 import { getTeam, getTeamMembers, selectTeam } from "../../slices/team.rune";
-import { getChart, setCharts } from "../../slices/chart";
+import { getChart, setCharts } from "../../slices/chart.rune";
 import LoadingScreen from "../../components/LoadingScreen";
 
 function ProjectBoard() {
@@ -14,7 +13,6 @@ function ProjectBoard() {
   const team = selectTeam();
   const { projectId, chartId } = useParams();
   const location = useLocation();
-  const dispatch = useDispatch();
   const refreshKey = location.state?.refreshDashboard ? location.key : "";
   const requestKey = `${team?.id}:${projectId}:${chartId || ""}:${refreshKey}`;
 
@@ -22,7 +20,6 @@ function ProjectBoard() {
     if (!projectId || !team?.id) return undefined;
 
     let cancelled = false;
-    let chartRequest;
     const controller = new AbortController();
     const { signal } = controller;
 
@@ -37,13 +34,12 @@ function ProjectBoard() {
         const project = await getProject.unwrap({ project_id: projectId, configurationOnly: true, signal });
         if (cancelled) return;
         const charts = project.Charts || [];
-        dispatch(setCharts(charts.map((chart) => ({
+        setCharts(charts.map((chart) => ({
           ...chart,
           initialDataPending: chart.type !== "markdown",
-        }))));
+        })));
         if (chartId) {
-          chartRequest = dispatch(getChart({ project_id: projectId, chart_id: Number(chartId) }));
-          await chartRequest.unwrap();
+          await getChart.unwrap({ project_id: projectId, chart_id: Number(chartId), signal });
           if (cancelled) return;
         }
         changeActiveProject(projectId);
@@ -59,9 +55,8 @@ function ProjectBoard() {
     return () => {
       cancelled = true;
       controller.abort();
-      chartRequest?.abort();
     };
-  }, [projectId, chartId, team?.id, dispatch, requestKey, retry]);
+  }, [projectId, chartId, team?.id, requestKey, retry]);
 
   if (result?.key !== requestKey) {
     return <LoadingScreen label="Loading dashboard" />;

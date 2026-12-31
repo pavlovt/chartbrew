@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { useTheme } from "../../modules/ThemeContext";
-import { useDispatch } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   Card, Dropdown, Button, Modal, Input, Link as LinkNext,
@@ -27,9 +26,8 @@ import moment from "moment";
 import _ from "lodash";
 import toast from "react-hot-toast";
 
-import {
-  removeChart, runQuery, runQueryWithFilters, getChart, updateChart,
-} from "../../slices/chart";
+import { removeChart, getChart, updateChart } from "../../slices/chart.rune";
+import { runQuery, runQueryWithFilters } from "../../slices/chartData.rune";
 import canAccess from "../../config/canAccess";
 import ChartRenderer from "./components/ChartRenderer";
 import ChartFilters from "./components/ChartFilters";
@@ -123,7 +121,6 @@ function Chart(props) {
 
   const params = useParams();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { reportThemeProps } = useTheme();
 
   const [chartLoading, setChartLoading] = useState(false);
@@ -186,19 +183,19 @@ function Chart(props) {
         return;
       }
 
-      await dispatch(getChart({
+      await getChart.run({
         project_id: chart.project_id,
         chart_id: chart.id,
         password: isPublic ? window.localStorage.getItem("reportPassword") : null,
         fromInterval: true
-      }));
+      });
     } else {
-      await dispatch(getChart({
+      await getChart.run({
         project_id: chart.project_id,
         chart_id: chart.id,
         password: isPublic ? window.localStorage.getItem("reportPassword") : null,
         fromInterval: true
-      }));
+      });
     }
   }, getChartRefreshInterval(chart.autoUpdate, isPublic));
 
@@ -248,12 +245,12 @@ function Chart(props) {
     });
 
     setChartLoading(true);
-    dispatch(runQuery({
+    runQuery.run({
       project_id: projectId,
       chart_id: chart.id,
       filters: applicableFilters,
       variables: variableFilters,
-    }))
+    })
       .then(() => {
         setChartLoading(false);
 
@@ -331,17 +328,17 @@ function Chart(props) {
 
     // Also re-run when clearing a previously applied runtime state.
     if (applicableFilters.length > 0 || Object.keys(variables).length > 0 || chart.filterMetadata) {
-      await dispatch(runQueryWithFilters({
+      await runQueryWithFilters.run({
         project_id: chart.project_id,
         chart_id: chart.id,
         filters: applicableFilters,
         variables,
-      }));
+      });
     }
   };
 
   const _onGetChart = () => {
-    dispatch(getChart({ project_id: params.projectId, chart_id: chart.id }));
+    getChart.run({ project_id: params.projectId, chart_id: chart.id });
   };
 
   const _onDeleteChartConfirmation = () => {
@@ -350,7 +347,7 @@ function Chart(props) {
 
   const _onDeleteChart = () => {
     setChartLoading(true);
-    dispatch(removeChart({ project_id: params.projectId, chart_id: chart.id }))
+    removeChart.run({ project_id: params.projectId, chart_id: chart.id })
       .then(() => {
         setChartLoading(false);
         setDeleteModal(false);
@@ -376,12 +373,12 @@ function Chart(props) {
     setPublicModal(false);
     setPublicLoading(true);
 
-    dispatch(updateChart({
+    updateChart.run({
       project_id: params.projectId,
       chart_id: chart.id,
       data: { public: !chart.public },
       justUpdates: true,
-    }))
+    })
       .then(() => {
         setChartLoading(false);
         setPublicLoading(false);
@@ -396,11 +393,11 @@ function Chart(props) {
   const _onChangeReport = () => {
     setChartLoading(true);
 
-    dispatch(updateChart({
+    updateChart.run({
       project_id: params.projectId,
       chart_id: chart.id,
       data: { onReport: !chart.onReport },
-    }))
+    })
       .then(() => {
         setChartLoading(false);
       })
@@ -505,12 +502,12 @@ function Chart(props) {
     }
 
     setAutoUpdateLoading(true);
-    dispatch(updateChart({
+    updateChart.run({
       project_id: params.projectId,
       chart_id: chart.id,
       data: { autoUpdate: frequency },
       justUpdates: true,
-    }))
+    })
       .then(() => {
         setAutoUpdateLoading(false);
         setUpdateModal(false);
@@ -650,16 +647,16 @@ function Chart(props) {
   };
 
   const _onPublishChart = async () => {
-    const res = await dispatch(updateChart({
+    const published = await updateChart.run({
       project_id: params.projectId,
       chart_id: chart.id,
       data: { draft: false },
-    }));
+    });
 
-    if (res.error) {
-      toast.error("There was a problem publishing your chart");
-    } else {
+    if (published) {
       toast.success("Chart published successfully");
+    } else {
+      toast.error("There was a problem publishing your chart");
     }
   };
 

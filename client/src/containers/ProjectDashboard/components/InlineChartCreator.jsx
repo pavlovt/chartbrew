@@ -4,10 +4,9 @@ import { Avatar, Button, Drawer, Input, Label, ListBox, Modal, Select, Spinner, 
 import { LuArrowUpRight, LuDatabase, LuX } from "react-icons/lu";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router";
-import { useDispatch } from "react-redux";
 import { v4 as uuid } from "uuid";
 import { chartCreationRequest } from "../../../api/chartCreation";
-import { createChart } from "../../../slices/chart";
+import { createChart } from "../../../slices/chart.rune";
 import PixelLoader from "../../../components/PixelLoader";
 import getConnectionLogo from "../../../modules/getConnectionLogo";
 import { useTheme } from "../../../modules/ThemeContext";
@@ -52,7 +51,6 @@ ChartSelect.propTypes = { label: PropTypes.string, value: PropTypes.string, item
 
 function InlineChartSession({ projectId, userId, sessionId, targetChartId, onClose, onSaved, onChartContainer, onPublish, runtime, layout }) {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { isDark } = useTheme();
   const storageKey = `chart-creation:${userId}:${projectId}:${sessionId}`;
   const [options, setOptions] = useState(null);
@@ -235,10 +233,10 @@ function InlineChartSession({ projectId, userId, sessionId, targetChartId, onClo
     setFinishing(true);
     setError("");
     try {
-      const chart = await dispatch(createChart({
+      const chart = await createChart.unwrap({
         project_id: projectId,
         data: { name: "Untitled chart", type: "line", subType: "lcTimeseries", draft: true, ...(layout ? { layout } : {}) },
-      })).unwrap();
+      });
       navigate(`/dashboard/${projectId}/chart/${chart.id}/edit`);
     } catch (_) {
       setError("The chart could not be created. Try again.");

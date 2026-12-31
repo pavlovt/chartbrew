@@ -1,6 +1,6 @@
 # Migration to re-runes and torioki
 
-## Status: C1 to C3 done, C4 begun: `project` and `dataset` moved (repository at `C:\work\chartbrew`)
+## Status: C1 to C4 done, no slice is left in Redux (repository at `C:\work\chartbrew`)
 
 Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
 
@@ -21,12 +21,21 @@ Done:
   first run on the Redux slice: the dataset editor with a variable and a failed query; a join; the list). One difference:
   a dataset that could not be saved ended the page, as `unwrap()` of Redux Toolkit gives a copy that is not an `Error` and
   `Dataset.jsx` put it in a message. `unwrap()` of `write()` gives the `Error`, and the page shows its messages.
+- C4, third of three: `chart`, cut into `chart.rune.js` (list, one chart, the queue of saves), `chartData.rune.js` (runs,
+  filters, the batch of a dashboard, export), `chartDatasets.rune.js` (the datasets of a chart) and `chartSharing.rune.js`
+  (share links, what visitors read). The list is `$state.raw`. The bridges are gone: `publicDashboard.rune.js` and
+  `project.rune.js` call `setCharts()`. 40 smoke flows (7 added, first run on the Redux slice: creation and saves; refresh, report,
+  export and deletion; text widgets and a dragged layout; a filter answered out of order; a shared and an embedded chart with a
+  password; the refresh of a public dashboard; a chart from the page of a dataset). One difference: a chart that could not be
+  created from the page of a dataset ended the page, for the same reason as a dataset that could not be saved, and now the page
+  shows its message (so that part of the flow could not run on the Redux slice).
 - Findings C-1 to C-11 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 1 in Redux (`chart`),
-11 moved (`alert`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `savedQuery`, `team`, `template`, `ui`, `user`).
+Slices: 0 in Redux,
+12 moved (`alert`, `chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `savedQuery`, `team`, `template`, `ui`, `user`).
 
-Next step: C4, `chart`. It gets charts from the project files through `onCharts()` (`App.jsx`). A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
+Next step: C5, then C6. The Redux store still holds `dataRequest`, `error` and `tutorial` of `client/src/reducers/`, made in
+`App.jsx` and in `client/src/sources/shopify/shopify-report-view.jsx`; some files still call `useDispatch` or `connect` (`grep -rn "react-redux" client/src`). A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
 template smoke flow (`CustomTemplates.jsx`).
 
 Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`,
@@ -34,7 +43,8 @@ Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` a
 (`actions/tutorial.js` imports it). Also `containers/PrintView/PrintView.jsx` and `containers/Variables/Variables.jsx`:
 ported, but no page shows them, so no smoke flow reaches them. The same for `containers/Dataset/DatasetBuilder.jsx`.
 `containers/AddChart/components/DatarequestModal.jsx` (not ported: it reads `state.dataset`, and imports a file that does not
-exist) and `client/src/reducers/dataset.js` are imported by nothing, and only they import `client/src/actions/dataset.js`.
+exist) and `client/src/reducers/dataset.js` are imported by nothing, and only they import `client/src/actions/dataset.js`. The same for `client/src/reducers/chart.js` with `client/src/actions/chart.js`. `Chart.jsx`
+never calls the `onChangeOrder` that `ProjectDashboard.jsx` gives it, so `changeOrder` has no smoke flow.
 
 ## Pattern: moving one slice
 
@@ -70,9 +80,12 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 | `fulfilled` case that patches a list which may be loading at that moment | `patch(data, (list) => next)` of `api.rune.js`: `set()` drops a load that runs, and the list with it (C-10) |
 | a call of someone who is not signed in | `headers: { authorization: null }` on the call: the client adds the token to every call (`slices/user.rune.js`) |
 | thunk that does not look at the status, so the body of a refusal is its answer | `api.fetch(url, { cache: false, invalidates: false })` and `.json()` (`slices/connection.rune.js`); `testRequest` gives the `Response` itself |
-| a slice still in Redux reads the state of the moved one | the rune file calls listeners, at once, on each change (as `onCharts` of `slices/publicDashboard.rune.js`), and `App.jsx` dispatches the value into that slice. Not `useSelector` over rune state: it keeps the old result |
+| a slice still in Redux reads the state of the moved one | the rune file calls listeners, at once, on each change and `App.jsx` dispatches the value into that slice (`onCharts` in commit `274b172c`; none is left). Not `useSelector` over rune state: it keeps the old result |
 | thunk dispatched and then aborted (`request.abort()`) | where the abort matters, an `AbortController` of the component, and its `signal` in the input of the `write` (`getProject`, `getReport`; `ProjectBoard.jsx`). A `signal` cannot be in the source of a `resource`. Else the write itself leaves out a late answer that no longer applies (`getTeam`) |
-| a thunk that dispatches an action of a slice still in Redux | the rune file calls listeners, and `App.jsx` dispatches (`onCharts` of `slices/publicDashboard.rune.js`) |
+| a thunk that dispatches an action of a slice still in Redux | the rune file calls listeners, and `App.jsx` dispatches (as in the row above). Of a moved one: it calls the exported function (`setCharts` of `slices/chart.rune.js`) |
+| a list of large plain objects that goes to `cloneDeep` or ECharts | `$state.raw` (`slices/chart.rune.js`): what is read is the object itself, not a snapshot. Nothing may change in place, each change is a new list, and a frozen list in the test shows it |
+| a case that compares `action.meta.requestId` | `tracked()` of `slices/chart.rune.js` gives each run an id, to `pending` and to the end |
+| a thunk that awaits a queue outside the slice and reads `getState()` | the queue is a private `Map` of the rune file (`saveChart` of `slices/chart.rune.js`) |
 | a `fulfilled` case that changes the same item in two places | give each place a new object (`changeProject` of `slices/project.rune.js`): after `active = list.find(…)` both are one object, and a `push` on each adds twice |
 | one `loading` / `error` for several thunks | `loading`: `a.pending \|\| b.pending`, `true` until the last one ends; `error`: a private `$state` that each operation empties when it starts and sets when it fails (`slices/chartTemplate.rune.js`). To keep the flags exactly as Redux had them: `tracked()` of `slices/project.rune.js`, or of `slices/dataset.rune.js` where a late answer for another team must change nothing |
 | thunk that writes, with its `fulfilled` case | `export const createX = write(async (input) => { const answer = await api.post(url, body, { invalidates: false }); data.set(next); return answer; })` |

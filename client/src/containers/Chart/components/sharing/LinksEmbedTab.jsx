@@ -8,14 +8,13 @@ import {
   LuCopy, LuCopyCheck, LuExternalLink, LuGlobe, LuInfo, LuLink, LuPlus,
   LuRefreshCcw, LuShare2, LuTrash2, LuTriangleAlert, LuX,
 } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useParams } from "react-router";
 import { toast } from "react-hot-toast";
 
-import { 
-  createSharePolicy, createShareString, generateShareToken, updateChart, 
-  updateSharePolicy, deleteSharePolicy 
-} from "../../../../slices/chart";
+import { updateChart } from "../../../../slices/chart.rune";
+import {
+  createSharePolicy, createShareString, generateShareToken, updateSharePolicy, deleteSharePolicy,
+} from "../../../../slices/chartSharing.rune";
 import { SITE_HOST } from "../../../../config/settings";
 import { ButtonSpinner } from "../../../../components/ButtonSpinner";
 
@@ -33,7 +32,6 @@ function LinksEmbedTab({ chart, isOpen, onActionChange }) {
   const [sharePolicies, setSharePolicies] = useState([]);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const dispatch = useDispatch();
   const params = useParams();
 
   useEffect(() => {
@@ -84,38 +82,38 @@ function LinksEmbedTab({ chart, isOpen, onActionChange }) {
     if (selected) {
       if (!chart.Chartshares || chart.Chartshares.length === 0) {
         setShareLoading(true);
-        await dispatch(createShareString({ project_id: params.projectId, chart_id: chart.id }));
+        await createShareString.run({ project_id: params.projectId, chart_id: chart.id });
         _onGenerateShareToken();
       }
     }
 
-    await dispatch(updateChart({
+    await updateChart.run({
       project_id: params.projectId,
       chart_id: chart.id,
       data: { shareable: selected },
       justUpdates: true,
-    }));
+    });
 
     setShareLoading(false);
   };
 
   const _onCreateSharingString = async () => {
     setShareLoading(true);
-    await dispatch(createShareString({ project_id: params.projectId, chart_id: chart.id }));
+    await createShareString.run({ project_id: params.projectId, chart_id: chart.id });
     _onGenerateShareToken();
     setShareLoading(false);
   };
 
   const _onGenerateShareToken = async () => {
     setShareLoading(true);
-    const data = await dispatch(generateShareToken({
+    const data = await generateShareToken.run({
       project_id: params.projectId,
       chart_id: chart.id,
       data: {
         exp: expirationDate,
       },
-    }));
-    setShareToken(data?.payload?.token);
+    });
+    setShareToken(data?.token);
     setShareLoading(false);
   };
 
@@ -124,7 +122,7 @@ function LinksEmbedTab({ chart, isOpen, onActionChange }) {
     
     setShareLoading(true);
     try {
-      const data = await dispatch(generateShareToken({
+      const data = await generateShareToken.run({
         project_id: params.projectId,
         chart_id: chart.id,
         data: {
@@ -135,18 +133,18 @@ function LinksEmbedTab({ chart, isOpen, onActionChange }) {
           },
           exp: expirationDate,
         },
-      }));
-      setShareToken(data?.payload?.token);
+      });
+      setShareToken(data?.token);
 
-      if (data?.payload?.sharePolicy) {
-        const securePolicy = data.payload.sharePolicy;
+      if (data?.sharePolicy) {
+        const securePolicy = data.sharePolicy;
         setSharePolicies((currentPolicies) => currentPolicies.map((currentPolicy) => {
           return currentPolicy.id === securePolicy.id ? securePolicy : currentPolicy;
         }));
         setSelectedPolicy(securePolicy);
       }
 
-      return data?.payload?.token || "";
+      return data?.token || "";
     } catch (error) {
       toast.error("Failed to generate share token");
       return "";
@@ -165,15 +163,15 @@ function LinksEmbedTab({ chart, isOpen, onActionChange }) {
   const _onCreateNewPolicy = async () => {
     setShareLoading(true);
     try {
-      const result = await dispatch(createSharePolicy({ 
+      const policy = await createSharePolicy.run({ 
         project_id: params.projectId, 
         chart_id: chart.id 
-      }));
+      });
       
-      if (result.payload) {
-        const newPolicies = [...sharePolicies, result.payload];
+      if (policy) {
+        const newPolicies = [...sharePolicies, policy];
         setSharePolicies(newPolicies);
-        setSelectedPolicy(result.payload);
+        setSelectedPolicy(policy);
         setIsLegacy(false);
         toast.success("New share link created!");
       }
@@ -194,31 +192,31 @@ function LinksEmbedTab({ chart, isOpen, onActionChange }) {
         expires_at: !expirationDate ? null : expirationDate,
       };
 
-      const result = await dispatch(updateSharePolicy({
+      const policy = await updateSharePolicy.run({
         project_id: params.projectId,
         chart_id: chart.id,
         policy_id: selectedPolicy.id,
         data: updateData,
-      }));
+      });
 
-      if (result.payload) {
+      if (policy) {
         const updatedPolicies = sharePolicies.map(p => 
-          p.id === selectedPolicy.id ? result.payload : p
+          p.id === selectedPolicy.id ? policy : p
         );
         setSharePolicies(updatedPolicies);
-        setSelectedPolicy(result.payload);
+        setSelectedPolicy(policy);
         toast.success("Share link updated!");
         
         // Regenerate token with new settings using the specific policy
-        const tokenData = await dispatch(generateShareToken({
+        const tokenData = await generateShareToken.run({
           project_id: params.projectId,
           chart_id: chart.id,
           data: {
-            sharePolicyId: result.payload.id,
+            sharePolicyId: policy.id,
             exp: expirationDate,
           },
-        }));
-        setShareToken(tokenData?.payload?.token);
+        });
+        setShareToken(tokenData?.token);
       }
     } catch (error) {
       toast.error("Failed to update share policy");
@@ -234,11 +232,11 @@ function LinksEmbedTab({ chart, isOpen, onActionChange }) {
 
     setShareLoading(true);
     try {
-      await dispatch(deleteSharePolicy({
+      await deleteSharePolicy.run({
         project_id: params.projectId,
         chart_id: chart.id,
         policy_id: policyId,
-      }));
+      });
 
       const updatedPolicies = sharePolicies.filter(p => p.id !== policyId);
       setSharePolicies(updatedPolicies);

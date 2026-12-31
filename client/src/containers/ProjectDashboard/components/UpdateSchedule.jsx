@@ -4,10 +4,9 @@ import { Autocomplete, Button, Separator, EmptyState, Input, Label, Link, ListBo
 import timezones from "../../../modules/timezones";
 import { LuMapPin, LuMonitorUp } from "react-icons/lu";
 import { getProject, selectProject, updateProject } from "../../../slices/project.rune";
-import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { Time } from "@internationalized/date";
-import { selectCharts, updateChart } from "../../../slices/chart";
+import { selectCharts, updateChart } from "../../../slices/chart.rune";
 import ScheduleDaysOfWeek, { allDayValues, daysOfWeek, hasValidDailyDays } from "./ScheduleDaysOfWeek";
 
 const getMachineTimezone = () => {
@@ -16,7 +15,7 @@ const getMachineTimezone = () => {
 
 function UpdateSchedule({ isOpen, onClose, openSnapshotSchedule }) {
   const project = selectProject();
-  const charts = useSelector(selectCharts)?.filter((chart) => chart.project_id === project.id);
+  const charts = selectCharts()?.filter((chart) => chart.project_id === project.id);
 
   const [schedule, setSchedule] = useState({
     timezone: project.timezone || getMachineTimezone(),
@@ -24,7 +23,6 @@ function UpdateSchedule({ isOpen, onClose, openSnapshotSchedule }) {
   const [isLoading, setIsLoading] = useState(false);
   const [removingUpdates, setRemovingUpdates] = useState(false);
   const { contains } = useFilter({ sensitivity: "base" });
-  const dispatch = useDispatch();
 
   useEffect(() => {
     if (!isOpen || !project?.id) {
@@ -98,12 +96,12 @@ function UpdateSchedule({ isOpen, onClose, openSnapshotSchedule }) {
     setRemovingUpdates(true);
     await Promise.all(charts.map(async (chart) => {
       if (chart.autoUpdate && chart.autoUpdate > 0) {
-        await dispatch(updateChart({
+        await updateChart.run({
           project_id: project.id,
           chart_id: chart.id,
           data: { autoUpdate: 0 },
           justUpdates: true,
-        }));
+        });
       }
     }));
 

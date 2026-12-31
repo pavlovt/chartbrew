@@ -15,7 +15,6 @@ async function setup() {
   const requests = [];
   const chartLists = [];
   const dispatch = (action) => {
-    if (action.type === "setCharts") { chartLists.push(action.arg); return action; }
     const deferred = Promise.withResolvers();
     const request = {
       ...action,
@@ -45,7 +44,6 @@ async function setup() {
         }
       },
     },
-    "react-redux": { useDispatch: () => dispatch, useSelector: () => ({ id: 10 }) },
     "react-router": { Outlet: "outlet", useParams: () => ({ projectId }), useLocation: () => ({ key: "default" }) },
     "@heroui/react": {
       Alert: Object.assign(() => null, { Indicator: "indicator", Content: "content", Title: "title", Description: "description" }),
@@ -65,7 +63,10 @@ async function setup() {
       ...Object.fromEntries(["getTeam", "getTeamMembers"].map((name) => [name, { unwrap: (arg) => dispatch(action(name)(arg)).unwrap() }])),
       selectTeam: () => ({ id: 10 }),
     },
-    "../../slices/chart": { getChart: action("getChart"), setCharts: action("setCharts") },
+    "../../slices/chart.rune": {
+      getChart: { unwrap: (arg) => dispatch(action("getChart")(arg)).unwrap() },
+      setCharts: (charts) => { chartLists.push(charts); },
+    },
     "../../components/LoadingScreen": { default: "loader" },
   };
   const context = vm.createContext({ AbortController, window: { localStorage: { setItem() {} } } });

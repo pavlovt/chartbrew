@@ -17,7 +17,6 @@ import {
   ListBox,
 } from "@heroui/react";
 import { useWindowSize } from "react-use";
-import { useDispatch, useSelector } from "react-redux";
 import { Helmet } from "react-helmet-async";
 import { clone } from "lodash";
 import { useDropzone } from "react-dropzone";
@@ -39,9 +38,10 @@ import AceEditor from "../../components/CodeEditor";
 import { getReport, getShopifyReport } from "../../slices/publicDashboard.rune";
 import { getProject, updateProject, updateProjectLogo, saveDashboardLayout } from "../../slices/project.rune";
 import { selectTeams } from "../../slices/team.rune";
+import { selectCharts, setCharts } from "../../slices/chart.rune";
 import {
-  getDashboardChartBatch, runQueryOnPublic, runQueryWithFilters, selectCharts, shouldSkipFiltering, setCharts
-} from "../../slices/chart";
+  getDashboardChartBatch, runQueryOnPublic, runQueryWithFilters, shouldSkipFiltering,
+} from "../../slices/chartData.rune";
 import Chart from "../Chart/Chart";
 import logo from "../../assets/logo_inverted.png";
 import { API_HOST } from "../../config/settings";
@@ -118,14 +118,13 @@ function Report({ editMode = false, shopify = false }) {
   const loadRequest = useRef(null);
 
   const teams = selectTeams();
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const user = selectUser();
 
   const [searchParams] = useSearchParams();
   const { setTheme, isDark } = useTheme();
   const params = useParams();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const cacheRefreshRef = useRef(false);
 
   const { observeChart, retryChart } = useDashboardChartData({
@@ -144,7 +143,7 @@ function Report({ editMode = false, shopify = false }) {
       && acceptedAccessKey === `${params.brewName}?${searchParams}`,
     onAccessError: (status) => {
       setProject({});
-      dispatch(setCharts([]));
+      setCharts([]);
       if (shopify) {
         setNoCharts(true);
         return;
@@ -312,7 +311,7 @@ function Report({ editMode = false, shopify = false }) {
     loadRequest.current?.abort();
     setLoading(true);
     setProject({});
-    dispatch(setCharts([]));
+    setCharts([]);
     const request = new AbortController();
     loadRequest.current = request;
     const { signal } = request;
@@ -498,22 +497,22 @@ function Report({ editMode = false, shopify = false }) {
     }
 
     if (shopify) {
-      return dispatch(getDashboardChartBatch({
+      return getDashboardChartBatch.run({
         project_id: project.id, publicAccess: { shopify },
         charts: [{ chart_id: chart.id, filters: runtimeRequest.filters, variables: runtimeRequest.variables }],
-      }));
+      });
     }
     if (refresh && !runtimeRequest.hasRuntimeFilters) {
-      return dispatch(runQueryOnPublic({
+      return runQueryOnPublic.run({
         chart_id: chart.id,
         password: window.localStorage.getItem("reportPassword"),
         shareToken: searchParams.get("token"),
         accessToken: searchParams.get("accessToken"),
         queryParams: _getReportQueryParams(),
-      })).catch(() => null);
+      });
     }
 
-    return dispatch(runQueryWithFilters({
+    return runQueryWithFilters.run({
       project_id: project.id,
       chart_id: chart.id,
       filters: runtimeRequest.filters,
@@ -525,7 +524,7 @@ function Report({ editMode = false, shopify = false }) {
       refresh,
       getCache,
       cacheOnly,
-    })).catch(() => null);
+    });
   };
 
   const _processChartBatches = (chartsToProcess, currentFilters = dashboardFilters, currentChartFilters = chartFilters, options = {}, index = 0, batchSize = 5) => {
@@ -678,7 +677,7 @@ function Report({ editMode = false, shopify = false }) {
           </div>
         </div>
       ))
-  ), [charts, project, dashboardFilters, chartFilters, searchParams, dispatch, layoutDraft, savedLayoutOrder]);
+  ), [charts, project, dashboardFilters, chartFilters, searchParams, layoutDraft, savedLayoutOrder]);
 
   if (loading && !project?.id && !noCharts) {
     return (

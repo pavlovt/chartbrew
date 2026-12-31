@@ -24,16 +24,20 @@ async function setup() {
     if (request.method === "GET") return json(project(Number(pathname.split("/")[2]), { full: true }));
     return json({ id: 9, ...body });
   };
+  const settings = { API_HOST: "http://localhost" };
+  const auth = { getAuthToken: () => "session" };
   const load = loader({
-    "./config/settings": { API_HOST: "http://localhost" },
-    "./modules/auth": { getAuthToken: () => "session" },
+    "./config/settings": settings,
+    "../config/settings": settings,
+    "./modules/auth": auth,
+    "../modules/auth": auth,
     "../sources/shopify/shopify-report-access": { readShopifyReport: () => assert.fail("Unexpected Shopify request") },
   });
   const at = (path) => load(new URL(path, import.meta.url));
   const slice = {
     ...await at("./project.rune.js"), ...await at("./projectFilters.rune.js"), ...await at("./projectSharing.rune.js"),
   };
-  const { onCharts } = await at("./publicDashboard.rune.js");
+  const { selectCharts } = await at("./chart.rune.js");
   const { clearVisitor } = await at("../api.rune.js");
   const state = () => ({
     loading: slice.selectProjectsLoading(),
@@ -41,7 +45,7 @@ async function setup() {
     active: slice.selectProject(),
     data: slice.selectProjects(),
   });
-  return { slice, calls, server, state, onCharts, clearVisitor };
+  return { slice, calls, server, state, selectCharts, clearVisitor };
 }
 
 const ids = (list) => list.map((item) => item.id);
@@ -217,16 +221,13 @@ test("filters, variables and share links change once in the active project and o
   assert.deepEqual(both("SharePolicies"), [{ id: 3 }]);
 });
 
-test("a saved layout shows its charts first, and a refusal says why and is not an error of the list", async () => {
-  const { slice, server, state, onCharts } = await setup();
+test("a saved layout shows its charts, and a refusal says why and is not an error of the list", async () => {
+  const { slice, server, state, selectCharts } = await setup();
   await slice.getProjects.run({ team_id: 4 });
   slice.changeActiveProject(1);
-  const shown = [];
-  // The reducer of the charts freezes what it is given
-  onCharts((charts) => shown.push([Object.freeze(charts), state().active.layoutOrder]));
   server.answer = () => json(project(1, { layoutOrder: [4], Charts: [{ id: 4, layout: { lg: [0, 0, 1, 1] } }] }));
   const saved = await slice.saveDashboardLayout.unwrap({ projectId: 1, data: { order: [4] } });
-  assert.deepEqual([shown.length, ids(shown[0][0]), shown[0][1]], [1, [4], undefined]);
+  assert.deepEqual(ids(selectCharts()), [4]);
   assert.deepEqual([saved.layoutOrder, state().active.layoutOrder, state().data[0].layoutOrder], [[4], [4], [4]]);
 
   // What other code does with a project it got: a copy to change, and a change of the answer

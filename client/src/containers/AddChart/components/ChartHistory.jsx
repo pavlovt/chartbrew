@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Description, Label, ListBox, Modal, Spinner } from "@heroui/react";
-import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 
 import { chartRequest } from "../../../api/chartHistory";
-import { getChart, updateLocalChart } from "../../../slices/chart";
+import { getChart, updateLocalChart } from "../../../slices/chart.rune";
 import ChartRenderer from "../../Chart/components/ChartRenderer";
 
 const formatDate = (value) => new Intl.DateTimeFormat(undefined, {
@@ -13,7 +12,6 @@ const formatDate = (value) => new Intl.DateTimeFormat(undefined, {
 }).format(new Date(value));
 
 export function useChartHistory(chart) {
-  const dispatch = useDispatch();
   const [page, setPage] = useState({ versions: [], nextBefore: null });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -60,7 +58,7 @@ export function useChartHistory(chart) {
     setRestoreError("");
     restoreOperation.current = null;
     if (version === null) {
-      await dispatch(getChart({ project_id: projectId, chart_id: id }));
+      await getChart.run({ project_id: projectId, chart_id: id });
       return;
     }
     try {
@@ -81,7 +79,7 @@ export function useChartHistory(chart) {
     try {
       const result = await chartRequest(projectId, id, `/versions/${selected}/restore`, "POST", restoreOperation.current);
       selectionRequest.current += 1;
-      dispatch(updateLocalChart({ id, data: result }));
+      updateLocalChart({ id, data: result });
       setSelected(null);
       setPreview(null);
       await reload();

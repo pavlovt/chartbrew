@@ -16,13 +16,13 @@ test(`${loadAll ? "snapshot" : "visibility"} batches use active filters once and
   const batches = [];
   const observers = [];
   const charts = [{ id: 1, project_id: 7, type: "bar", onReport: true }, { id: 2, project_id: 7, type: "line", onReport: true }];
-  const dispatch = (args) => {
+  const unwrap = (args) => {
     const deferred = Promise.withResolvers();
-    const result = Object.assign(deferred.promise, { abort: () => { result.aborted = true; deferred.resolve(); } });
+    const result = deferred.promise;
+    args.signal.addEventListener("abort", () => { result.aborted = true; deferred.resolve(); });
     batches.push({ args, result });
     return result;
   };
-  const store = { getState: () => ({ chart: { data: charts } }) };
   const modules = {
     react: {
       useRef: (value) => { const index = cursor++; return refs[index] ||= { current: value }; },
@@ -35,12 +35,13 @@ test(`${loadAll ? "snapshot" : "visibility"} batches use active filters once and
         }
       },
     },
-    "react-redux": { useDispatch: () => dispatch, useStore: () => store },
-    "../../../slices/chart": { getDashboardChartBatch: (args) => args, shouldSkipFiltering: () => false },
+    "../../../slices/chart.rune": { selectCharts: () => charts },
+    "../../../slices/chartData.rune": { getDashboardChartBatch: { unwrap }, shouldSkipFiltering: () => false },
     "../../../modules/chartRuntimeFilters": { buildChartRuntimeRequest },
     "../../../modules/chartBatchQueue": { createChartBatchQueue },
   };
   const context = vm.createContext({
+    AbortController,
     window: { innerHeight: 800 },
     IntersectionObserver: class {
       constructor(callback) { this.callback = callback; observers.push(this); }

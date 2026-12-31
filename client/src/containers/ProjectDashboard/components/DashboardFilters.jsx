@@ -2,7 +2,6 @@ import React, { useState } from "react"
 import PropTypes from "prop-types"
 import { Dropdown, Modal, Button } from "@heroui/react"
 import { LuArrowLeft, LuArrowRight, LuCircleMinus, LuCircleX, LuEllipsisVertical, LuIterationCw, LuPencil, LuTvMinimal, LuUsers } from "react-icons/lu"
-import { useSelector } from "react-redux"
 import toast from "react-hot-toast"
 
 import VariableFilter from "./VariableFilter"
@@ -11,7 +10,7 @@ import EditDateRangeFilter from "./EditDateRangeFilter"
 import EditVariableFilter from "./EditVariableFilter"
 import EditFieldFilter from "./EditFieldFilter"
 import FieldFilter from "./FieldFilter"
-import { selectCharts } from "../../../slices/chart"
+import { selectCharts } from "../../../slices/chart.rune"
 import { selectProject } from "../../../slices/project.rune"
 import {
   createDashboardFilter, deleteDashboardFilter, reorderDashboardFilters, updateDashboardFilter,
@@ -31,7 +30,7 @@ function DashboardFilters({
   const [editingFilter, setEditingFilter] = useState(null);
   const [filterToRemove, setFilterToRemove] = useState(null);
 
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const user = selectUser();
   const team = selectTeam();
   const project = selectProject();

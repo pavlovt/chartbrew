@@ -2,7 +2,6 @@ import React, {
   useEffect, useState,
 } from "react";
 import PropTypes from "prop-types";
-import { useSelector } from "react-redux";
 import {
   Button, Input, Tooltip,
 } from "@heroui/react";
@@ -14,7 +13,7 @@ import Chart from "../Chart/Chart";
 import Container from "../../components/Container";
 import Text from "../../components/Text";
 import Row from "../../components/Row";
-import { selectCharts } from "../../slices/chart";
+import { selectCharts } from "../../slices/chart.rune";
 import { selectProject } from "../../slices/project.rune";
 
 function PrintView(props) {
@@ -29,7 +28,7 @@ function PrintView(props) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [printTitle, setPrintTitle] = useState("");
 
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const project = selectProject();
 
   useEffect(() => {

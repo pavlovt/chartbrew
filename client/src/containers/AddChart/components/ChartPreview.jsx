@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { connect } from "react-redux";
 import {
   Button, Checkbox, Chip, Description, Header, Input, Label, TextField, Link, ListBox, Popover, Select, Skeleton, Tooltip,
 } from "@heroui/react";
@@ -22,6 +21,7 @@ import { format } from "date-fns";
 import { enGB } from "date-fns/locale";
 import { getExposedChartFilters } from "../../../modules/getChartDatasetConditions";
 import ColorPickerControl from "../../../components/ColorPickerControl";
+import { selectChartsLoading } from "../../../slices/chart.rune";
 import { getPresetDefinition, hasPresetCapability } from "../../../visualization/presetRegistry";
 
 const chartTypeGroups = [
@@ -260,9 +260,10 @@ ChartPreviewAppearance.propTypes = {
 
 function ChartPreview(props) {
   const {
-    chart, onChange, onRefreshData, chartLoading, changeCache, transitioning, useCache,
+    chart, onChange, onRefreshData, changeCache, transitioning, useCache,
     showAppearanceControls, studio, viewControl,
   } = props;
+  const chartLoading = selectChartsLoading();
 
   const layers = chart.visualization?.layers || [];
   const hasExtraValues = new Set(layers.map((layer) => `${layer.bindingId}`)).size < layers.length;
@@ -535,7 +536,6 @@ function ChartPreview(props) {
 
 ChartPreview.propTypes = {
   chart: PropTypes.object.isRequired,
-  chartLoading: PropTypes.bool.isRequired,
   onChange: PropTypes.func.isRequired,
   onRefreshData: PropTypes.func.isRequired,
   onRefreshPreview: PropTypes.func.isRequired,
@@ -554,10 +554,4 @@ ChartPreview.defaultProps = {
   viewControl: null,
 };
 
-const mapStateToProps = (state) => {
-  return {
-    chartLoading: state.chart.loading,
-  };
-};
-
-export default connect(mapStateToProps)(ChartPreview);
+export default ChartPreview;

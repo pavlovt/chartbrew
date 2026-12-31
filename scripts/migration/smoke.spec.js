@@ -1355,6 +1355,8 @@ test("a text widget is added, cancelled, saved, edited and deleted, and a chart 
   const before = await layout();
   await page.getByRole("button", { name: "Dashboard actions" }).click();
   await page.getByRole("menuitem", { name: "Edit layout" }).click();
+  await expect(save).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
   const box = await page.locator("[data-chart-id]").boundingBox();
   await page.mouse.move(box.x + 60, box.y + box.height / 2);
   await page.mouse.down();
@@ -1486,7 +1488,7 @@ test("a visitor refreshes the charts of a public dashboard", async ({ page, owne
   }
 });
 
-test("a chart is made from the page of a dataset", async ({ page, owner }) => {
+test("a chart is made from the page of a dataset, and a refusal says so", async ({ page, owner, guard }) => {
   const name = unique("board");
   const project = await createDashboard(owner, name);
   const { id } = await createDataset(owner, unique("data"), [project.id]);
@@ -1495,6 +1497,12 @@ test("a chart is made from the page of a dataset", async ({ page, owner }) => {
   const dialog = page.getByRole("dialog").filter({ hasText: "Create chart" });
   await expect(dialog.getByRole("group").getByText(name)).toBeVisible();
   const create = dialog.getByRole("button", { name: "Create chart" });
+  const list = /\/project\/\d+\/chart$/;
+  guard.allow("POST", list, 500);
+  await page.route(list, refuse("POST"));
+  await create.click();
+  await expect(page.getByText("Could not create the chart. Please try again.")).toBeVisible();
+  await page.unroute(list);
   await create.click();
   await expect(page).toHaveURL(/\/chart\/\d+\/edit(\?.*)?$/);
   await expect(page.getByRole("img", { name: /The data is as follows/ })).toBeVisible();

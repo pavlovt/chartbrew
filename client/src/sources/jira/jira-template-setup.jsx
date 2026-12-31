@@ -30,11 +30,10 @@ import {
   LuTable,
   LuUsers,
 } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
 import { createFromChartTemplate, getChartTemplate } from "../../slices/chartTemplate.rune";
-import { getProjectCharts } from "../../slices/chart";
+import { getProjectCharts } from "../../slices/chart.rune";
 import { runSourceAction } from "../../slices/connection.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import JiraBuilderAutocompleteField from "./components/jira-builder-autocomplete-field";
@@ -408,7 +407,6 @@ function JiraTemplateSetup(props) {
   const [jiraBoards, setJiraBoards] = useState([]);
   const [jiraSprints, setJiraSprints] = useState([]);
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const visibleProjects = useMemo(() => (projects || []).filter((project) => !project.ghost), [projects]);
   const fixedProject = visibleProjects.find((project) => `${project.id}` === `${fixedProjectId}`);
@@ -548,7 +546,7 @@ function JiraTemplateSetup(props) {
     return () => {
       isMounted = false;
     };
-  }, [dispatch, teamId, templatesSignature]);
+  }, [teamId, templatesSignature]);
 
   useEffect(() => {
     if (cards.length === 0 || initializedCardsSignature === cardsSignature) return;
@@ -633,7 +631,7 @@ function JiraTemplateSetup(props) {
 
       if (mode === "dashboard") {
         await wait(DASHBOARD_CREATE_SETTLE_DELAY_MS);
-        await dispatch(getProjectCharts({ project_id: projectId })).unwrap().catch(() => null);
+        await getProjectCharts.run({ project_id: projectId });
       }
 
       setCreateResult(aggregatedResult);

@@ -36,11 +36,10 @@ import {
   LuUserMinus,
   LuUsers,
 } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
 import { createFromChartTemplate, getChartTemplate } from "../../slices/chartTemplate.rune";
-import { getProjectCharts } from "../../slices/chart";
+import { getProjectCharts } from "../../slices/chart.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 
 const GROUPS = [{
@@ -431,7 +430,6 @@ function StripeOfficialTemplateSetup(props) {
   const [createResult, setCreateResult] = useState(null);
   const [actionMode, setActionMode] = useState("dashboard");
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const visibleProjects = useMemo(() => (projects || []).filter((project) => !project.ghost), [projects]);
@@ -489,7 +487,7 @@ function StripeOfficialTemplateSetup(props) {
     return () => {
       isMounted = false;
     };
-  }, [dispatch, teamId, templatesSignature]);
+  }, [teamId, templatesSignature]);
 
   useEffect(() => {
     if (cards.length === 0 || initializedCardsSignature === cardsSignature) return;
@@ -570,7 +568,7 @@ function StripeOfficialTemplateSetup(props) {
 
       if (mode === "dashboard") {
         await wait(DASHBOARD_CREATE_SETTLE_DELAY_MS);
-        await dispatch(getProjectCharts({ project_id: projectId })).unwrap().catch(() => null);
+        await getProjectCharts.run({ project_id: projectId });
       }
 
       setCreateResult(aggregatedResult);

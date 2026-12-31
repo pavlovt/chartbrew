@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Chip, Label, ListBox, Popover } from "@heroui/react";
 import { LuChartNoAxesColumn, LuClock, LuMessageSquare, LuPlus } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import { useLocation, useNavigate } from "react-router";
 
@@ -14,14 +13,13 @@ import useAiChat from "../../Ai/hooks/useAiChat";
 import useAiAvailability from "../../Ai/hooks/useAiAvailability";
 import { getAiConversations } from "../../../api/ai";
 import { selectActiveAiConversation } from "../../../slices/ui.rune";
-import { getChart } from "../../../slices/chart";
+import { getChart } from "../../../slices/chart.rune";
 import { selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user.rune";
 import { didAiUpdateActiveChart } from "../chartStudioState";
 import ChartbrewAiIcon from "../../../components/ChartbrewAiIcon";
 
 function ChartStudioChat({ chartId, projectId, disabled = false }) {
-  const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const submittedPrompt = useRef(false);
@@ -110,7 +108,7 @@ function ChartStudioChat({ chartId, projectId, disabled = false }) {
         });
       }
       else if (active?.id) selectConversation(active.id, true);
-      dispatch(getChart({ project_id: projectId, chart_id: chartId }));
+      getChart.run({ project_id: projectId, chart_id: chartId });
     }
     if (requestBusy && !chat.isLoading) wasBusy.current = true;
     else if (!chat.isLoading) wasBusy.current = false;
@@ -138,7 +136,7 @@ function ChartStudioChat({ chartId, projectId, disabled = false }) {
   const refreshAfterChange = async (orchestration) => {
     if (!didAiUpdateActiveChart(orchestration, chartId)) return orchestration;
     try {
-      await dispatch(getChart({ project_id: projectId, chart_id: chartId })).unwrap();
+      await getChart.unwrap({ project_id: projectId, chart_id: chartId });
     } catch (_error) {
       toast.error("The chart changed, but this editor could not refresh it. Reload the page to see the saved change.");
     }

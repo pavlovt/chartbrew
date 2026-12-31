@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch } from "react-redux";
 import { useParams } from "react-router";
 import toast from "react-hot-toast";
 import {
@@ -47,7 +46,7 @@ import {
   updateLayerRowPath,
   updateLayerSeriesOptions,
 } from "../../../modules/visualization";
-import { repairChartVisualization } from "../../../slices/chart";
+import { repairChartVisualization } from "../../../slices/chart.rune";
 
 const MULTI_VALUE_MARKS = new Set(["bar", "horizontalBar", "line", "radar"]);
 const NULL_POLICY_OPTIONS = [{
@@ -359,7 +358,6 @@ function ChartDatasetDataSetup({
   onUpdateCdc,
   onUpdateVisualization,
 }) {
-  const dispatch = useDispatch();
   const params = useParams();
   const [repairingVisualization, setRepairingVisualization] = useState(false);
   const [selectedLayerId, setSelectedLayerId] = useState(null);
@@ -413,11 +411,11 @@ function ChartDatasetDataSetup({
   const _repairVisualization = async () => {
     setRepairingVisualization(true);
     try {
-      await dispatch(repairChartVisualization({
+      await repairChartVisualization.unwrap({
         project_id: params.projectId,
         chart_id: chart.id,
         binding_id: cdc.id,
-      })).unwrap();
+      });
       toast.success("Chart fields restored");
     } catch {
       toast.error("Could not restore chart fields. Please try again.");

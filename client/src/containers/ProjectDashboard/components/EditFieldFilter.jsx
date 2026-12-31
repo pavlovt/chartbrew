@@ -20,8 +20,7 @@ import { parseDate, today } from "@internationalized/date";
 import moment from "moment";
 import { operators } from "../../../modules/filterOperations";
 import FieldFilter from "./FieldFilter";
-import { selectCharts } from "../../../slices/chart";
-import { useSelector } from "react-redux";
+import { selectCharts } from "../../../slices/chart.rune";
 
 function EditFieldFilter({
   filter,
@@ -36,7 +35,7 @@ function EditFieldFilter({
   });
   const [fieldOptions, setFieldOptions] = useState([]);
 
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
 
   useEffect(() => {
     setFieldCondition({

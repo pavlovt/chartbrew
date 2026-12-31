@@ -1,11 +1,12 @@
 import React, { Fragment, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import { LuExternalLink, LuGripVertical, LuMinus, LuPlus, LuSearch } from "react-icons/lu";
 import { Link, useNavigate } from "react-router";
 import moment from "moment";
 
-import { createCdc, runQuery, selectChart, updateCdc } from "../../../slices/chart";
+import { selectChart } from "../../../slices/chart.rune";
+import { runQuery } from "../../../slices/chartData.rune";
+import { createCdc, updateCdc } from "../../../slices/chartDatasets.rune";
 import {
   Avatar, Button, Card, Chip, InputGroup, ScrollShadow, Separator, TextField, Tooltip
 } from "@heroui/react";
@@ -27,7 +28,7 @@ function ChartDatasets(props) {
   const { chartId, section } = props;
   const user = selectUser();
 
-  const chart = useSelector((state) => selectChart(state, chartId));
+  const chart = selectChart(chartId);
   const datasets = selectDatasetsNoDrafts();
   const projects = selectProjects();
 
@@ -36,7 +37,6 @@ function ChartDatasets(props) {
   const [addMode, setAddMode] = useState(false);
   const [activeCdc, setActiveCdc] = useState(null);
 
-  const dispatch = useDispatch();
   const { isDark } = useTheme();
   const team = selectTeam();
   const navigate = useNavigate();
@@ -102,7 +102,7 @@ function ChartDatasets(props) {
     const newColor = Object.values(chartColors).find((color) => !existingColors.includes(color.hex.toLowerCase()) && !existingColors.includes(color.rgb))
       || chartColors.blue;
 
-    dispatch(createCdc({
+    createCdc.run({
       project_id: chart.project_id,
       chart_id: chart.id,
       data: {
@@ -113,16 +113,16 @@ function ChartDatasets(props) {
         order: chart.ChartDatasetConfigs[chart.ChartDatasetConfigs.length - 1]?.order + 1 || 0,
         ...defaultBindings,
       },
-    }))
-      .then((res) => {
-        setActiveCdc(res.payload);
-        dispatch(runQuery({
+    })
+      .then((cdc) => {
+        setActiveCdc(cdc);
+        runQuery.run({
           project_id: chart.project_id,
           chart_id: chart.id,
           noSource: false,
           skipParsing: false,
           getCache: true,
-        }));
+        });
       });
     
     setAddMode(false);
@@ -140,25 +140,25 @@ function ChartDatasets(props) {
   const _onReorderCdc = async ({ dragId, newOrder }) => {
     const dragged = chart.ChartDatasetConfigs.find((c) => c.id === dragId);
     if (dragged && newOrder !== dragged.order) {
-      await dispatch(updateCdc({
+      await updateCdc.run({
         project_id: chart.project_id,
         chart_id: chart.id,
         cdc_id: dragged.id,
         data: { order: newOrder },
-      }));
+      });
 
       _refreshChart();
     }
   };
 
   const _refreshChart = () => {
-    dispatch(runQuery({
+    runQuery.run({
       project_id: chart.project_id,
       chart_id: chart.id,
       noSource: false,
       skipParsing: false,
       getCache: true,
-    }));
+    });
   };
 
   return (

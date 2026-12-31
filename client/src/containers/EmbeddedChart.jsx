@@ -8,11 +8,9 @@ import { Helmet } from "react-helmet-async";
 import { useSearchParams } from "react-router";
 import { LuListFilter } from "react-icons/lu";
 import { useParams } from "react-router";
-import { useDispatch } from "react-redux";
 
-import {
-  getEmbeddedChart, runQueryWithFilters,
-} from "../slices/chart";
+import { runQueryWithFilters } from "../slices/chartData.rune";
+import { getEmbeddedChart } from "../slices/chartSharing.rune";
 import ChartPasswordForm from "../components/ChartPasswordForm";
 import CupLoader from "../components/CupLoader";
 import ChartRenderer from "./Chart/components/ChartRenderer";
@@ -42,7 +40,6 @@ function EmbeddedChart() {
   const [showChart, setShowChart] = useState(false);
 
   const params = useParams();
-  const dispatch = useDispatch();
   const { setTheme } = useTheme();
   const [searchParams] = useSearchParams();
   const isSnapshot = searchParams.has("isSnapshot");
@@ -52,29 +49,24 @@ function EmbeddedChart() {
   const loadChart = async (password = chartPassword) => {
     setDataLoading(true);
     try {
-      const result = await dispatch(getEmbeddedChart({
+      const next = await getEmbeddedChart.unwrap({
         embed_id: params.chartId,
         snapshot: isSnapshot,
         token: searchParams.get("token"),
         queryParams: Object.fromEntries(searchParams),
         password,
-      }));
-      if (result.error) {
-        setError(result.error.message === "PASSWORD_REQUIRED" ? "password" : true);
-        setChart({});
-      } else {
-        if (isSnapshot) {
-          await Promise.all([
-            document.fonts.load("14px Inter"),
-            document.fonts.load(`600 24px "${kpiFont.family}"`),
-          ]);
-        }
-        setError(false);
-        setChartPassword(password);
-        setChart(result.payload);
+      });
+      if (isSnapshot) {
+        await Promise.all([
+          document.fonts.load("14px Inter"),
+          document.fonts.load(`600 24px "${kpiFont.family}"`),
+        ]);
       }
+      setError(false);
+      setChartPassword(password);
+      setChart(next);
     } catch (error) {
-      setError(true);
+      setError(error.message === "PASSWORD_REQUIRED" ? "password" : true);
       setChart({});
     } finally {
       setDataLoading(false);
@@ -126,16 +118,16 @@ function EmbeddedChart() {
     setConditions(newConditions);
 
     setDataLoading(true);
-    await dispatch(runQueryWithFilters({ 
+    await runQueryWithFilters.run({ 
       project_id: chart.project_id, 
       chart_id: chart.id, 
       filters: newConditions,
       shareToken: searchParams.get("token"),
       password: chartPassword,
-    }))
-      .then((data) => {
-        if (data.payload) {
-          setChart(data.payload);
+    })
+      .then((filtered) => {
+        if (filtered) {
+          setChart(filtered);
         }
 
         setDataLoading(false);
@@ -159,16 +151,16 @@ function EmbeddedChart() {
     setConditions(newConditions);
 
     setDataLoading(true);
-    dispatch(runQueryWithFilters({ 
+    runQueryWithFilters.run({ 
       project_id: chart.project_id, 
       chart_id: chart.id, 
       filters: newConditions,
       shareToken: searchParams.get("token"),
       password: chartPassword,
-    }))
-      .then((data) => {
-        if (data.payload) {
-          setChart(data.payload);
+    })
+      .then((filtered) => {
+        if (filtered) {
+          setChart(filtered);
         }
         setDataLoading(false);
       });

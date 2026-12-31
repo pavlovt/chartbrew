@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router";
 import {
   LuInbox,
@@ -13,7 +12,7 @@ import { selectConnections } from "../slices/connection.rune";
 import { selectSidebarCollapsed, toggleAiModal, toggleSidebar } from "../slices/ui.rune";
 import { selectTeam } from "../slices/team.rune";
 import { selectProject } from "../slices/project.rune";
-import { selectChart } from "../slices/chart";
+import { selectChart } from "../slices/chart.rune";
 import { selectDataset } from "../slices/dataset.rune";
 import { selectIntegrations } from "../slices/integration.rune";
 import { getObservation } from "../api/observations";
@@ -66,7 +65,7 @@ function TopNav() {
   const collapsed = selectSidebarCollapsed();
   const team = selectTeam();
   const project = selectProject();
-  const chart = useSelector((state) => selectChart(state, params.chartId));
+  const chart = selectChart(params.chartId);
   const connection = selectConnections().find((item) => `${item.id}` === `${params.connectionId}`);
   const dataset = selectDataset(params.datasetId);
   const integrations = selectIntegrations();

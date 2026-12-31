@@ -9,7 +9,6 @@ import {
 } from "@heroui/react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { useDispatch } from "react-redux"
 import { LuEllipsisVertical, LuMonitorX, LuMonitor, LuTrash, LuPencil, LuLayoutDashboard, LuEye,
   LuHeading, LuBold, LuItalic, LuQuote, LuCode, LuImage, LuLink, LuListOrdered, LuList, LuSquareCheck
 } from "react-icons/lu";
@@ -17,7 +16,7 @@ import { FaMarkdown } from "react-icons/fa6";
 import { useParams } from "react-router";
 import toast from "react-hot-toast";
 
-import { removeChart, updateChart } from "../../slices/chart"
+import { removeChart, updateChart } from "../../slices/chart.rune"
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user.rune";
 import { selectTeam } from "../../slices/team.rune";
@@ -39,7 +38,6 @@ function TextWidget({
   const [deleteModal, setDeleteModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
 
-  const dispatch = useDispatch();
   const user = selectUser();
   const team = selectTeam();
   const params = useParams();
@@ -169,22 +167,13 @@ function TextWidget({
   const _onChangeReport = () => {
     setChartLoading(true);
 
-    dispatch(updateChart({
+    updateChart.unwrap({
       project_id: params.projectId,
       chart_id: chart.id,
       data: { onReport: !chart.onReport },
-    }))
-      .then((response) => {
-        if (response?.error) {
-          toast.error("Error updating the widget");
-        }
-
-        setChartLoading(false);
-      })
-      .catch(() => {
-        toast.error("Error updating the widget");
-        setChartLoading(false);
-      });
+    })
+      .catch(() => toast.error("Error updating the widget"))
+      .then(() => setChartLoading(false));
   };
 
   const _onDeleteChartConfirmation = () => {
@@ -194,21 +183,12 @@ function TextWidget({
   const _onDeleteChart = () => {
     setDeleteModal(false);
     setChartLoading(true);
-    dispatch(removeChart({
+    removeChart.unwrap({
       project_id: params.projectId,
       chart_id: chart.id,
-    }))
-      .then((response) => {
-        if (response?.error) {
-          toast.error("Error deleting the widget");
-        }
-
-        setChartLoading(false);
-      })
-      .catch(() => {
-        toast.error("Error deleting the widget");
-        setChartLoading(false);
-      });
+    })
+      .catch(() => toast.error("Error deleting the widget"))
+      .then(() => setChartLoading(false));
   }
 
   const _onSaveContent = () => {
@@ -218,22 +198,13 @@ function TextWidget({
       return Promise.resolve(onSaveChanges()).finally(() => setChartLoading(false));
     }
 
-    dispatch(updateChart({
+    updateChart.unwrap({
       project_id: params.projectId,
       chart_id: chart.id,
       data: { content },
-    }))
-      .then((response) => {
-        if (response?.error) {
-          toast.error("Error updating the widget");
-        }
-
-        setChartLoading(false);
-      })
-      .catch(() => {
-        toast.error("Error updating the widget");
-        setChartLoading(false);
-      });
+    })
+      .catch(() => toast.error("Error updating the widget"))
+      .then(() => setChartLoading(false));
   }
 
   const _onCancelChanges = () => {

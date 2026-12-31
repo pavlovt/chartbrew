@@ -5,7 +5,7 @@ import vm from "node:vm";
 import React from "react";
 import PropTypes from "prop-types";
 import { transformWithOxc } from "vite";
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { loader } from "../../test/rune-loader.mjs";
 
 async function loadModule(path, modules, globals = {}) {
   const context = vm.createContext(globals);
@@ -58,21 +58,19 @@ test("the password form submits through the keyboard and shows a failed attempt"
 
 test("shared and legacy chart requests send passwords in headers and preserve the prompt error", async () => {
   const requests = [];
-  const module = await loadModule("../slices/chart.js", {
-    "../sources/shopify/shopify-report-access": { readShopifyReport: () => assert.fail("Unexpected Shopify request") },
-    "../api/dashboardChartBatch": { requestDashboardChartBatch: () => {} },
-    "../api/chartHistory": { saveChartChange: () => {} },
-    "@reduxjs/toolkit": { createAsyncThunk, createSlice },
-    "../modules/auth": { getAuthToken: () => null },
-    "../config/settings": { API_HOST: "https://charts.example" },
-  }, { Headers, URLSearchParams, fetch: async (url, options) => {
-    requests.push({ url, options });
-    return { status: 403, json: async () => ({ code: "PASSWORD_REQUIRED" }) };
-  } });
-  for (const thunk of [module.getEmbeddedChart, module.getSharedChart]) {
-    const result = await thunk({ embed_id: "link", share_string: "link", password: "test-password" })(() => {}, () => ({}), {});
-    assert.equal(result.error.message, "PASSWORD_REQUIRED");
-    assert.equal(requests.at(-1).options.headers.get("pass"), "test-password");
+  globalThis.fetch = async (request) => {
+    requests.push(request);
+    return Response.json({ code: "PASSWORD_REQUIRED" }, { status: 403 });
+  };
+  const settings = { API_HOST: "https://charts.example" };
+  const auth = { getAuthToken: () => null };
+  const load = loader({
+    "./config/settings": settings, "../config/settings": settings, "./modules/auth": auth, "../modules/auth": auth,
+  });
+  const { getEmbeddedChart, getSharedChart } = await load(new URL("../slices/chartSharing.rune.js", import.meta.url));
+  for (const read of [getEmbeddedChart, getSharedChart]) {
+    await assert.rejects(read.unwrap({ embed_id: "link", share_string: "link", password: "test-password" }), { message: "PASSWORD_REQUIRED" });
+    assert.equal(requests.at(-1).headers.get("pass"), "test-password");
     assert.ok(!requests.at(-1).url.includes("test-password"));
   }
 });

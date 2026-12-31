@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useDispatch, useStore } from "react-redux";
 
-import { getDashboardChartBatch, shouldSkipFiltering } from "../../../slices/chart";
+import { selectCharts } from "../../../slices/chart.rune";
+import { getDashboardChartBatch, shouldSkipFiltering } from "../../../slices/chartData.rune";
 import { buildChartRuntimeRequest } from "../../../modules/chartRuntimeFilters";
 import { createChartBatchQueue } from "../../../modules/chartBatchQueue";
 
 export default function useDashboardChartData({ projectId, charts, dashboardFilters, chartFilters, publicAccess, enabled = true, loadAll = false, onAccessError }) {
-  const dispatch = useDispatch();
-  const store = useStore();
   const elements = useRef(new Map());
   const observer = useRef(null);
   const visibleIds = useRef(new Set());
@@ -28,16 +26,19 @@ export default function useDashboardChartData({ projectId, charts, dashboardFilt
     const current = createChartBatchQueue({
       requests,
       isLoaded: (item) => {
-        const chart = store.getState().chart.data.find((entry) => entry.id === item.chart_id);
+        const chart = selectCharts().find((entry) => entry.id === item.chart_id);
         return !chart?.initialDataError && chart?.filterMetadata?.configurationVersion === item.configurationVersion
           && shouldSkipFiltering(chart, item.filters, item.variables);
       },
       loadBatch: (items) => {
-        const request = dispatch(getDashboardChartBatch({ project_id: projectId, charts: items, publicAccess: JSON.parse(accessJson) }));
-        request.then((action) => {
-          if (["401", "403"].includes(action?.error?.code) && !action.meta.aborted) accessError.current?.(action.error.code);
+        const controller = new AbortController();
+        const { signal } = controller;
+        const request = getDashboardChartBatch.unwrap({
+          project_id: projectId, charts: items, publicAccess: JSON.parse(accessJson), signal,
+        }).catch(({ code }) => {
+          if (["401", "403"].includes(code) && !signal.aborted) accessError.current?.(code);
         });
-        return request;
+        return Object.assign(request, { abort: () => controller.abort() });
       },
     });
     queue.current = current;
@@ -60,7 +61,7 @@ export default function useDashboardChartData({ projectId, charts, dashboardFilt
       observer.current = null;
       current.stop();
     };
-  }, [dispatch, store, projectId, requestsJson, accessJson, enabled, loadAll]);
+  }, [projectId, requestsJson, accessJson, enabled, loadAll]);
 
   useEffect(() => {
     if (!enabled) return;

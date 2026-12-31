@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Avatar,
   Button,
@@ -39,13 +38,9 @@ import {
 import Text from "../../../components/Text";
 import Row from "../../../components/Row";
 import { selectDataset } from "../../../slices/dataset.rune";
-import {
-  removeCdc,
-  runQuery,
-  selectCdc,
-  updateCdc,
-  updateChart,
-} from "../../../slices/chart";
+import { selectCharts, updateChart } from "../../../slices/chart.rune";
+import { runQuery } from "../../../slices/chartData.rune";
+import { removeCdc, selectCdc, updateCdc } from "../../../slices/chartDatasets.rune";
 import DatasetAlerts from "./DatasetAlerts";
 import { chartColors, getChartColorForKey } from "../../../config/colors";
 import { flatMap } from "lodash";
@@ -290,10 +285,10 @@ function ChartDatasetConfig(props) {
   const [activeTab, setActiveTab] = useState("data-setup");
   const [seriesSearch, setSeriesSearch] = useState("");
 
-  const cdc = useSelector((state) => selectCdc(state, chartId, cdcId));
+  const cdc = selectCdc(chartId, cdcId);
   const dataset = selectDataset(cdc?.dataset_id);
   const drs = dataset?.DataRequests;
-  const chart = useSelector((state) => state.chart.data.find((c) => c.id === chartId));
+  const chart = selectCharts().find((c) => c.id === chartId);
   const bindingLayers = (chart?.visualization?.layers || []).filter((layer) => {
     return `${layer.bindingId}` === `${cdc?.id}`;
   });
@@ -319,7 +314,6 @@ function ChartDatasetConfig(props) {
   const team = selectTeam();
   const user = selectUser();
 
-  const dispatch = useDispatch();
   const params = useParams();
   const navigate = useNavigate();
   const { isDark } = useTheme();
@@ -381,14 +375,14 @@ function ChartDatasetConfig(props) {
   }, [chart?.render?.configuration, chart?.type, cdc?.id, cdc?.legend]);
 
   const _onRunQuery = (skipParsing = true) => {
-    dispatch(runQuery({
+    runQuery.run({
       project_id: params.projectId,
       chart_id: chartId,
       cdc_id: cdc.id,
       noSource: true,
       skipParsing: chart?.type === "matrix" ? false : skipParsing,
       getCache: true,
-    }));
+    });
   };
 
   const _onUpdateCdc = (data) => {
@@ -414,33 +408,33 @@ function ChartDatasetConfig(props) {
       }
     });
 
-    dispatch(updateCdc({
+    updateCdc.run({
       project_id: params.projectId,
       chart_id: chartId,
       cdc_id: cdc.id,
       data,
-    }))
+    })
       .then(() => {
         _onRunQuery(skipParsing);
       });
   };
 
   const _onUpdateVisualization = ({ cdcChanges, chartChanges, refresh, visualization }) => {
-    const updates = [dispatch(updateChart({
+    const updates = [updateChart.run({
       project_id: params.projectId,
       chart_id: chartId,
       data: {
         ...chartChanges,
         visualization,
       },
-    }))];
+    })];
     if (cdcChanges) {
-      updates.push(dispatch(updateCdc({
+      updates.push(updateCdc.run({
         project_id: params.projectId,
         chart_id: chartId,
         cdc_id: cdc.id,
         data: cdcChanges,
-      })));
+      }));
     }
     Promise.all(updates).then(() => {
       if (refresh) _onRunQuery(false);
@@ -569,19 +563,19 @@ function ChartDatasetConfig(props) {
   const _onRemoveCdc = async () => {
     onRemove(cdc.id);
 
-    await dispatch(removeCdc({
+    await removeCdc.run({
       project_id: params.projectId,
       chart_id: chartId,
       cdc_id: cdc.id,
-    }));
+    });
 
-    await dispatch(runQuery({
+    await runQuery.run({
       project_id: chart.project_id,
       chart_id: chartId,
       noSource: false,
       skipParsing: false,
       getCache: true,
-    }));
+    });
   };
 
   const _onUpdateTableConfig = (data) => {

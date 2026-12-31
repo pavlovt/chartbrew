@@ -2,7 +2,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useWindowSize } from "react-use";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector, useStore } from "react-redux";
 import {
   Button,
   Tooltip,
@@ -46,14 +45,9 @@ import DashboardChartSkeleton from "../../components/DashboardChartSkeleton";
 import AddChart from "../AddChart/AddChart";
 import AddFilters from "./components/AddFilters";
 import {
-  runQueryWithFilters, runQuery, changeOrder, updateChart, selectCharts,
-  clearStagedCharts,
-  setCharts,
-  exportChart,
-  stageChart,
-  getChart,
-  shouldSkipFiltering,
-} from "../../slices/chart";
+  changeOrder, updateChart, selectCharts, selectChartsLoading, clearStagedCharts, setCharts, stageChart, getChart,
+} from "../../slices/chart.rune";
+import { runQueryWithFilters, runQuery, exportChart, shouldSkipFiltering } from "../../slices/chartData.rune";
 import canAccess from "../../config/canAccess";
 import { recordHomeActivity } from "../../api/observations";
 import ChartExport from "./components/ChartExport";
@@ -109,7 +103,6 @@ function ProjectDashboard() {
   const [selectedInlineChart, setSelectedInlineChart] = useState(null);
   const [inlineChartContainer, setInlineChartContainer] = useState(null);
   const inlineRefresh = useRef(Promise.resolve());
-  const store = useStore();
   const [filters, setFilters] = useState(() => {
     const stored = getFiltersFromStorage() || {};
     return { ...stored, [params.projectId]: mergeDashboardFilters(project?.DashboardFilters || [], stored[params.projectId] || []) };
@@ -141,13 +134,12 @@ function ProjectDashboard() {
   const [pendingScrollWidgetId, setPendingScrollWidgetId] = useState(null);
   const [chartFilters, setChartFilters] = useState({});
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const team = selectTeam();
   const user = selectUser();
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const effectiveDashboardFilters = filters?.[params.projectId] || [];
   const { observeChart, retryChart } = useDashboardChartData({
     projectId: params.projectId,
@@ -160,7 +152,7 @@ function ProjectDashboard() {
       recordHomeActivity(team.id, project.id).catch(() => {});
     }
   }, [team?.id, project?.id, params.projectId]);
-  const chartsLoading = useSelector((state) => state.chart.loading);
+  const chartsLoading = selectChartsLoading();
   const projectMembers = selectProjectMembers(params.projectId);
 
   const dashboardRef = useRef(null);
@@ -295,7 +287,7 @@ function ProjectDashboard() {
     try {
       const current = await getProject.unwrap({ project_id: params.projectId });
       const currentCharts = [...current.Charts, ...charts.filter((chart) => chart.staged)];
-      dispatch(setCharts(currentCharts));
+      setCharts(currentCharts);
       setLayoutOrder(getReportOrder(currentCharts, current.layoutOrder));
       setLayoutCustom(current.layoutCustom || breakpoints);
       setLayoutRevision(current.layoutRevision);
@@ -449,22 +441,22 @@ function ProjectDashboard() {
     }
 
     if (refresh && !runtimeRequest.hasRuntimeFilters) {
-      return dispatch(runQuery({
+      return runQuery.run({
         project_id: params.projectId,
         chart_id: chart.id,
         noSource: false,
         skipParsing: false,
         getCache: false,
-      })).catch(() => null);
+      });
     }
 
-    return dispatch(runQueryWithFilters({
+    return runQueryWithFilters.run({
       project_id: params.projectId,
       chart_id: chart.id,
       filters: runtimeRequest.filters,
       variables: runtimeRequest.variables,
       refresh,
-    })).catch(() => null);
+    });
   };
 
   const _shouldRenderChartSkeleton = (chart) => {
@@ -539,11 +531,11 @@ function ProjectDashboard() {
       default:
         break;
     }
-    dispatch(changeOrder({
+    changeOrder.run({
       project_id: params.projectId,
       chart_id: chartId,
       otherId,
-    }));
+    });
   };
 
   const _canAccess = (role) => {
@@ -560,12 +552,12 @@ function ProjectDashboard() {
 
     try {
       if (exportMode === "source") {
-        await dispatch(exportChart({
+        await exportChart.unwrap({
           project_id: params.projectId,
           chartIds: ids,
           filters: filters?.[params.projectId] || [],
           mode: "source",
-        })).unwrap();
+        });
         toast.success(`${ids.length} chart(s) exported successfully`);
         setViewExport(false);
         return;
@@ -619,17 +611,17 @@ function ProjectDashboard() {
   };
 
   const _onUpdateExport = (chartId, disabled) => {
-    dispatch(updateChart({
+    updateChart.run({
       project_id: params.projectId,
       chart_id: chartId,
       data: { disabledExport: disabled },
       justUpdates: true
-    }));
+    });
   };
 
   const _onCancelChanges = async () => {
     if (layoutSaving) return;
-    await dispatch(clearStagedCharts());
+    await clearStagedCharts();
     setLayouts(getLayouts(charts.filter((chart) => !chart.staged)));
     setLayoutError("");
     setEditingLayout(false);
@@ -692,7 +684,7 @@ function ProjectDashboard() {
       staged: true,
     };
 
-    await dispatch(stageChart(newChart));
+    await stageChart(newChart);
 
     setStagedContent({
       ...stagedContent,
@@ -726,12 +718,12 @@ function ProjectDashboard() {
   const _onInlineChartSaved = (chartId) => {
     inlineRefresh.current = inlineRefresh.current.catch(() => {}).then(async () => {
       const current = await getProject.unwrap({ project_id: params.projectId });
-      const saved = await dispatch(getChart({ project_id: params.projectId, chart_id: chartId })).unwrap();
-      const latestCharts = selectCharts(store.getState());
-      dispatch(setCharts(current.Charts.map((item) => {
+      const saved = await getChart.unwrap({ project_id: params.projectId, chart_id: chartId });
+      const latestCharts = selectCharts();
+      setCharts(current.Charts.map((item) => {
         if (item.id === chartId) return saved;
         return { ...item, ...latestCharts.find((existing) => existing.id === item.id), layout: item.layout };
-      })));
+      }));
       await _runChartRequest(saved, filters, chartFilters);
     });
     return inlineRefresh.current;
@@ -1042,7 +1034,7 @@ function ProjectDashboard() {
           <Button variant="secondary" size="sm" onPress={async () => {
             try {
               const current = await getProject.unwrap({ project_id: params.projectId });
-              dispatch(setCharts(current.Charts));
+              setCharts(current.Charts);
               setLayouts(getLayouts(current.Charts));
               setLayoutRevision(current.layoutRevision);
               setLayoutOrder(getReportOrder(current.Charts, current.layoutOrder));
@@ -1119,7 +1111,7 @@ function ProjectDashboard() {
               onChartContainer={setInlineChartContainer}
               onSaved={_onInlineChartSaved}
               onPublish={async (chartId) => {
-                await dispatch(updateChart({ project_id: params.projectId, chart_id: chartId, data: { draft: false } })).unwrap();
+                await updateChart.unwrap({ project_id: params.projectId, chart_id: chartId, data: { draft: false } });
                 toast.success("Chart published");
               }}
               runtime={_buildRuntimeRequest({ id: selectedInlineChart }).cacheableChartPayload}

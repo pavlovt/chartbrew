@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Link as LinkNext, Tooltip, Input, Button, Switch, Alert,
 } from "@heroui/react";
@@ -17,9 +16,9 @@ import ChartDataView from "./components/ChartDataView";
 import ChartStudio from "./components/ChartStudio";
 import { useChartHistory, ChartHistoryBanner, ChartHistoryPreview } from "./components/ChartHistory";
 import ChartStudioChat from "./components/ChartStudioChat";
-import {
-  createChart, createCdc, updateChart, getChart, runQuery, runQueryWithFilters, selectCharts,
-} from "../../slices/chart";
+import { createChart, updateChart, getChart, selectCharts } from "../../slices/chart.rune";
+import { runQuery, runQueryWithFilters } from "../../slices/chartData.rune";
+import { createCdc } from "../../slices/chartDatasets.rune";
 import { getChartAlerts, clearAlerts } from "../../slices/alert.rune";
 import ChartDatasets from "./components/ChartDatasets";
 import { selectDatasetsLoading, selectDatasetsNoDrafts } from "../../slices/dataset.rune";
@@ -87,7 +86,7 @@ function AddChart() {
   const [startingChat, setStartingChat] = useState(false);
   const [settingsSection, setSettingsSection] = useState("data");
 
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const datasets = selectDatasetsNoDrafts();
   const datasetLoading = selectDatasetsLoading();
   const team = selectTeam();
@@ -96,7 +95,6 @@ function AddChart() {
   const params = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const projectId = parseInt(params.projectId, 10);
 
   const currentUserRole = team?.TeamRoles?.find((teamRole) => teamRole.user_id === user?.id);
@@ -134,7 +132,7 @@ function AddChart() {
         chart_id: params.chartId
       });
     }
-  }, [dispatch, params.chartId, params.projectId]);
+  }, [params.chartId, params.projectId]);
 
   useEffect(() => {
     charts.map((chart) => {
@@ -176,7 +174,7 @@ function AddChart() {
       name,
     };
 
-    return dispatch(createChart({ project_id: params.projectId, data: chartData })).unwrap();
+    return createChart.unwrap({ project_id: params.projectId, data: chartData });
   };
 
   const _onCreateFromDataset = async (dataset) => {
@@ -189,7 +187,7 @@ function AddChart() {
       const defaultBindings = getDefaultCdcBindings(dataset);
       const chart = await _createChart(datasetName);
 
-      await dispatch(createCdc({
+      await createCdc.unwrap({
         project_id: chart.project_id,
         chart_id: chart.id,
         data: {
@@ -200,16 +198,16 @@ function AddChart() {
           order: 0,
           ...defaultBindings,
         },
-      })).unwrap();
+      });
 
       initialDataFetchStarted = true;
-      await dispatch(runQuery({
+      await runQuery.unwrap({
         project_id: chart.project_id,
         chart_id: chart.id,
         noSource: false,
         skipParsing: false,
         getCache: true,
-      })).unwrap();
+      });
 
       navigate(`/dashboard/${params.projectId}/chart/${chart.id}/edit`);
     } catch (error) {
@@ -309,7 +307,7 @@ function AddChart() {
     let shouldSkipParsing = skipParsing;
     setNewChart({ ...newChart, ...data });
     setLoading(true);
-    return dispatch(updateChart({ project_id: params.projectId, chart_id: params.chartId, data })).unwrap()
+    return updateChart.unwrap({ project_id: params.projectId, chart_id: params.chartId, data })
       .then((newData) => {
         if (!toastOpen) {
           toast.success("Updated the chart 📈", {
@@ -344,22 +342,22 @@ function AddChart() {
 
     const getCache = useCache;
 
-    return dispatch(runQuery({
+    return runQuery.run({
       project_id: params.projectId,
       chart_id: params.chartId,
       noSource: false,
       skipParsing: false,
       filters,
       getCache
-    }))
+    })
       .then(() => {
         if (conditions.length > 0) {
-          return dispatch(runQueryWithFilters({
+          return runQueryWithFilters.run({
             project_id: params.projectId,
             chart_id: newChart.id,
             filters: conditions,
             getCache: useCache,
-          }));
+          });
         }
 
         return true;
@@ -377,22 +375,22 @@ function AddChart() {
 
   const _onRefreshPreview = (skipParsing = true, filters = []) => {
     if (!params.chartId) return;
-    dispatch(runQuery({
+    runQuery.run({
       project_id: params.projectId,
       chart_id: params.chartId,
       noSource: true,
       skipParsing,
       filters,
       getCache: useCache
-    }))
+    })
       .then(() => {
         if (conditions.length > 0) {
-          return dispatch(runQueryWithFilters({
+          return runQueryWithFilters.run({
             project_id: params.projectId,
             chart_id: newChart.id,
             filters: conditions,
             getCache: useCache,
-          }));
+          });
         }
 
         return true;
@@ -418,12 +416,12 @@ function AddChart() {
     if (!found) newConditions.push(condition);
     setConditions(newConditions);
 
-    dispatch(runQueryWithFilters({
+    runQueryWithFilters.run({
       project_id: params.projectId,
       chart_id: newChart.id,
       filters: [condition],
       getCache: useCache,
-    }));
+    });
   };
 
   const _onClearFilter = (condition) => {
@@ -432,12 +430,12 @@ function AddChart() {
     if (clearIndex > -1) newConditions.splice(clearIndex, 1);
 
     setConditions(newConditions);
-    dispatch(runQueryWithFilters({
+    runQueryWithFilters.run({
       project_id: params.projectId,
       chart_id: newChart.id,
       filters: [condition],
       getCache: useCache,
-    }));
+    });
   };
 
   useEffect(() => {
@@ -458,14 +456,14 @@ function AddChart() {
     }
 
     setChartName(datasetName);
-    dispatch(updateChart({
+    updateChart.unwrap({
       project_id: params.projectId,
       chart_id: params.chartId,
       data: { name: datasetName },
-    })).unwrap().catch(() => {
+    }).catch(() => {
       toast.error("Oups! Can't update the chart name. Please try again.");
     });
-  }, [dispatch, newChart, params.chartId, params.projectId]);
+  }, [newChart, params.chartId, params.projectId]);
 
   if (!params.chartId) {
     return (
@@ -535,7 +533,7 @@ function AddChart() {
           <Button onPress={async () => {
             if (!window.confirm("Discard unsaved changes and reload the latest chart?")) return;
             try {
-              await dispatch(getChart({ project_id: projectId, chart_id: params.chartId })).unwrap();
+              await getChart.unwrap({ project_id: projectId, chart_id: params.chartId });
               setEditingTitle(false);
               setSaveError("");
               setSettingsRevision((value) => value + 1);

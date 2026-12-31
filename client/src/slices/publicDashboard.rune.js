@@ -1,13 +1,6 @@
 import { request, write } from "../api.rune";
 import { readShopifyReport } from "../sources/shopify/shopify-report-access";
-
-const listeners = [];
-
-// For the charts, still in Redux, that a dashboard comes with.
-export const onCharts = (listener) => {
-  listeners.push(listener);
-};
-export const showCharts = (charts) => listeners.forEach((listener) => listener(charts));
+import { setCharts } from "./chart.rune";
 
 const SECRETS = ["token", "pass", "password"];
 
@@ -33,7 +26,7 @@ const visit = (path) => write(async (input) => {
   const project = await response.json();
   if (project.Charts) {
     signal?.throwIfAborted();
-    showCharts(project.Charts.map((chart) => ({
+    setCharts(project.Charts.map((chart) => ({
       ...chart, initialDataPending: Boolean(configurationOnly) && chart.type !== "markdown",
     })));
   }
@@ -49,6 +42,6 @@ export const getReport = visit(({ brewName, queryParams }) => (
 export const getShopifyReport = write(async ({ signal }) => {
   const project = await readShopifyReport();
   signal.throwIfAborted();
-  showCharts(project.Charts.map((chart) => ({ ...chart, initialDataPending: chart.type !== "markdown" })));
+  setCharts(project.Charts.map((chart) => ({ ...chart, initialDataPending: chart.type !== "markdown" })));
   return project;
 });

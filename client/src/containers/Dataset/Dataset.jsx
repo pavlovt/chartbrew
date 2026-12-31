@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import {
   Autocomplete, EmptyState, Label, ListBox, SearchField, useFilter,
@@ -8,7 +7,9 @@ import {
 import { LuBookOpen, LuChartColumn, LuCheck, LuPencil } from "react-icons/lu";
 import { useLocation, useNavigate, useParams } from "react-router";
 
-import { createChart, createCdc, runQuery, updateChart } from "../../slices/chart";
+import { createChart, updateChart } from "../../slices/chart.rune";
+import { runQuery } from "../../slices/chartData.rune";
+import { createCdc } from "../../slices/chartDatasets.rune";
 import {
   getDataset, saveNewDataset, selectDataset, updateDataset,
 } from "../../slices/dataset.rune";
@@ -45,7 +46,6 @@ function Dataset() {
   const [datasetIntelligenceOpen, setDatasetIntelligenceOpen] = useState(false);
 
   const params = useParams();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const { search } = useLocation();
   const createInitRef = useRef(null);
@@ -198,13 +198,13 @@ function Dataset() {
         const projectId = query.get("project_id");
         const defaultBindings = getDefaultCdcBindings(dataset);
 
-        await dispatch(updateChart({
+        await updateChart.unwrap({
           project_id: projectId,
           chart_id: chartId,
           data: { name: trimmedName },
-        })).unwrap();
+        });
 
-        await dispatch(createCdc({
+        await createCdc.unwrap({
           project_id: projectId,
           chart_id: chartId,
           data: {
@@ -215,16 +215,16 @@ function Dataset() {
             order: 0,
             ...defaultBindings,
           },
-        })).unwrap();
+        });
 
         try {
-          await dispatch(runQuery({
+          await runQuery.unwrap({
             project_id: projectId,
             chart_id: chartId,
             noSource: false,
             skipParsing: false,
             getCache: true,
-          })).unwrap();
+          });
         } catch (queryError) {
           // The chart editor can recover from a failed first run.
         }
@@ -285,15 +285,15 @@ function Dataset() {
       const trimmedName = datasetName.trim() || getDatasetDisplayName(dataset) || "Untitled dataset";
       const defaultBindings = getDefaultCdcBindings(dataset);
 
-      const chart = await dispatch(createChart({
+      const chart = await createChart.unwrap({
         project_id: projectId,
         data: {
           ...defaultNewChart,
           name: trimmedName,
         },
-      })).unwrap();
+      });
 
-      await dispatch(createCdc({
+      await createCdc.unwrap({
         project_id: projectId,
         chart_id: chart.id,
         data: {
@@ -304,15 +304,15 @@ function Dataset() {
           order: 0,
           ...defaultBindings,
         },
-      })).unwrap();
+      });
 
-      await dispatch(runQuery({
+      await runQuery.unwrap({
         project_id: projectId,
         chart_id: chart.id,
         noSource: false,
         skipParsing: false,
         getCache: true,
-      })).unwrap();
+      });
 
       setCreateChartModalOpen(false);
       setCreateChartSelectedProjectKey(null);

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useParams } from "react-router";
-import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import { TbMathFunctionY } from "react-icons/tb";
 import { LuCircleCheck, LuInfo, LuLightbulb, LuCircleX } from "react-icons/lu";
@@ -14,11 +13,12 @@ import autoFieldSelector from "../../modules/autoFieldSelector";
 import fieldFinder from "../../modules/fieldFinder";
 import { selectDataset, selectDatasetResponse, updateDataset } from "../../slices/dataset.rune";
 import { operations } from "../../modules/filterOperations";
-import { runQuery, updateChart } from "../../slices/chart";
+import { updateChart } from "../../slices/chart.rune";
+import { runQuery } from "../../slices/chartData.rune";
 import FormulaTips from "../../components/FormulaTips";
 import DatasetFilters from "../../components/DatasetFilters";
 import ChartSettings from "../AddChart/components/ChartSettings";
-import { updateCdc } from "../../slices/chart";
+import { updateCdc } from "../../slices/chartDatasets.rune";
 
 
 function DatasetBuilder(props) {
@@ -31,7 +31,6 @@ function DatasetBuilder(props) {
   const [loadingFields, setLoadingFields] = useState(false);
 
   const params = useParams();
-  const dispatch = useDispatch();
   const initRef = useRef(null);
   
   const dataset = selectDataset(params.datasetId);
@@ -46,13 +45,13 @@ function DatasetBuilder(props) {
   useEffect(() => {
     if (chart && dataset && !datasetResponse && !initRef.current) {
       initRef.current = true;
-      dispatch(runQuery({
+      runQuery.run({
         project_id: projectId,
         chart_id: chart.id,
         noSource: false,
         skipParsing: false,
         getCache: true,
-      }))
+      })
         .catch(() => {
           toast.error("Could not refresh the dataset. Please check your query.");
         });
@@ -143,13 +142,13 @@ function DatasetBuilder(props) {
           data: updateObj,
         })
           .then(() => {
-            return dispatch(runQuery({
+            return runQuery.run({
               project_id: projectId,
               chart_id: chart.id,
               noSource: false,
               skipParsing: false,
               getCache: true,
-            }));
+            });
           })
           .then(() => {
             setLoadingFields(false);
@@ -233,13 +232,13 @@ function DatasetBuilder(props) {
     })
       .then(() => {
         toast.success("Dataset updated successfully.");
-        dispatch(runQuery({
+        runQuery.run({
           project_id: projectId,
           chart_id: chart.id,
           noSource: false,
           skipParsing: false,
           getCache: true,
-        }));
+        });
 
         return true;
       })
@@ -249,24 +248,24 @@ function DatasetBuilder(props) {
   };
 
   const _onRefreshPreview = (getCache = true) => {
-    dispatch(runQuery({
+    runQuery.run({
       project_id: projectId,
       chart_id: chart.id,
       noSource: false,
       skipParsing: false,
       getCache,
-    }))
+    })
       .catch(() => {
         toast.error("Could not refresh the dataset. Please check your query.");
       });
   };
 
   const _onUpdateChart = async (data) => {
-    await dispatch(updateChart({
+    await updateChart.run({
       project_id: projectId,
       chart_id: chart.id,
       data,
-    }))
+    })
       .catch(() => {
         toast.error("Could not update the chart. Please check your query.");
       });
@@ -291,12 +290,12 @@ function DatasetBuilder(props) {
   const _onApplyFormula = () => {
     _onUpdateDataset({ formula });
     if (chart?.ChartDatasetConfigs?.[0]?.id) {
-      dispatch(updateCdc({
+      updateCdc.run({
         project_id: projectId,
         chart_id: chart.id,
         cdc_id: chart?.ChartDatasetConfigs?.[0]?.id,
         data: { formula },
-      }));
+      });
     }
   };
 
@@ -345,7 +344,7 @@ function DatasetBuilder(props) {
 
   const _onChangeChart = (data, skipParsing) => {
     let shouldSkipParsing = skipParsing;
-    return dispatch(updateChart({ project_id: projectId, chart_id: chart.id, data }))
+    return updateChart.run({ project_id: projectId, chart_id: chart.id, data })
       .then((newData) => {
         if (skipParsing || data.datasetColor || data.fillColor || data.type) {
           shouldSkipParsing = true;

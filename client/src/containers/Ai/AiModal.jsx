@@ -2,14 +2,13 @@ import React, { useEffect, useMemo, useState, useRef } from "react"
 import PropTypes from "prop-types"
 import { Accordion, Button, Chip, Dropdown, Modal, Separator } from "@heroui/react"
 import { LuChartNoAxesColumn, LuMessageSquare, LuPlus, LuTrash2, LuEllipsis, LuSlack, LuX } from "react-icons/lu"
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { useNavigate, useParams } from "react-router";
 
 import { assignAiStudioChart, getAiConversation, getAiConversations, getAiTools, getChartPreview, placeAiChartPreview, respondAi, deleteAiConversation, searchAiContext } from "../../api/ai";
 import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user.rune";
-import { selectCharts } from "../../slices/chart";
+import { selectCharts } from "../../slices/chart.rune";
 import { selectProjects } from "../../slices/project.rune";
 import { selectConnections } from "../../slices/connection.rune";
 import { selectDatasetsNoDrafts } from "../../slices/dataset.rune";
@@ -84,7 +83,7 @@ function AiModal({ isOpen, onClose }) {
   const fetchedChartsRef = useRef(new Set());
   const routeContextSeedRef = useRef("");
   const projects = selectProjects();
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const connections = selectConnections();
   const datasets = selectDatasetsNoDrafts();
   const teamRole = team?.TeamRoles?.find((role) => role.user_id === user.id)?.role;

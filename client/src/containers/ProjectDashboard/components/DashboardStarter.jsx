@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch } from "react-redux";
 import {
   Avatar,
   Breadcrumbs,
@@ -24,11 +23,9 @@ import {
 import { useNavigate } from "react-router";
 import toast from "react-hot-toast";
 
-import {
-  createCdc,
-  createChart,
-  runQuery,
-} from "../../../slices/chart";
+import { createChart } from "../../../slices/chart.rune";
+import { runQuery } from "../../../slices/chartData.rune";
+import { createCdc } from "../../../slices/chartDatasets.rune";
 import { selectConnections } from "../../../slices/connection.rune";
 import { selectDatasetsNoDrafts } from "../../../slices/dataset.rune";
 import { showAiModal } from "../../../slices/ui.rune";
@@ -255,7 +252,6 @@ function DashboardStarter({
   const [datasetPage, setDatasetPage] = useState(1);
   const [creatingDatasetChartId, setCreatingDatasetChartId] = useState(null);
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const connections = selectConnections();
   const datasets = selectDatasetsNoDrafts();
@@ -271,16 +267,16 @@ function DashboardStarter({
     try {
       const datasetName = getDatasetDisplayName(dataset) || "Untitled dataset";
       const defaultBindings = getDefaultCdcBindings(dataset);
-      const chart = await dispatch(createChart({
+      const chart = await createChart.unwrap({
         project_id: projectId,
         data: {
           type: "line",
           subType: "lcTimeseries",
           name: datasetName,
         },
-      })).unwrap();
+      });
 
-      await dispatch(createCdc({
+      await createCdc.unwrap({
         project_id: chart.project_id,
         chart_id: chart.id,
         data: {
@@ -291,16 +287,16 @@ function DashboardStarter({
           order: 0,
           ...defaultBindings,
         },
-      })).unwrap();
+      });
 
       initialDataFetchStarted = true;
-      await dispatch(runQuery({
+      await runQuery.unwrap({
         project_id: chart.project_id,
         chart_id: chart.id,
         noSource: false,
         skipParsing: false,
         getCache: true,
-      })).unwrap();
+      });
 
       navigate(`/dashboard/${projectId}/chart/${chart.id}/edit`);
     } catch (error) {

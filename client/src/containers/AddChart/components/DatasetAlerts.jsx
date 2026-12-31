@@ -6,7 +6,6 @@ import {
   TextField,
   Tooltip,
 } from "@heroui/react";
-import { useSelector } from "react-redux";
 import {
   LuBellOff, LuBellPlus, LuBellRing, LuMail, LuPlus, LuRefreshCw, LuSlack, LuTrash, LuWebhook
 } from "react-icons/lu";
@@ -22,7 +21,7 @@ import {
 import autoUpdatePicture from "../../../assets/chartbrew-auto-update.webp";
 import Container from "../../../components/Container";
 import Row from "../../../components/Row";
-import { selectCharts } from "../../../slices/chart";
+import { selectCharts } from "../../../slices/chart.rune";
 import { selectProject } from "../../../slices/project.rune";
 import { selectUser } from "../../../slices/user.rune";
 
@@ -65,7 +64,7 @@ function DatasetAlerts(props) {
   const team = selectTeam();
   const user = selectUser();
   const teamMembers = selectTeamMembers();
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const integrations = selectIntegrations();
 
   const initAlert = {

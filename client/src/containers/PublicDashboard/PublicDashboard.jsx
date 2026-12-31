@@ -9,7 +9,6 @@ import {
   Link, Chip,
   Spinner,
 } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
 import { Helmet } from "react-helmet-async";
 import { clone } from "lodash";
 import { useDropzone } from "react-dropzone";
@@ -30,9 +29,8 @@ import AceEditor from "../../components/CodeEditor";
 import { getPublicDashboard } from "../../slices/publicDashboard.rune";
 import { getProject, updateProject, updateProjectLogo } from "../../slices/project.rune";
 import { selectTeams } from "../../slices/team.rune";
-import {
-  runQueryOnPublic, runQueryWithFilters, selectCharts, shouldSkipFiltering, setCharts
-} from "../../slices/chart";
+import { selectCharts, setCharts } from "../../slices/chart.rune";
+import { runQueryOnPublic, runQueryWithFilters, shouldSkipFiltering } from "../../slices/chartData.rune";
 import { blue, primary, secondary } from "../../config/colors";
 import Chart from "../Chart/Chart";
 import logo from "../../assets/logo_inverted.png";
@@ -90,13 +88,12 @@ function PublicDashboard() {
   const loadRequest = useRef(null);
 
   const teams = selectTeams();
-  const charts = useSelector(selectCharts);
+  const charts = selectCharts();
   const user = selectUser();
 
   const [searchParams] = useSearchParams();
   const { setTheme, isDark } = useTheme();
   const params = useParams();
-  const dispatch = useDispatch();
   const cacheRefreshRef = useRef(false);
 
   const { observeChart, retryChart } = useDashboardChartData({
@@ -114,7 +111,7 @@ function PublicDashboard() {
       && acceptedAccessKey === `${params.brewName}?${searchParams}`,
     onAccessError: (status) => {
       setProject({});
-      dispatch(setCharts([]));
+      setCharts([]);
       setPasswordRequired(status === "403");
       setNotAuthorized(status === "401");
       if (status === "401") window.location.pathname = "/login";
@@ -253,7 +250,7 @@ function PublicDashboard() {
     loadRequest.current?.abort();
     setLoading(true);
     setProject({});
-    dispatch(setCharts([]));
+    setCharts([]);
     const request = new AbortController();
     loadRequest.current = request;
     getPublicDashboard.unwrap({
@@ -406,16 +403,16 @@ function PublicDashboard() {
     }
 
     if (refresh && !runtimeRequest.hasRuntimeFilters) {
-      return dispatch(runQueryOnPublic({
+      return runQueryOnPublic.run({
         chart_id: chart.id,
         password: window.localStorage.getItem("reportPassword"),
         shareToken: searchParams.get("token"),
         accessToken: searchParams.get("accessToken"),
         queryParams: _getReportQueryParams(),
-      })).catch(() => null);
+      });
     }
 
-    return dispatch(runQueryWithFilters({
+    return runQueryWithFilters.run({
       project_id: project.id,
       chart_id: chart.id,
       filters: runtimeRequest.filters,
@@ -427,7 +424,7 @@ function PublicDashboard() {
       refresh,
       getCache,
       cacheOnly,
-    })).catch(() => null);
+    });
   };
 
   const _processChartBatches = (chartsToProcess, currentFilters = dashboardFilters, currentChartFilters = chartFilters, options = {}, index = 0, batchSize = 5) => {

@@ -1,7 +1,7 @@
 import { $state } from "@re-runes/react";
 
 import { checked, onSignOut, write } from "../api.rune";
-import { showCharts } from "./publicDashboard.rune";
+import { setCharts } from "./chart.rune";
 
 // The list is state and not a resource: ProjectBoard aborts one read of it, and `loading` and `error` are
 // shared by all thunks of the three project files.
@@ -88,8 +88,10 @@ export const saveDashboardLayout = write(async ({ projectId, data }) => {
   const project = await checked(`/project/${projectId}/layout`, { method: "PUT", body: data }, async (response) => (
     (await response.json()).message || "The layout could not be saved. Try again."
   ));
-  showCharts(project.Charts);
-  if (asked === session) replace(project);
+  if (asked === session) {
+    setCharts(project.Charts);
+    replace(project);
+  }
   return project;
 });
 
