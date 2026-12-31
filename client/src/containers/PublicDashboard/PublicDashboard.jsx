@@ -27,8 +27,9 @@ import "react-resizable/css/styles.css";
 
 import AceEditor from "../../components/CodeEditor";
 
+import { getPublicDashboard } from "../../slices/publicDashboard.rune";
 import {
-  getPublicDashboard, getProject, updateProject, updateProjectLogo,
+  getProject, updateProject, updateProjectLogo,
 } from "../../slices/project";
 import { selectTeams } from "../../slices/team.rune";
 import {
@@ -255,16 +256,18 @@ function PublicDashboard() {
     setLoading(true);
     setProject({});
     dispatch(setCharts([]));
-    const request = dispatch(getPublicDashboard({
+    const request = new AbortController();
+    loadRequest.current = request;
+    getPublicDashboard.unwrap({
       brewName: params.brewName,
       configurationOnly: true,
       password, 
       token: searchParams.get("token"),
-      queryParams: _getReportQueryParams()
-    }));
-    loadRequest.current = request;
-    request.then((data) => {
-        if (request !== loadRequest.current || data.meta.aborted) return;
+      queryParams: _getReportQueryParams(),
+      signal: request.signal,
+    }).then((payload) => ({ payload }), (error) => ({ error }))
+      .then((data) => {
+        if (request !== loadRequest.current || request.signal.aborted) return;
         if (data.error) {
           if (data.error.message === "403") {
             if (passwordRequired) {

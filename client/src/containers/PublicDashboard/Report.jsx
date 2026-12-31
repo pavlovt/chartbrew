@@ -36,8 +36,9 @@ import "react-resizable/css/styles.css";
 import CupLoader from "../../components/CupLoader";
 import AceEditor from "../../components/CodeEditor";
 
+import { getReport, getShopifyReport } from "../../slices/publicDashboard.rune";
 import {
-  getReport, getShopifyReport, getProject, updateProject, updateProjectLogo, saveDashboardLayout,
+  getProject, updateProject, updateProjectLogo, saveDashboardLayout,
 } from "../../slices/project";
 import { selectTeams } from "../../slices/team.rune";
 import {
@@ -314,16 +315,20 @@ function Report({ editMode = false, shopify = false }) {
     setLoading(true);
     setProject({});
     dispatch(setCharts([]));
-    const request = dispatch(shopify ? getShopifyReport() : getReport({
+    const request = new AbortController();
+    loadRequest.current = request;
+    const { signal } = request;
+    const answer = shopify ? getShopifyReport.unwrap({ signal }) : getReport.unwrap({
       brewName: params.brewName,
       configurationOnly: true,
       password, 
       token: searchParams.get("token"),
-      queryParams: _getReportQueryParams()
-    }));
-    loadRequest.current = request;
-    request.then((data) => {
-        if (request !== loadRequest.current || data.meta.aborted) return;
+      queryParams: _getReportQueryParams(),
+      signal,
+    });
+    answer.then((payload) => ({ payload }), (error) => ({ error }))
+      .then((data) => {
+        if (request !== loadRequest.current || signal.aborted) return;
         if (data.error) {
           if (shopify) {
             setNoCharts(true);
