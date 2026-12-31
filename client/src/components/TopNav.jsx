@@ -13,7 +13,7 @@ import { selectSidebarCollapsed, toggleAiModal, toggleSidebar } from "../slices/
 import { selectTeam } from "../slices/team";
 import { selectProject } from "../slices/project";
 import { selectChart } from "../slices/chart";
-import { selectIntegrations } from "../slices/integration";
+import { selectIntegrations } from "../slices/integration.rune";
 import { getObservation } from "../api/observations";
 import getDatasetDisplayName from "../modules/getDatasetDisplayName";
 import ChartbrewAiIcon from "./ChartbrewAiIcon";
@@ -67,7 +67,7 @@ function TopNav() {
   const chart = useSelector((state) => selectChart(state, params.chartId));
   const connection = useSelector((state) => state.connection.data.find((item) => `${item.id}` === `${params.connectionId}`));
   const dataset = useSelector((state) => state.dataset.data.find((item) => `${item.id}` === `${params.datasetId}`));
-  const integrations = useSelector(selectIntegrations);
+  const integrations = selectIntegrations();
   const [newsItems, setNewsItems] = useState([]);
   const [observation, setObservation] = useState(null);
   const [seenNewsIds, setSeenNewsIds] = useState(() => getSeenNewsIds());

@@ -29,7 +29,7 @@ import { Time } from "@internationalized/date";
 
 import timezones from "../../../modules/timezones";
 import { getProject, selectProject, updateProject, takeSnapshot } from "../../../slices/project";
-import { selectIntegrations, getTeamIntegrations } from "../../../slices/integration";
+import { selectIntegrations, getTeamIntegrations } from "../../../slices/integration.rune";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import { API_HOST } from "../../../config/settings";
 import { selectProjectMembers } from "../../../slices/team";
@@ -44,7 +44,7 @@ function SnapshotSchedule({ isOpen, onClose }) {
   const params = useParams();
 
   const project = useSelector(selectProject);
-  const integrations = useSelector(selectIntegrations);
+  const integrations = selectIntegrations();
   const team = useSelector((state) => state.team?.active);
   const projectMembers = useSelector((state) => selectProjectMembers(state, params.projectId));
 
@@ -91,7 +91,7 @@ function SnapshotSchedule({ isOpen, onClose }) {
 
   useEffect(() => {
     if (team?.id) {
-      dispatch(getTeamIntegrations({ team_id: team.id }));
+      getTeamIntegrations.run({ team_id: team.id });
     }
   }, [team?.id]);
 
@@ -271,7 +271,7 @@ function SnapshotSchedule({ isOpen, onClose }) {
 
   const _onRefreshIntegrationList = () => {
     if (team?.id) {
-      dispatch(getTeamIntegrations({ team_id: team.id }));
+      getTeamIntegrations.run({ team_id: team.id });
     }
   };
 

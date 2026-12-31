@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react"
-import { useDispatch, useSelector } from "react-redux"
+import { useSelector } from "react-redux"
 import {
   Button,
   Chip,
@@ -23,7 +23,7 @@ import {
   getTeamIntegrations,
   getIntegrationChannels,
   deleteIntegration,
-} from "../../../slices/integration"
+} from "../../../slices/integration.rune"
 import { ButtonSpinner } from "../../../components/ButtonSpinner"
 import { API_HOST } from "../../../config/settings"
 import { getAuthToken } from "../../../modules/auth"
@@ -31,7 +31,6 @@ import SlackConversations from "./SlackConversations"
 import { selectTeam } from "../../../slices/team"
 
 function SlackIntegration({ integration }) {
-  const dispatch = useDispatch()
   const navigate = useNavigate()
   const team = useSelector(selectTeam)
   const [name, setName] = useState(integration?.name || "")
@@ -63,24 +62,18 @@ function SlackIntegration({ integration }) {
   useEffect(() => {
     if (integration?.id && team?.id) {
       setChannelsLoading(true)
-      dispatch(getIntegrationChannels({ integration_id: integration.id, team_id: team.id }))
-        .then((data) => {
+      getIntegrationChannels.unwrap({ integration_id: integration.id, team_id: team.id })
+        .then((channels) => {
           setChannelsLoading(false)
-          if (data?.error) {
-            toast.error("There was an error getting the channels. Please try again.")
-            return
+          if (channels) {
+            setChannels(channels)
           }
-
-          if (data?.payload) {
-            setChannels(data?.payload)
-          }
-        })
-        .catch(() => {
+        }, () => {
           setChannelsLoading(false)
           toast.error("There was an error getting the channels. Please try again.")
         })
     }
-  }, [integration?.id, team?.id, dispatch])
+  }, [integration?.id, team?.id])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -140,21 +133,16 @@ function SlackIntegration({ integration }) {
     updateData.config = newConfig
 
     setLoading(true)
-    dispatch(updateIntegration({
+    updateIntegration.unwrap({
       team_id: team?.id,
       integration_id: integration?.id,
       data: updateData,
-    }))
-      .then((data) => {
+    })
+      .then(() => {
         setLoading(false)
-        if (data?.error) {
-          toast.error("There was an error updating the integration. Please try again.")
-        } else {
-          toast.success("Integration updated successfully")
-          dispatch(getTeamIntegrations({ team_id: team?.id }))
-        }
-      })
-      .catch(() => {
+        toast.success("Integration updated successfully")
+        getTeamIntegrations.run({ team_id: team?.id })
+      }, () => {
         setLoading(false)
         toast.error("There was an error updating the integration. Please try again.")
       })
@@ -163,21 +151,16 @@ function SlackIntegration({ integration }) {
   const handleDelete = () => {
     setDeleteLoading(true)
     setDeleteError(false)
-    dispatch(deleteIntegration({
+    deleteIntegration.unwrap({
       team_id: team?.id,
       integration_id: integration?.id,
-    }))
-      .then((data) => {
+    })
+      .then(() => {
         setDeleteLoading(false)
-        if (data?.error) {
-          setDeleteError(true)
-        } else {
-          toast.success("Integration deleted successfully")
-          dispatch(getTeamIntegrations({ team_id: team?.id }))
-          navigate("/integrations")
-        }
-      })
-      .catch(() => {
+        toast.success("Integration deleted successfully")
+        getTeamIntegrations.run({ team_id: team?.id })
+        navigate("/integrations")
+      }, () => {
         setDeleteLoading(false)
         setDeleteError(true)
       })

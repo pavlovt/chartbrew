@@ -1,19 +1,18 @@
 import React, { useEffect, useRef } from "react"
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useParams } from "react-router";
 import { Spinner } from "@heroui/react";
 
-import { getIntegration, selectIntegrations } from "../../../slices/integration";
+import { getIntegration, selectIntegrations } from "../../../slices/integration.rune";
 import SlackIntegration from "./SlackIntegration";
 import WebhookIntegration from "./WebhookIntegration";
 import { selectUser } from "../../../slices/user";
 import { selectTeam } from "../../../slices/team";
 
 function Integration() {
-  const integrations = useSelector(selectIntegrations);
+  const integrations = selectIntegrations();
 
   const params = useParams();
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
   const user = useSelector(selectUser);
   const integration = integrations.find((i) => i.id === params.integrationId);
@@ -22,7 +21,7 @@ function Integration() {
   useEffect(() => {
     if (team?.id && !initRef.current) {
       initRef.current = true;
-      dispatch(getIntegration({ team_id: team?.id, integration_id: params.integrationId }));
+      getIntegration.run({ team_id: team?.id, integration_id: params.integrationId });
     }
   }, [team?.id]);
 

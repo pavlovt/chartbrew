@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { Button, Surface } from "@heroui/react";
 import { useNavigate } from "react-router";
 import { LuArrowRight } from "react-icons/lu";
@@ -8,7 +8,7 @@ import { VscMcp } from "react-icons/vsc";
 import WebhookIntegrationsList from "./components/WebhookIntegrationsList";
 import {
   getTeamIntegrations,
-} from "../../slices/integration";
+} from "../../slices/integration.rune";
 import { selectTeam } from "../../slices/team";
 import { selectUser } from "../../slices/user";
 import ShopifyIntegrationsList from "./components/ShopifyIntegrationsList";
@@ -20,7 +20,6 @@ import SlackIntegrationsList from "./components/SlackIntegrationsList";
 const panelClassName = "min-w-0 rounded-3xl border border-divider p-4 sm:p-5";
 
 function Integrations() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const team = useSelector(selectTeam);
@@ -30,7 +29,7 @@ function Integrations() {
 
   useEffect(() => {
     if (team?.id && !initRef.current) {
-      dispatch(getTeamIntegrations({ team_id: team?.id }));
+      getTeamIntegrations.run({ team_id: team?.id });
       initRef.current = true;
     }
   }, [team]);

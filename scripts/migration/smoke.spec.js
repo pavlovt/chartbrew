@@ -720,3 +720,30 @@ test("a chart alert can be created, updated and deleted", async ({ page, owner }
   await page.getByRole("dialog").last().locator("button.button--danger-soft").click();
   await expect(alerts.getByRole("link", { name: "Set up alerts" })).toBeVisible();
 });
+
+test("a webhook can be created, updated, opened by its address and deleted", async ({ page, owner }) => {
+  const name = unique("hook");
+  const renamed = unique("hook2");
+  await page.goto("/integrations");
+  await page.getByRole("button", { name: "Add a new webhook" }).click();
+  await page.getByPlaceholder("Webhook name").fill(name);
+  await page.getByPlaceholder("Webhook URL").fill("https://example.test/hook");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  const list = page.getByRole("grid", { name: "Webhook integrations" });
+  await expect(list.getByText(name)).toBeVisible();
+
+  await list.getByRole("row").filter({ hasText: name }).getByRole("button").first().click();
+  await page.getByPlaceholder("Webhook name").fill(renamed);
+  await page.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(list.getByText(renamed)).toBeVisible();
+  await expect(list.getByText(name)).toHaveCount(0);
+
+  const integrations = await call(owner.token, "GET", `/team/${owner.teamId}/integration`);
+  await page.goto(`/integrations/${integrations.find((item) => item.name === renamed).id}`);
+  await expect(page.getByRole("heading", { name: "Webhook Integration" })).toBeVisible();
+
+  await page.goto("/integrations");
+  await list.getByRole("row").filter({ hasText: renamed }).getByRole("button").last().click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(list.getByText(renamed)).toHaveCount(0);
+});

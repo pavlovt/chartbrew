@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { useSelector } from "react-redux";
 import {
   Button, Chip, Modal, Table,
   EmptyState,
@@ -10,7 +9,7 @@ import { Link } from "react-router";
 
 import {
   selectIntegrations,
-} from "../../../slices/integration";
+} from "../../../slices/integration.rune";
 import { API_HOST } from "../../../config/settings";
 
 const SLACK_CLIENT_ID = import.meta.env.VITE_APP_SLACK_CLIENT_ID;
@@ -18,7 +17,7 @@ const SLACK_CLIENT_ID = import.meta.env.VITE_APP_SLACK_CLIENT_ID;
 function SlackIntegrations() {
   const [createOpen, setCreateOpen] = useState(false);
 
-  const integrations = useSelector(selectIntegrations);
+  const integrations = selectIntegrations();
   const slackIntegrations = integrations.filter((i) => i.type === "slack");
 
   return (

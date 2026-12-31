@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Button, Checkbox, Input, Link, Label, Modal, Table,
   TextField,
@@ -11,7 +10,7 @@ import { formatRelative } from "date-fns";
 import {
   createIntegration, deleteIntegration, updateIntegration, getTeamIntegrations,
   selectIntegrations,
-} from "../../../slices/integration";
+} from "../../../slices/integration.rune";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import { LuExternalLink, LuInfo, LuPencilLine, LuPlus, LuSlack, LuTrash, LuWebhook } from "react-icons/lu";
 
@@ -28,10 +27,8 @@ function WebhookIntegrations({ teamId }) {
   const [slackModalOpen, setSlackModalOpen] = useState(false);
   const [urlError, setUrlError] = useState(false);
 
-  const integrations = useSelector(selectIntegrations);
+  const integrations = selectIntegrations();
   const webhookIntegrations = integrations.filter((i) => i.type === "webhook");
-  const dispatch = useDispatch();
-
   useEffect(() => {
     if (newIntegration.url?.indexOf("https://hooks.slack.com") > -1) {
       setNewIntegration({
@@ -55,7 +52,7 @@ function WebhookIntegrations({ teamId }) {
     }
 
     setCreateLoading(true);
-    dispatch(createIntegration({
+    createIntegration.unwrap({
       data: {
         team_id: teamId,
         name: newIntegration.name,
@@ -65,17 +62,12 @@ function WebhookIntegrations({ teamId }) {
           slackMode: newIntegration.slackMode,
         },
       },
-    }))
-      .then((data) => {
+    })
+      .then(() => {
         setCreateLoading(false);
-        if (data?.error) {
-          setError(true);
-        } else {
-          setCreateOpen(false);
-          setNewIntegration({});
-        }
-      })
-      .catch(() => {
+        setCreateOpen(false);
+        setNewIntegration({});
+      }, () => {
         setCreateLoading(false);
         setError(true);
       });
@@ -83,20 +75,15 @@ function WebhookIntegrations({ teamId }) {
 
   const _onDelete = () => {
     setDeleteLoading(true);
-    dispatch(deleteIntegration({
+    deleteIntegration.unwrap({
       team_id: teamId,
       integration_id: integrationToDelete,
-    }))
-      .then((data) => {
+    })
+      .then(() => {
         setDeleteLoading(false);
-        if (data?.error) {
-          setDeleteError(true);
-        } else {
-          setIntegrationToDelete(false);
-          dispatch(getTeamIntegrations({ team_id: teamId }));
-        }
-      })
-      .catch(() => {
+        setIntegrationToDelete(false);
+        getTeamIntegrations.run({ team_id: teamId });
+      }, () => {
         setDeleteLoading(false);
         setDeleteError(true);
       });
@@ -126,7 +113,7 @@ function WebhookIntegrations({ teamId }) {
     }
 
     setCreateLoading(true);
-    dispatch(updateIntegration({
+    updateIntegration.unwrap({
       team_id: teamId,
       integration_id: newIntegration.id,
       data: {
@@ -136,18 +123,12 @@ function WebhookIntegrations({ teamId }) {
         slackMode: newIntegration.slackMode,
         },
       },
-    }))
-      .then((data) => {
+    })
+      .then(() => {
         setCreateLoading(false);
-        if (data?.error) {
-          setError(true);
-        } else {
-          setCreateOpen(false);
-          setNewIntegration({});
-          getTeamIntegrations(teamId);
-        }
-      })
-      .catch(() => {
+        setCreateOpen(false);
+        setNewIntegration({});
+      }, () => {
         setCreateLoading(false);
         setError(true);
       });

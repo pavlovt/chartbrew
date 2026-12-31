@@ -18,7 +18,7 @@ import {
 import {
   getTeamIntegrations,
   selectIntegrations,
-} from "../../../slices/integration";
+} from "../../../slices/integration.rune";
 import autoUpdatePicture from "../../../assets/chartbrew-auto-update.webp";
 import Container from "../../../components/Container";
 import Row from "../../../components/Row";
@@ -65,7 +65,7 @@ function DatasetAlerts(props) {
   const user = useSelector(selectUser);
   const teamMembers = useSelector(selectTeamMembers);
   const charts = useSelector(selectCharts);
-  const integrations = useSelector(selectIntegrations);
+  const integrations = selectIntegrations();
 
   const initAlert = {
     rules: {},
@@ -99,7 +99,7 @@ function DatasetAlerts(props) {
 
   useEffect(() => {
     dispatch(getTeamMembers({ team_id: team.id }));
-    dispatch(getTeamIntegrations({ team_id: team.id }));
+    getTeamIntegrations.run({ team_id: team.id });
 
     if (!initRef.current && alerts?.length === 0) {
       getChartAlerts.run({
@@ -132,7 +132,7 @@ function DatasetAlerts(props) {
   };
 
   const _onRefreshIntegrationList = () => {
-    dispatch(getTeamIntegrations({ team_id: team.id }));
+    getTeamIntegrations.run({ team_id: team.id });
   };
 
   const _onCreateNewIntegration = () => {
