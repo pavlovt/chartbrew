@@ -567,3 +567,76 @@ test("a shared report opens for visitors until sharing is turned off", async ({ 
     }
   }
 });
+
+// Added with the first slice that moved to rune files (C2)
+test("saved queries can be saved, renamed, updated and deleted, and failures are shown", async ({ page, owner, guard }) => {
+  const name = unique("query");
+  const renamed = unique("queries");
+  const dataset = (await call(owner.token, "GET", `/team/${owner.teamId}/datasets`)).find((item) => item.name === "Sales by region");
+  const lists = /\/team\/\d+\/savedQuery\?type=/;
+  const dialog = page.getByRole("dialog");
+  const popover = page.getByRole("dialog", { name: "Saved queries" });
+  const open = () => page.getByRole("button", { name: "Saved queries" }).click();
+  const close = () => page.keyboard.press("Escape");
+
+  await page.goto(`/datasets/${dataset.id}`);
+  const asked = page.waitForRequest((request) => lists.test(request.url()));
+  await open();
+  const listUrl = new URL((await asked).url());
+  const stored = () => call(owner.token, "GET", `${listUrl.pathname}${listUrl.search}`);
+  for (const { id, summary } of await stored()) {
+    if (summary.startsWith(PREFIX)) await call(owner.token, "DELETE", `${listUrl.pathname}/${id}`);
+  }
+  await expect(popover.getByRole("button", { name: "Save as new" })).toBeVisible();
+
+  await popover.getByRole("button", { name: "Save as new" }).click();
+  await dialog.getByLabel("Query name").fill(name);
+  await dialog.getByRole("button", { name: "Save query" }).click();
+  await expect(page.getByText("Query saved")).toBeVisible();
+  await open();
+  await expect(popover.getByRole("button", { name, exact: true })).toBeVisible();
+  // The query that was just saved is the selected one
+  await expect(popover.getByRole("button", { name: "Update query" })).toBeVisible();
+
+  await popover.getByRole("button", { name: `Rename ${name}` }).click();
+  await dialog.getByLabel("Query name").fill(renamed);
+  await dialog.getByRole("button", { name: "Save query" }).click();
+  await expect(dialog.getByLabel("Query name")).toBeHidden();
+  await open();
+  await expect(popover.getByRole("button", { name: renamed, exact: true })).toBeVisible();
+  await expect(popover.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await popover.getByRole("button", { name: "Update query" }).click();
+  await expect(page.getByText("Saved query updated")).toBeVisible();
+  expect((await stored()).map((item) => item.summary)).toContain(renamed);
+
+  // A list that cannot be loaded says so, keeps what it had and can be asked for again
+  guard.allow("GET", /^\/team\/\d+\/savedQuery$/, 500);
+  guard.allow("POST", /^\/team\/\d+\/savedQuery$/, 500);
+  await close();
+  await page.route(lists, (route) => route.fulfill({ status: 500, body: "no" }));
+  await open();
+  await expect(popover.getByText("Could not load saved queries. Try again.")).toBeVisible();
+  await expect(popover.getByRole("button", { name: renamed, exact: true })).toBeVisible();
+  await page.unroute(lists);
+  await popover.getByRole("button", { name: "Reload queries" }).click();
+  await expect(popover.getByText("Could not load saved queries. Try again.")).toBeHidden();
+  await expect(popover.getByRole("button", { name: renamed, exact: true })).toBeVisible();
+
+  // A query that cannot be saved leaves the form open with the reason
+  await page.route(/\/team\/\d+\/savedQuery$/, (route) => route.fulfill({ status: 500, body: "no" }));
+  await popover.getByRole("button", { name: "Save as new" }).click();
+  await dialog.getByLabel("Query name").fill(unique("lost"));
+  await dialog.getByRole("button", { name: "Save query" }).click();
+  await expect(dialog.getByText("Could not save the query. Try again.")).toBeVisible();
+  await page.unroute(/\/team\/\d+\/savedQuery$/);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  await open();
+  await popover.getByRole("button", { name: `Delete ${renamed}` }).click();
+  await dialog.getByRole("button", { name: "Delete saved query" }).click();
+  await expect(dialog.getByText("Delete saved query?")).toBeHidden();
+  await open();
+  await expect(popover.getByRole("button", { name: "Save as new" })).toBeVisible();
+  await expect(popover.getByRole("button", { name: renamed, exact: true })).toHaveCount(0);
+  expect((await stored()).map((item) => item.summary)).not.toContain(renamed);
+});

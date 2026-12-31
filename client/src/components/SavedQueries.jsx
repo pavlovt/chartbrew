@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { Button, Input, Label, Modal, Popover, TextField } from "@heroui/react";
 import { LuBookmark, LuCheck, LuChevronDown, LuPencilLine, LuPlus, LuTrash } from "react-icons/lu";
 import toast from "react-hot-toast";
 
 import {
   createSavedQuery, getSavedQueries, updateSavedQuery, deleteSavedQuery, selectSavedQueries,
-} from "../slices/savedQuery";
+} from "../slices/savedQuery.rune";
 import { selectTeam } from "../slices/team";
 
 function SavedQueries({ type, query, onSelectQuery }) {
@@ -21,9 +21,8 @@ function SavedQueries({ type, query, onSelectQuery }) {
   const [removing, setRemoving] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const savedQueries = useSelector(selectSavedQueries).filter((item) => item.type === type);
+  const savedQueries = selectSavedQueries().filter((item) => item.type === type);
   const team = useSelector(selectTeam);
-  const dispatch = useDispatch();
   const selected = savedQueries.find((item) => item.id === selectedQuery);
   const matches = savedQueries.filter((item) => item.summary.toLowerCase().includes(search.toLowerCase()));
 
@@ -31,7 +30,7 @@ function SavedQueries({ type, query, onSelectQuery }) {
     setLoading(true);
     setError("");
     try {
-      await dispatch(getSavedQueries({ team_id: team.id, type })).unwrap();
+      await getSavedQueries.unwrap({ team_id: team.id, type });
     } catch (_error) {
       setError("Could not load saved queries. Try again.");
     } finally {
@@ -55,7 +54,7 @@ function SavedQueries({ type, query, onSelectQuery }) {
         ? { id: editing.id, summary: summary.trim() }
         : { query, summary: summary.trim(), type };
       const action = editing.id ? updateSavedQuery : createSavedQuery;
-      const saved = await dispatch(action({ team_id: team.id, data })).unwrap();
+      const saved = await action.unwrap({ team_id: team.id, data });
       if (!editing.id) setSelectedQuery(saved.id);
       setEditing(null);
       toast.success("Query saved");
@@ -70,7 +69,7 @@ function SavedQueries({ type, query, onSelectQuery }) {
     setSaving(true);
     setError("");
     try {
-      await dispatch(updateSavedQuery({ team_id: team.id, data: { id: selectedQuery, query } })).unwrap();
+      await updateSavedQuery.unwrap({ team_id: team.id, data: { id: selectedQuery, query } });
       toast.success("Saved query updated");
     } catch (_error) {
       setError("Could not update the saved query. Try again.");
@@ -83,7 +82,7 @@ function SavedQueries({ type, query, onSelectQuery }) {
     setSaving(true);
     setSaveError("");
     try {
-      await dispatch(deleteSavedQuery({ team_id: team.id, id: removing.id })).unwrap();
+      await deleteSavedQuery.unwrap({ team_id: team.id, id: removing.id });
       if (selectedQuery === removing.id) setSelectedQuery(null);
       setRemoving(null);
     } catch (_error) {
