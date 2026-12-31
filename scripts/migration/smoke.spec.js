@@ -71,6 +71,12 @@ async function sweep({ token, teamId }) {
   for (const { id } of await smokeItems(`/team/${teamId}/connections`)) {
     await call(token, "DELETE", `/team/${teamId}/connections/${id}`);
   }
+  // A flow that fails half way leaves these behind
+  for (const kind of ["template", "integration"]) {
+    for (const { id } of await smokeItems(`/team/${teamId}/${kind}`)) {
+      await call(token, "DELETE", `/team/${teamId}/${kind}/${id}`);
+    }
+  }
 }
 
 const test = base.extend({
