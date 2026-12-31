@@ -182,3 +182,19 @@ test("the charts leave with their user, and so does what was still on its way", 
   await calls[2].answer([{ id: 1, chart: chart(1) }]);
   assert.deepEqual([slice.selectCharts(), slice.selectChartsLoading()], [[], false]);
 });
+
+// C-15: a component that reads a frozen list does not go through it on each render
+test("the charts are frozen all the way down, however they came in", async () => {
+  const { slice } = await setup();
+  const rows = () => ({ data: [{ x: 1 }] });
+  const frozen = () => slice.selectCharts().every((item) => [item, item.chartData, item.chartData.data[0]]
+    .every(Object.isFrozen)) && Object.isFrozen(slice.selectCharts());
+  slice.setCharts([chart(1, { chartData: rows() }), chart(2, { chartData: rows() })]);
+  assert.ok(frozen());
+  slice.updateLocalChart({ id: 1, data: { chartData: rows() } });
+  assert.ok(frozen());
+  slice.stageChart(chart(3, { staged: true, chartData: rows() }));
+  assert.ok(frozen());
+  slice.clearStagedCharts();
+  assert.ok(frozen());
+});

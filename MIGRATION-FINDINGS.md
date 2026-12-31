@@ -133,7 +133,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - What happened: the result of a selector is searched for state at every depth on every render, also when it did not change. Beside an unchanged raw list a render takes 28 ms with 10,000 small rows and 411 ms with 100,000 (10 rows: 0.2 ms; production build, `scripts/migration/attacks/b1/raw`). Every selector of the app is such a function.
 - Smallest input: `let rows = $state.raw([]); const selectRows = () => rows;` and a component that reads `selectRows().length`.
 - Failing test: `client/test/findings/c15-raw-state-is-walked-each-render.test.js`, which counts how often a row is looked into.
-- Blocked: no. A frozen value is not searched: with `Object.freeze(list)` the 100,000 rows take 0.0 ms. The dataset lists are frozen now (C-14). The charts of `slices/chart.rune.js` are raw and not frozen: not measured and not changed.
+- Blocked: no. A frozen value is not searched: with `Object.freeze(list)` the 100,000 rows take 0.0 ms. The dataset lists are frozen (C-14). The charts were measured in B5 and are frozen now: on a dashboard of three charts with 0, 1,000 and 10,000 added rows each, one load and ten resizes spent 9, 54 and 436 ms searching the chart list (54 searches), and 0 ms with the frozen list (`slices/chart.rune.js`).
 - Change: keep the answer of the search per object, or do not search what comes from `$state.raw`; until then say in `state.md` to freeze a large raw value.
 
 ## C-16 (the port's mistake, fixed): a page of HTML with the status 200 became the list, and the app fell over

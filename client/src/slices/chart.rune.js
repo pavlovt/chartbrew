@@ -4,18 +4,23 @@ import { nanoid } from "nanoid";
 import { chartRequest } from "../api/chartHistory";
 import { checked, onSignOut, write } from "../api.rune";
 import { getAuthToken } from "../modules/auth";
+import freeze from "../modules/freeze";
 
 const ui = $state({ loading: false });
-// Raw: a chart holds all its rows, and ECharts and cloneDeep get the plain objects. So nothing may change
-// in place: each change makes a new list, which the effects of the editor count on too.
-let charts = $state.raw([]);
+// Raw: a chart holds all its rows, and ECharts and cloneDeep get the plain objects. Frozen as well, or each
+// render would go through all of them (C-15). So nothing may change in place: each change makes a new list,
+// which the effects of the editor count on too.
+let charts = $state.raw(freeze([]));
+const keep = (next) => {
+  charts = freeze(next);
+};
 let session = 0;
 const saves = new Map();
 
 onSignOut(() => {
   session += 1;
   ui.loading = false;
-  charts = [];
+  keep([]);
 });
 
 // A thunk that `loading` follows. The cases of the reducer get the input and the id of the run; none of them
@@ -44,7 +49,7 @@ const message = async (response) => (await response.json()).message;
 export const send = (url, options) => checked(url, options, message);
 
 export const changeCharts = (is, edit) => {
-  charts = charts.map((chart) => (is(chart) ? edit(chart) : chart));
+  keep(charts.map((chart) => (is(chart) ? edit(chart) : chart)));
 };
 export const changeChart = (id, edit) => changeCharts((chart) => chart.id === id, edit);
 
@@ -55,14 +60,14 @@ export const merge = (answer, extra) => changeChart(answer.id, (chart) => (
 ));
 
 export const setCharts = (next) => {
-  charts = next;
+  keep(next);
 };
 export const updateLocalChart = ({ id, data }) => changeChart(id, (chart) => ({ ...chart, ...data }));
 export const stageChart = (chart) => {
-  charts = [chart, ...charts];
+  keep([chart, ...charts]);
 };
 export const clearStagedCharts = () => {
-  charts = charts.filter((chart) => !chart.staged);
+  keep(charts.filter((chart) => !chart.staged));
 };
 
 // The saves of a chart go one after the other, each with the version that the one before it made.
@@ -101,7 +106,7 @@ export const createChart = tracked(
   ({ project_id, data }) => send(`/project/${project_id}/chart`, { method: "POST", body: data }),
   {
     fulfilled: (chart) => {
-      charts = [...charts, chart];
+      keep([...charts, chart]);
     },
   },
 );
@@ -124,7 +129,7 @@ export const removeChart = tracked(
   ({ project_id, chart_id }) => send(`/project/${project_id}/chart/${chart_id}`, { method: "DELETE" }),
   {
     fulfilled: (_, { chart_id }) => {
-      charts = charts.filter((chart) => chart.id !== chart_id);
+      keep(charts.filter((chart) => chart.id !== chart_id));
     },
   },
 );
