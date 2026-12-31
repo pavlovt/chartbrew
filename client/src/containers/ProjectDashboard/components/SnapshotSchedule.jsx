@@ -31,6 +31,7 @@ import { getProject, selectProject, updateProject, takeSnapshot } from "../../..
 import { selectIntegrations, getTeamIntegrations } from "../../../slices/integration.rune";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import { API_HOST } from "../../../config/settings";
+import { request as apiRequest } from "../../../api.rune";
 import { selectProjectMembers, selectTeam } from "../../../slices/team.rune";
 import { useNavigate, useParams } from "react-router";
 import ScheduleDaysOfWeek, { allDayValues, daysOfWeek, hasValidDailyDays } from "./ScheduleDaysOfWeek";
@@ -301,7 +302,7 @@ function SnapshotSchedule({ isOpen, onClose }) {
 
   const _onCopyToClipboard = async () => {
     try {
-      const response = await fetch(snapshotPath);
+      const response = await apiRequest(new URL(snapshotPath, window.location.href), { headers: { accept: "*/*", authorization: null } });
       const blob = await response.blob();
       await navigator.clipboard.write([
         new ClipboardItem({

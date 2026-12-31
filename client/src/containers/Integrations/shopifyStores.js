@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { API_HOST } from "../../config/settings";
-import { getAuthToken } from "../../modules/auth";
+import { request } from "../../api.rune";
 
 export async function requestStoreSettings(path, options = {}) {
-  const response = await fetch(API_HOST + path, {
+  const response = await request(path, {
     ...options,
-    headers: { Authorization: `Bearer ${getAuthToken()}`, ...(options.body && { "Content-Type": "application/json" }) },
+    headers: { ...(options.body && { "Content-Type": "application/json" }) },
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(result?.error || "Could not load the Shopify settings. Try again.");

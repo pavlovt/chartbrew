@@ -1,12 +1,7 @@
-import cookies from "react-cookies";
-
-import { API_HOST } from "../config/settings";
+import { request } from "../api.rune";
 
 async function workspaceLearningRequest(path) {
-  const response = await fetch(`${API_HOST}${path}`, {
-    headers: { Authorization: `Bearer ${cookies.load("brewToken")}` },
-    method: "GET",
-  });
+  const response = await request(path, { method: "GET" });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(body.error || "The request could not be completed");

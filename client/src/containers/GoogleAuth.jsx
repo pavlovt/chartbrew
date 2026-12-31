@@ -3,11 +3,10 @@ import { connect } from "react-redux";
 import { Link, useNavigate } from "react-router";
 import {
   Button, } from "@heroui/react";
-import cookie from "react-cookies";
 import { LuArrowRight } from "react-icons/lu";
 
 import CupLoader from "../components/CupLoader";
-import { API_HOST } from "../config/settings";
+import { request } from "../api.rune";
 import Container from "../components/Container";
 import Row from "../components/Row";
 import Text from "../components/Text";
@@ -42,17 +41,13 @@ function GoogleAuth() {
     }
     const ids = state.split(",");
 
-    const url = `${API_HOST}/team/${ids[0]}/connections/${ids[1]}/google/auth`;
+    const url = `/team/${ids[0]}/connections/${ids[1]}/google/auth`;
     const method = "PUT";
     const body = JSON.stringify({ code });
-    const headers = new Headers({
-      "Accept": "application/json",
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${cookie.load("brewToken")}`,
-    });
+    const headers = { "Content-Type": "application/json" };
 
     setLoading(false);
-    return fetch(url, { method, body, headers })
+    return request(url, { method, body, headers })
       .then((response) => {
         if (!response.ok) return Promise.reject(new Error(response.status));
 

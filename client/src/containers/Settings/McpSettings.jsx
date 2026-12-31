@@ -5,7 +5,7 @@ import { SiCursor } from "react-icons/si";
 import { VscClaude, VscMcp, VscOpenai } from "react-icons/vsc";
 import toast from "react-hot-toast";
 
-import { API_HOST } from "../../config/settings";
+import { request } from "../../api.rune";
 import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user.rune";
 import canAccess from "../../config/canAccess";
@@ -36,7 +36,7 @@ export default function McpSettings() {
     const controller = new AbortController();
     setError("");
 
-    fetch(`${API_HOST}/.well-known/oauth-protected-resource/mcp`, { signal: controller.signal })
+    request("/.well-known/oauth-protected-resource/mcp", { headers: { authorization: null }, signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) {
           throw new Error();

@@ -1,15 +1,9 @@
-import { API_HOST } from "../config/settings";
-import { getAuthToken } from "../modules/auth";
+import { request } from "../api.rune";
 
 async function observationRequest(path, options = {}) {
-  const token = getAuthToken();
-  const response = await fetch(`${API_HOST}${path}`, {
+  const response = await request(path, {
     ...options,
-    headers: new Headers({
-      "Accept": "application/json",
-      "Authorization": `Bearer ${token}`,
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-    }),
+    headers: { ...(options.body ? { "Content-Type": "application/json" } : {}) },
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));

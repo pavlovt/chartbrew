@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 
 import CupLoader from "../../../components/CupLoader";
 import { API_HOST } from "../../../config/settings";
-import { getAuthToken } from "../../../modules/auth";
+import { request } from "../../../api.rune";
 import { LuCircleCheck } from "react-icons/lu";
 
 function SlackCallback() {
@@ -30,11 +30,8 @@ function SlackCallback() {
       return;
     }
 
-    const response = await fetch(`${API_HOST}/apps/slack/oauth/callback?${new URLSearchParams({ code, state: new URLSearchParams(window.location.search).get("state") || "" })}`, {
+    const response = await request(`/apps/slack/oauth/callback?${new URLSearchParams({ code, state: new URLSearchParams(window.location.search).get("state") || "" })}`, {
       method: "GET",
-      headers: {
-        "Authorization": `Bearer ${getAuthToken()}`,
-      },
     });
     if (!response.ok) {
       toast.error("Failed to connect to Slack. Please try again.");

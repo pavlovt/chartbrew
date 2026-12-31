@@ -4,12 +4,11 @@ import {
   Button, Checkbox, Separator, Input, Link, Select, Label, ListBox,
 } from "@heroui/react";
 import _ from "lodash";
-import cookie from "react-cookies";
 import { LuArrowLeft, LuArrowRight, LuCheckCheck, LuChevronRight, LuExternalLink, LuPlus, LuX } from "react-icons/lu";
 import { useNavigate } from "react-router";
 
 import { createProject, generateDashboard } from "../../../slices/project.rune";
-import { API_HOST } from "../../../config/settings";
+import { request } from "../../../api.rune";
 import Row from "../../../components/Row";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import Text from "../../../components/Text";
@@ -119,14 +118,10 @@ function SimpleAnalyticsTemplate(props) {
   };
 
   const _getTemplateConfig = () => {
-    const url = `${API_HOST}/team/${teamId}/template/community/simpleanalytics`;
+    const url = `/team/${teamId}/template/community/simpleanalytics`;
     const method = "GET";
-    const headers = new Headers({
-      accept: "application/json",
-      authorization: `Bearer ${cookie.load("brewToken")}`,
-    });
 
-    return fetch(url, { method, headers })
+    return request(url, { method })
       .then((response) => {
         if (!response.ok) {
           return Promise.reject(response.status);

@@ -1,3 +1,5 @@
+import { request } from "../api.rune";
+
 let retryAt = 0;
 
 export function retryAfterMilliseconds(value, now = Date.now()) {
@@ -28,7 +30,7 @@ export async function requestDashboardChartBatch(url, options) {
     while (retryAt > Date.now()) {
       await wait(Math.min(retryAt - Date.now(), 60000), options.signal);
     }
-    const response = await fetch(url, options);
+    const response = await request(url, options);
     if (response.status === 429) {
       retryAt = Math.max(retryAt, Date.now() + retryAfterMilliseconds(response.headers.get("Retry-After")));
       if (attempt < 2) continue;

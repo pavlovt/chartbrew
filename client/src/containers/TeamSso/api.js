@@ -1,11 +1,11 @@
-import { API_HOST } from "../../config/settings";
-import { getAuthToken } from "../../modules/auth";
+import { request as apiRequest } from "../../api.rune";
 import { isConnectionPath } from "../../modules/oauthReturn";
 
 export async function request(path, method = "GET", data) {
   const headers = { "Content-Type": "application/json" };
-  if (path.startsWith("/manage/") || path.endsWith("/session")) headers.Authorization = "Bearer " + getAuthToken();
-  const response = await fetch(API_HOST + "/sso" + path, {
+  // Only these two name the visitor.
+  if (!path.startsWith("/manage/") && !path.endsWith("/session")) headers.authorization = null;
+  const response = await apiRequest("/sso" + path, {
     method, headers, body: data === undefined ? undefined : JSON.stringify(data),
   });
   if (response.status === 204) return null;

@@ -3,8 +3,7 @@ import { useParams } from "react-router";
 import { Button } from "@heroui/react";
 import { Helmet } from "react-helmet-async";
 import { selectUser } from "../../slices/user.rune";
-import { getAuthToken } from "../../modules/auth";
-import { API_HOST } from "../../config/settings";
+import { request as apiRequest } from "../../api.rune";
 import CupLoader from "../../components/CupLoader";
 import AiChartPreview from "./AiChartPreview";
 
@@ -15,9 +14,9 @@ export default function ChartPreviewPage() {
   const [error, setError] = useState(null);
   const request = useCallback(
     async (targetProjectId) => {
-      const response = await fetch(`${API_HOST}/chart-previews/${encodeURIComponent(chartId)}`, {
+      const response = await apiRequest(`/chart-previews/${encodeURIComponent(chartId)}`, {
         method: targetProjectId ? "POST" : "GET",
-        headers: { Authorization: `Bearer ${getAuthToken()}`, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         ...(targetProjectId ? { body: JSON.stringify({ targetProjectId }) } : {}),
       });
       if (response.status === 401) {

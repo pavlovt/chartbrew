@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Button, Label, Link, ListBox, Select, Spinner } from "@heroui/react";
 import { useDispatch } from "react-redux";
-import { API_HOST } from "../../config/settings";
-import { getAuthToken } from "../../modules/auth";
+import { request } from "../../api.rune";
 import { getTeams, selectTeams } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user.rune";
 import OrganizationLogo from "../../containers/TeamSso/OrganizationLogo";
@@ -72,8 +71,8 @@ function ShopifyLink() {
     const controller = new AbortController();
     setProjects(null);
     setError("");
-    fetch(API_HOST + "/project/team/" + teamId, {
-      headers: { Authorization: "Bearer " + getAuthToken() }, signal: controller.signal,
+    request("/project/team/" + teamId, {
+      signal: controller.signal,
     }).then(async (response) => {
       if (!response.ok) throw new Error();
       const items = await response.json();
@@ -93,8 +92,8 @@ function ShopifyLink() {
     try {
       const action = reportTeam ? "share-report" : "link";
       const destination = starter ? emptyDashboard : selected;
-      const response = await fetch(`${API_HOST}/team/${teamId}/shopify/${action}`, {
-        method: "POST", headers: { Authorization: "Bearer " + getAuthToken(), "Content-Type": "application/json" },
+      const response = await request(`/team/${teamId}/shopify/${action}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, projectId: destination?.id ?? null, intent: intent?.code, starter }),
       });
       const result = await response.json();

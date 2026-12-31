@@ -1,8 +1,6 @@
 import { $state } from "@re-runes/react";
 
 import { answered, checked, onSignOut, patch, read, resource, visitor, write } from "../api.rune";
-import { getAuthToken } from "../modules/auth";
-import { API_HOST } from "../config/settings";
 
 // What the lists were last asked for.
 const asked = $state({ teams: false, members: null });
@@ -92,10 +90,7 @@ export const updateBusinessProfile = write(({ team_id, data }) => checked(
 ));
 
 export async function getBusinessProfileLogo(teamId) {
-  const token = getAuthToken();
-  const response = await fetch(`${API_HOST}/team/${teamId}/business-profile/logo`, {
-    headers: { "authorization": `Bearer ${token}` },
-  });
+  const response = await request(`/team/${teamId}/business-profile/logo`, { headers: { accept: "*/*" } });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Unable to load business logo");
   const blob = await response.blob();

@@ -22,7 +22,7 @@ async function setup(fetch) {
 }
 
 test("chart loading fails independently and can be retried", async () => {
-  let response = { ok: false, status: 500, json: async () => ({ message: "Offline" }) };
+  let response = Response.json({ message: "Offline" }, { status: 500 });
   const { getDashboardChartBatch, selectCharts, selectChartsLoading } = await setup(async () => response);
   const args = { project_id: 1, charts: [{ chart_id: 1, filters: [], variables: {} }] };
   const request = getDashboardChartBatch.run(args);
@@ -31,7 +31,7 @@ test("chart loading fails independently and can be retried", async () => {
   await request;
   assert.equal(selectCharts()[0].initialDataPending, false);
   assert.equal(selectCharts()[0].initialDataError, true);
-  response = { ok: true, status: 200, json: async () => [{ id: 1, chart: { id: 1, render: { rows: [1] } } }] };
+  response = Response.json([{ id: 1, chart: { id: 1, render: { rows: [1] } } }]);
   await getDashboardChartBatch.run(args);
   assert.equal(selectCharts()[0].initialDataError, false);
   assert.equal(selectCharts()[0].render.rows[0], 1);
@@ -40,21 +40,22 @@ test("chart loading fails independently and can be retried", async () => {
 test("navigation cancels fetch and old requests cannot replace new placeholders", async () => {
   let signal;
   const response = Promise.withResolvers();
-  const { getDashboardChartBatch, selectCharts, setCharts } = await setup((url, options) => {
-    signal = options.signal;
+  const { getDashboardChartBatch, selectCharts, setCharts } = await setup((request) => {
+    signal = request.signal;
     return response.promise;
   });
   const navigation = new AbortController();
   const request = getDashboardChartBatch.run({
     project_id: 1, charts: [{ chart_id: 1, filters: [], variables: {} }], signal: navigation.signal,
   });
+  await new Promise((resolve) => setImmediate(resolve));
   setCharts([{ id: 1, initialDataPending: true }]);
   navigation.abort();
   await request;
   assert.equal(signal.aborted, true);
   assert.equal(selectCharts()[0].initialDataPending, true);
   assert.equal(selectCharts()[0].initialDataError, undefined);
-  response.resolve({ ok: true, status: 200, json: async () => ({ id: 1, render: {} }) });
+  response.resolve(Response.json({ id: 1, render: {} }));
 });
 
 
@@ -69,9 +70,10 @@ test("filtered batch results record their payload and ignore older responses", a
   const current = { chart_id: 1, filters: [], variables: { country: "GB" } };
   const first = getDashboardChartBatch.run({ project_id: 1, charts: [old] });
   const second = getDashboardChartBatch.run({ project_id: 1, charts: [current] });
-  pending[1].resolve({ ok: true, status: 200, json: async () => [{ id: 1, chart: { id: 1, render: { country: "GB" } } }] });
+  await new Promise((resolve) => setImmediate(resolve));
+  pending[1].resolve(Response.json([{ id: 1, chart: { id: 1, render: { country: "GB" } } }]));
   await second;
-  pending[0].resolve({ ok: true, status: 200, json: async () => [{ id: 1, chart: { id: 1, render: { country: "US" } } }] });
+  pending[0].resolve(Response.json([{ id: 1, chart: { id: 1, render: { country: "US" } } }]));
   await first;
   const chart = selectCharts()[0];
   assert.equal(chart.render.country, "GB");
@@ -82,21 +84,21 @@ test("filtered batch results record their payload and ignore older responses", a
 
 test("public batches send passwords in headers and preserve share credentials", async () => {
   const calls = [];
-  const { getDashboardChartBatch } = await setup(async (url, options) => {
-    calls.push({ url, options });
-    return { ok: true, status: 200, json: async () => [{ id: 1, chart: { id: 1, render: {} } }] };
+  const { getDashboardChartBatch } = await setup(async (request) => {
+    calls.push({ url: request.url, headers: request.headers, body: await request.text() });
+    return Response.json([{ id: 1, chart: { id: 1, render: {} } }]);
   });
   const charts = [{ chart_id: 1, filters: [{ field: "country", operator: "is", value: "GB" }], variables: { currency: "GBP" } }];
   for (const report of [false, true]) {
     await getDashboardChartBatch.unwrap({ project_id: 7, charts, publicAccess: {
       brewName: "shared-dashboard", report, password: "secret", queryParams: { token: "share-token", tenant: "allowed", pass: "secret", password: "secret" },
     } });
-    const { url, options } = calls.at(-1);
-    assert.equal(options.headers.pass, "secret");
+    const { url, headers, body } = calls.at(-1);
+    assert.equal(headers.get("pass"), "secret");
     assert.equal(url.includes("secret"), false);
     assert.equal(url.includes(report ? "/shared-dashboard/report/charts" : "/dashboard/shared-dashboard/charts"), true);
     assert.equal(new URL(url).searchParams.get("token"), "share-token");
-    assert.deepEqual(JSON.parse(options.body).charts, charts);
+    assert.deepEqual(JSON.parse(body).charts, charts);
   }
   await getDashboardChartBatch.unwrap({ project_id: 7, charts, publicAccess: {
     brewName: "shared-dashboard", report: true, queryParams: { accessToken: "snapshot-token" },

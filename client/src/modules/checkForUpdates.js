@@ -1,13 +1,11 @@
-import { API_HOST } from "../config/settings";
+import { request } from "../api.rune";
 
 function checkForUpdates() {
-  const url = `${API_HOST}/update`;
+  const url = `/update`;
   const method = "GET";
-  const headers = new Headers({
-    "Accept": "application/json",
-  });
+  const headers = { authorization: null };
 
-  return fetch(url, { method, headers })
+  return request(url, { method, headers })
     .then((response) => {
       if (!response.ok) return Promise.reject(response.statusCode);
 

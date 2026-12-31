@@ -11,7 +11,7 @@ import cookie from "react-cookies";
 import { FaGoogle } from "react-icons/fa";
 import { LuRefreshCw } from "react-icons/lu";
 
-import { API_HOST } from "../../config/settings";
+import { request } from "../../api.rune";
 import Container from "../../components/Container";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
@@ -99,14 +99,11 @@ function GaConnectionForm(props) {
   };
 
   const _onGoogleAuth = () => {
-    const url = `${API_HOST}/team/${team?.id}/connections/${connection.id}/google/auth`;
+    const url = `/team/${team?.id}/connections/${connection.id}/google/auth`;
     const method = "GET";
-    const headers = new Headers({
-      "Accept": "application/json",
-      "Authorization": cookie.load("brewToken"),
-    });
+    const headers = { "Authorization": cookie.load("brewToken") };
 
-    return fetch(url, { method, headers })
+    return request(url, { method, headers })
       .then((response) => {
         if (!response.ok) return Promise.reject(response.status);
 

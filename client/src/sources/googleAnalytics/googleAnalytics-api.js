@@ -1,17 +1,11 @@
-import cookies from "react-cookies";
 
-import { API_HOST } from "../../config/settings";
+import { request } from "../../api.rune";
 
 export function getAccountDetails(projectId, connectionId) {
-  const token = cookies.load("brewToken");
-  const url = `${API_HOST}/project/${projectId}/connection/${connectionId}/test`;
+  const url = `/project/${projectId}/connection/${connectionId}/test`;
   const method = "GET";
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
 
-  return fetch(url, { method, headers })
+  return request(url, { method })
     .then((response) => {
       if (!response.ok) return Promise.reject(response.status);
 
@@ -26,15 +20,10 @@ export function getAccountDetails(projectId, connectionId) {
 }
 
 export function getMetadata(teamId, connectionId, propertyId) {
-  const token = cookies.load("brewToken");
-  const url = `${API_HOST}/team/${teamId}/connections/${connectionId}/google/ga/metadata?property_id=${encodeURIComponent(propertyId)}`;
+  const url = `/team/${teamId}/connections/${connectionId}/google/ga/metadata?property_id=${encodeURIComponent(propertyId)}`;
   const method = "GET";
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
 
-  return fetch(url, { method, headers })
+  return request(url, { method })
     .then((response) => {
       if (!response.ok) return Promise.reject(response.status);
 

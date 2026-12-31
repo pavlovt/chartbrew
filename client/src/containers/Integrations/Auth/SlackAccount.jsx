@@ -3,8 +3,7 @@ import { Alert, Button, Separator, Surface } from "@heroui/react";
 import { useNavigate } from "react-router";
 import { LuArrowLeft } from "react-icons/lu";
 
-import { API_HOST } from "../../../config/settings";
-import { getAuthToken } from "../../../modules/auth";
+import { request } from "../../../api.rune";
 import { selectUser } from "../../../slices/user.rune";
 
 function SlackAccount() {
@@ -18,8 +17,8 @@ function SlackAccount() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`${API_HOST}/apps/slack/account${token ? `?token=${encodeURIComponent(token)}` : ""}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` }, signal: controller.signal,
+    request(`/apps/slack/account${token ? `?token=${encodeURIComponent(token)}` : ""}`, {
+      signal: controller.signal,
     }).then(async (response) => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Slack accounts could not load. Try again.");
@@ -34,9 +33,9 @@ function SlackAccount() {
     setPending(true);
     setError("");
     try {
-      const response = await fetch(`${API_HOST}/apps/slack/account${id ? `/${id}` : ""}`, {
+      const response = await request(`/apps/slack/account${id ? `/${id}` : ""}`, {
         method: id ? "DELETE" : "POST",
-        headers: { Authorization: `Bearer ${getAuthToken()}`, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         ...(id ? {} : { body: JSON.stringify({ token }) }),
       });
       const result = await response.json();

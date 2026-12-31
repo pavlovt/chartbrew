@@ -1,13 +1,9 @@
-import { API_HOST } from "../config/settings";
-import { getAuthToken } from "../modules/auth";
+import { request } from "../api.rune";
 
 export async function mcpOAuthRequest(path, options = {}) {
-  const response = await fetch(`${API_HOST}/oauth/${path}`, {
+  const response = await request(`/oauth/${path}`, {
     ...options,
-    headers: {
-      Authorization: `Bearer ${getAuthToken()}`,
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
   });
   if (!response.ok)
     throw Object.assign(new Error("The request could not be completed."), {

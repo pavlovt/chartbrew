@@ -1,10 +1,9 @@
-import { API_HOST } from "../../config/settings";
-import { getAuthToken } from "../../modules/auth";
+import { request } from "../../api.rune";
 
 export async function reportAppearanceRequest(path, method = "GET", data) {
-  const response = await fetch(`${API_HOST}${path}`, {
+  const response = await request(path, {
     method,
-    headers: { "Content-Type": "application/json", authorization: `Bearer ${getAuthToken()}` },
+    headers: { "Content-Type": "application/json" },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
   const result = await response.json();

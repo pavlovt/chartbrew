@@ -4,9 +4,8 @@ import { Button, TextField, InputGroup } from "@heroui/react";
 import { useParams } from "react-router";
 import { LuArrowUp, LuChevronDown, LuChevronUp, LuUndo2 } from "react-icons/lu";
 
-import { API_HOST } from "../../config/settings";
+import { request } from "../../api.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
-import { getAuthToken } from "../../modules/auth";
 import { selectTeam } from "../../slices/team.rune";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 import PixelLoader from "../../components/PixelLoader";
@@ -36,12 +35,10 @@ function AiQuery({ onChangeQuery, dataRequest, query = "" }) {
     const submittedQuery = query;
 
     try {
-      const response = await fetch(`${API_HOST}/team/${team?.id}/datasets/${params.datasetId}/dataRequests/${dataRequest.id}/askAi`, {
+      const response = await request(`/team/${team?.id}/datasets/${params.datasetId}/dataRequests/${dataRequest.id}/askAi`, {
         method: "POST",
         headers: {
-          "Accept": "application/json",
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${getAuthToken()}`,
         },
         body: JSON.stringify({
           question: submittedQuestion,

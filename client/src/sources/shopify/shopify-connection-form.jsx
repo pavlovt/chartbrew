@@ -5,10 +5,9 @@ import { LuExternalLink } from "react-icons/lu";
 import { Link as RouterLink } from "react-router";
 import { useDispatch } from "react-redux";
 
-import { getAuthToken } from "../../modules/auth";
 import { getProjects, selectProjects } from "../../slices/project.rune";
 import { selectTeam } from "../../slices/team.rune";
-import { API_HOST } from "../../config/settings";
+import { request } from "../../api.rune";
 import { useShopifyApp } from "./shopify-app";
 import { parseShopifyStore } from "./shopify-store";
 import ShopifyOrders from "./shopify-orders";
@@ -136,9 +135,9 @@ function ShopifyConnectionForm({ editConnection, onComplete, hostedOnly = false 
   }, [hostedOnly, team?.id, dispatch]);
 
   async function connectInShopify(domain) {
-    const response = await fetch(`${API_HOST}/team/${team.id}/shopify/intent`, {
+    const response = await request(`/team/${team.id}/shopify/intent`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${getAuthToken()}`, "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ domain, projectId: Number(projectId) }),
     });
     const result = await response.json();

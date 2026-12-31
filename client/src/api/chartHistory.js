@@ -1,5 +1,4 @@
-import { API_HOST } from "../config/settings";
-import { getAuthToken } from "../modules/auth";
+import { request } from "../api.rune";
 
 export async function chartRequest(projectId, chartId, suffix = "", method = "GET", data) {
   const options = {
@@ -7,17 +6,16 @@ export async function chartRequest(projectId, chartId, suffix = "", method = "GE
     headers: {
       "Accept": "application/json",
       "Content-Type": "application/json",
-      "authorization": `Bearer ${getAuthToken()}`,
     },
     ...(data ? { body: JSON.stringify(data) } : {}),
   };
-  const url = `${API_HOST}/project/${projectId}/chart/${chartId}${suffix}`;
+  const url = `/project/${projectId}/chart/${chartId}${suffix}`;
   let response;
   try {
-    response = await fetch(url, options);
+    response = await request(url, options);
   } catch {
     try {
-      response = await fetch(url, options);
+      response = await request(url, options);
     } catch {
       throw new Error("Cannot connect to Chartbrew. Check your connection and try again.");
     }

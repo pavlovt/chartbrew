@@ -3,13 +3,12 @@ import PropTypes from "prop-types";
 import {
   Button, Checkbox, Separator, Input, Link, Select, Label, ListBox,
 } from "@heroui/react";
-import cookie from "react-cookies";
 import _ from "lodash";
 import { LuArrowLeft, LuArrowUp, LuCheckCheck, LuLink, LuPlus, LuX } from "react-icons/lu";
 import { useNavigation } from "react-router";
 
 import { createProject, generateDashboard } from "../../../slices/project.rune";
-import { API_HOST } from "../../../config/settings";
+import { request } from "../../../api.rune";
 import Text from "../../../components/Text";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import Row from "../../../components/Row";
@@ -114,14 +113,10 @@ function ChartMogulTemplate(props) {
   };
 
   const _getTemplateConfig = () => {
-    const url = `${API_HOST}/team/${teamId}/template/community/chartmogul`;
+    const url = `/team/${teamId}/template/community/chartmogul`;
     const method = "GET";
-    const headers = new Headers({
-      accept: "application/json",
-      authorization: `Bearer ${cookie.load("brewToken")}`,
-    });
 
-    return fetch(url, { method, headers })
+    return request(url, { method })
       .then((response) => {
         if (!response.ok) {
           return Promise.reject(response.status);

@@ -24,8 +24,7 @@ import {
   deleteIntegration,
 } from "../../../slices/integration.rune"
 import { ButtonSpinner } from "../../../components/ButtonSpinner"
-import { API_HOST } from "../../../config/settings"
-import { getAuthToken } from "../../../modules/auth"
+import { request } from "../../../api.rune";
 import SlackConversations from "./SlackConversations"
 import { selectTeam } from "../../../slices/team.rune"
 
@@ -77,8 +76,8 @@ function SlackIntegration({ integration }) {
   useEffect(() => {
     const controller = new AbortController()
     setDashboardError(false)
-    fetch(`${API_HOST}/apps/slack/${integration.id}/dashboards`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` }, signal: controller.signal,
+    request(`/apps/slack/${integration.id}/dashboards`, {
+      signal: controller.signal,
     }).then(async (response) => {
       if (!response.ok) throw new Error()
       const result = await response.json()
@@ -90,9 +89,8 @@ function SlackIntegration({ integration }) {
   const updateSlackAccess = async () => {
     setLoading(true)
     try {
-      const response = await fetch(`${API_HOST}/apps/slack/${integration.id}/upgrade`, {
+      const response = await request(`/apps/slack/${integration.id}/upgrade`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
       })
       if (!response.ok) throw new Error("Slack access could not be updated. Try again.")
       const result = await response.json()

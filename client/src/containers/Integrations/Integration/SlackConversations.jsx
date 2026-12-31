@@ -4,8 +4,7 @@ import { Button, Link, Separator, Table } from "@heroui/react";
 import { LuArrowLeft, LuRefreshCw } from "react-icons/lu";
 
 import AiMarkdown from "../../Ai/AiMarkdown";
-import { API_HOST } from "../../../config/settings";
-import { getAuthToken } from "../../../modules/auth";
+import { request } from "../../../api.rune";
 
 const actions = {
   slack_refresh: "Refresh chart", slack_data: "View data", slack_share: "Share chart",
@@ -24,8 +23,8 @@ function SlackConversations({ integrationId, channels }) {
     const controller = new AbortController();
     setData(null);
     setError(false);
-    fetch(`${API_HOST}/apps/slack/${integrationId}/conversations${thread ? `/${thread.id}` : ""}?offset=${offset}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` }, signal: controller.signal,
+    request(`/apps/slack/${integrationId}/conversations${thread ? `/${thread.id}` : ""}?offset=${offset}`, {
+      signal: controller.signal,
     }).then(async (response) => {
       if (!response.ok) throw new Error();
       const result = await response.json();

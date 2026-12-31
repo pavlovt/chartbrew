@@ -1,19 +1,16 @@
-import { API_HOST } from "../config/settings";
-import { getAuthToken } from "../modules/auth";
+import { request } from "../api.rune";
 
 export async function getChartPreview(chartId) {
-  const response = await fetch(`${API_HOST}/chart-previews/${encodeURIComponent(chartId)}`, {
-    headers: { Authorization: `Bearer ${getAuthToken()}` },
-  });
+  const response = await request(`/chart-previews/${encodeURIComponent(chartId)}`);
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.message || "The preview could not load"), { status: response.status });
   return { ...data.chart, preview: data.parsed };
 }
 
 export async function requestAiMemory(teamId, { method = "GET", id, text } = {}) {
-  const response = await fetch(`${API_HOST}/ai/memory${id ? `/${encodeURIComponent(id)}` : ""}?teamId=${teamId}`, {
+  const response = await request(`/ai/memory${id ? `/${encodeURIComponent(id)}` : ""}?teamId=${teamId}`, {
     method,
-    headers: { "Authorization": `Bearer ${getAuthToken()}`, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     ...(["POST", "PATCH"].includes(method) ? { body: JSON.stringify({ teamId, text }) } : {}),
   });
   const data = await response.json();
@@ -22,13 +19,8 @@ export async function requestAiMemory(teamId, { method = "GET", id, text } = {})
 }
 
 export async function getAiAvailability(teamId) {
-  const token = getAuthToken();
   const params = new URLSearchParams({ teamId: String(teamId) });
-  const response = await fetch(`${API_HOST}/ai/availability?${params.toString()}`, {
-    headers: new Headers({
-      "Accept": "application/json",
-      "Authorization": `Bearer ${token}`,
-    }),
+  const response = await request(`/ai/availability?${params.toString()}`, {
     method: "GET",
   });
   const data = await response.json();
@@ -39,17 +31,12 @@ export async function getAiAvailability(teamId) {
 }
 
 export async function getAiConversations(teamId, options = {}) {
-  const token = getAuthToken();
   const params = new URLSearchParams({ teamId: String(teamId) });
   if (options.limit != null) params.set("limit", String(options.limit));
   if (options.offset != null) params.set("offset", String(options.offset));
   if (options.studioChartId != null) params.set("studioChartId", String(options.studioChartId));
-  const url = `${API_HOST}/ai/conversations?${params.toString()}`;
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
-  const response = await fetch(url, { headers, method: "GET" });
+  const url = `/ai/conversations?${params.toString()}`;
+  const response = await request(url, { method: "GET" });
   if (!response.ok) {
     throw new Error("Failed to fetch AI conversations");
   }
@@ -58,14 +45,8 @@ export async function getAiConversations(teamId, options = {}) {
 }
 
 export async function getAiConversation(conversationId, teamId) {
-  const token = getAuthToken();
-  const url = `${API_HOST}/ai/conversations/${conversationId}?teamId=${teamId}`;
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
-
-  const response = await fetch(url, { headers, method: "GET" });
+  const url = `/ai/conversations/${conversationId}?teamId=${teamId}`;
+  const response = await request(url, { method: "GET" });
 
   if (!response.ok) {
     const error = new Error("Could not open this conversation. Try again.");
@@ -77,9 +58,9 @@ export async function getAiConversation(conversationId, teamId) {
 }
 
 export async function assignAiStudioChart(conversationId, teamId, chartId) {
-  const response = await fetch(`${API_HOST}/ai/conversations/${conversationId}/studio`, {
+  const response = await request(`/ai/conversations/${conversationId}/studio`, {
     method: "PATCH",
-    headers: { Authorization: `Bearer ${getAuthToken()}`, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ teamId, chartId }),
   });
   const data = await response.json();
@@ -88,14 +69,8 @@ export async function assignAiStudioChart(conversationId, teamId, chartId) {
 }
 
 export async function getAiTools(teamId) {
-  const token = getAuthToken();
-  const url = `${API_HOST}/ai/tools?teamId=${teamId}`;
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
-
-  const response = await fetch(url, { headers, method: "GET" });
+  const url = `/ai/tools?teamId=${teamId}`;
+  const response = await request(url, { method: "GET" });
   if (!response.ok) {
     throw new Error("Failed to fetch AI tools");
   }
@@ -104,16 +79,11 @@ export async function getAiTools(teamId) {
 }
 
 export async function searchAiContext(teamId, options = {}) {
-  const token = getAuthToken();
   const params = new URLSearchParams({ teamId: String(teamId) });
   if (options.query) params.set("query", options.query);
   if (options.type) params.set("type", options.type);
   if (options.limit) params.set("limit", String(options.limit));
-  const response = await fetch(`${API_HOST}/ai/context?${params.toString()}`, {
-    headers: new Headers({
-      "Accept": "application/json",
-      "Authorization": `Bearer ${token}`,
-    }),
+  const response = await request(`/ai/context?${params.toString()}`, {
     method: "GET",
   });
   const data = await response.json();
@@ -124,13 +94,7 @@ export async function searchAiContext(teamId, options = {}) {
 }
 
 export async function orchestrateAi(teamId, question, conversationHistory = [], aiConversationId, context = null) {
-  const token = getAuthToken();
-  const url = `${API_HOST}/ai/orchestrate`;
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Content-Type": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
+  const url = `/ai/orchestrate`;
 
   const body = {
     teamId,
@@ -140,8 +104,8 @@ export async function orchestrateAi(teamId, question, conversationHistory = [], 
     context
   };
 
-  const response = await fetch(url, {
-    headers,
+  const response = await request(url, {
+    headers: { "Content-Type": "application/json" },
     method: "POST",
     body: JSON.stringify(body)
   });
@@ -164,13 +128,8 @@ export async function respondAi({
   sessionId,
   teamId,
 }) {
-  const token = getAuthToken();
-  const response = await fetch(`${API_HOST}/ai/respond`, {
-    headers: new Headers({
-      "Accept": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json",
-    }),
+  const response = await request(`/ai/respond`, {
+    headers: { "Content-Type": "application/json" },
     method: "POST",
     body: JSON.stringify({
       activeChartId,
@@ -197,13 +156,8 @@ export async function placeAiChartPreview({
   sessionId,
   teamId,
 }) {
-  const token = getAuthToken();
-  const response = await fetch(`${API_HOST}/ai/chart-previews/place`, {
-    headers: new Headers({
-      "Accept": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json",
-    }),
+  const response = await request(`/ai/chart-previews/place`, {
+    headers: { "Content-Type": "application/json" },
     method: "POST",
     body: JSON.stringify({
       action,
@@ -221,13 +175,8 @@ export async function placeAiChartPreview({
 }
 
 export async function promoteAiSession(teamId, sessionId) {
-  const token = getAuthToken();
-  const response = await fetch(`${API_HOST}/ai/sessions/${sessionId}/promote`, {
-    headers: new Headers({
-      "Accept": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json",
-    }),
+  const response = await request(`/ai/sessions/${sessionId}/promote`, {
+    headers: { "Content-Type": "application/json" },
     method: "POST",
     body: JSON.stringify({ teamId }),
   });
@@ -241,10 +190,9 @@ export async function promoteAiSession(teamId, sessionId) {
 export async function getAiConnectionSetup({ teamId, conversationId, providerId, create = false }) {
   const payload = { teamId, conversationId, providerId };
   const query = create ? "" : `?${new URLSearchParams(payload)}`;
-  const response = await fetch(`${API_HOST}/ai/connections/setup${query}`, {
+  const response = await request(`/ai/connections/setup${query}`, {
     method: create ? "POST" : "GET",
     headers: {
-      Authorization: `Bearer ${getAuthToken()}`,
       "Content-Type": "application/json",
     },
     ...(create ? { body: JSON.stringify(payload) } : {}),
@@ -255,15 +203,8 @@ export async function getAiConnectionSetup({ teamId, conversationId, providerId,
 }
 
 export async function deleteAiConversation(conversationId, teamId) {
-  const token = getAuthToken();
-  const url = `${API_HOST}/ai/conversations/${conversationId}?teamId=${teamId}`;
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
-
-  const response = await fetch(url, {
-    headers,
+  const url = `/ai/conversations/${conversationId}?teamId=${teamId}`;
+  const response = await request(url, {
     method: "DELETE"
   });
 
@@ -275,20 +216,14 @@ export async function deleteAiConversation(conversationId, teamId) {
 }
 
 export async function getAiUsage(teamId, startDate, endDate) {
-  const token = getAuthToken();
-  let url = new URL(`${API_HOST}/ai/usage/${teamId}`);
+  const params = new URLSearchParams();
   if (startDate) {
-    url.searchParams.set("startDate", startDate);
+    params.set("startDate", startDate);
   }
   if (endDate) {
-    url.searchParams.set("endDate", endDate);
+    params.set("endDate", endDate);
   }
-  const headers = new Headers({
-    "Accept": "application/json",
-    "Authorization": `Bearer ${token}`,
-  });
-
-  const response = await fetch(url.toString(), { headers, method: "GET" });
+  const response = await request(`/ai/usage/${teamId}${params.size ? `?${params}` : ""}`, { method: "GET" });
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || "Failed to fetch AI usage");

@@ -1,6 +1,5 @@
 import { requestDashboardChartBatch } from "../api/dashboardChartBatch";
 import { request, write } from "../api.rune";
-import { API_HOST } from "../config/settings";
 import { getAuthToken } from "../modules/auth";
 import { readShopifyReport } from "../sources/shopify/shopify-report-access";
 import {
@@ -102,7 +101,7 @@ export const runQueryOnPublic = tracked(({ chart_id, shareToken, ...input }) => 
 
 function batchRequest({ project_id, charts, publicAccess, signal }) {
   if (publicAccess?.shopify) return readShopifyReport(charts);
-  let url = `${API_HOST}/project/${project_id}/chart/batch`;
+  let url = `/project/${project_id}/chart/batch`;
   const headers = { "Content-Type": "application/json", authorization: `Bearer ${getAuthToken()}` };
   if (publicAccess) {
     const { brewName, report, password, queryParams } = publicAccess;
@@ -111,7 +110,7 @@ function batchRequest({ project_id, charts, publicAccess, signal }) {
     query.delete("password");
     query.delete("view");
     const path = report && !query.has("accessToken") ? `${encodeURIComponent(brewName)}/report` : `dashboard/${encodeURIComponent(brewName)}`;
-    url = `${API_HOST}/project/${path}/charts?${query}`;
+    url = `/project/${path}/charts?${query}`;
     if (password) headers.pass = password;
   }
   return requestDashboardChartBatch(url, { method: "POST", signal, headers, body: JSON.stringify({ charts }) });

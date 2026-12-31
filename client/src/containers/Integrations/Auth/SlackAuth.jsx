@@ -5,8 +5,7 @@ import { useNavigate } from "react-router";
 
 import { selectTeams, saveActiveTeam, selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user.rune";
-import { API_HOST } from "../../../config/settings";
-import { getAuthToken } from "../../../modules/auth";
+import { request } from "../../../api.rune";
 
 function SlackAuth() {
   const [selectedTeam, setSelectedTeam] = useState(null);
@@ -28,11 +27,10 @@ function SlackAuth() {
       return;
     }
 
-    const response = await fetch(`${API_HOST}/apps/slack/auth/complete`, {
+    const response = await request(`/apps/slack/auth/complete`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${getAuthToken()}`,
       },
       body: JSON.stringify({
         state_token: stateToken,

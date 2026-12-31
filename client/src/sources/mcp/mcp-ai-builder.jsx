@@ -14,8 +14,7 @@ import {
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 import PixelLoader from "../../components/PixelLoader";
-import { API_HOST } from "../../config/settings";
-import { getAuthToken } from "../../modules/auth";
+import { request as apiRequest } from "../../api.rune";
 
 function McpAiBuilder({ configuration, dataRequest, onApply, teamId }) {
   const [question, setQuestion] = useState("");
@@ -37,13 +36,11 @@ function McpAiBuilder({ configuration, dataRequest, onApply, teamId }) {
     setError("");
     setProposal(null);
     try {
-      const response = await fetch(
-        `${API_HOST}/team/${teamId}/datasets/${dataRequest.dataset_id}/dataRequests/${dataRequest.id}/ai-configuration`,
+      const response = await apiRequest(
+        `/team/${teamId}/datasets/${dataRequest.dataset_id}/dataRequests/${dataRequest.id}/ai-configuration`,
         {
           method: "POST",
           headers: {
-            "Accept": "application/json",
-            "Authorization": `Bearer ${getAuthToken()}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
