@@ -121,3 +121,62 @@ test("sign-out empties the list", async () => {
   assert.equal(calls.length, 1);
   stop();
 });
+
+// A server that answers a request only when the test says so
+async function held(t) {
+  const { stop, ...runes } = await setup();
+  t.after(stop);
+  const calls = [];
+  globalThis.fetch = (request) => new Promise((resolve, reject) => {
+    calls.push({ method: request.method, answer: (data) => resolve(json(data)), fail: () => reject(new TypeError("Failed to fetch")) });
+    request.signal.addEventListener("abort", () => reject(request.signal.reason));
+  });
+  const next = async () => {
+    await wait(5);
+    return calls.at(-1);
+  };
+  return { ...runes, calls, next };
+}
+const MINE = { id: 9, chart_id: 5, type: "anomaly" };
+
+test("an alert made while the list is loaded again keeps the list, and the load goes on", async (t) => {
+  const { createAlert, getChartAlerts, next, calls, selectAlerts } = await held(t);
+  const first = getChartAlerts.run(CHART);
+  (await next()).answer([{ id: 1, chart_id: 5, type: "milestone" }]);
+  await first;
+  const list = getChartAlerts.run(CHART);
+  const load = await next();
+  const made = createAlert.run({ ...CHART, data: {} });
+  (await next()).answer(MINE);
+  await made;
+  assert.deepEqual(types(selectAlerts()), ["milestone", "anomaly"]);
+  load.answer([{ id: 1, chart_id: 5, type: "milestone" }, { id: 2, chart_id: 5, type: "threshold_above" }, MINE]);
+  await list;
+  assert.deepEqual(types(selectAlerts()), ["milestone", "threshold_above", "anomaly"]);
+  assert.equal(calls.length, 3);
+});
+
+test("an alert made during the first load shows at once, and the list still comes", async (t) => {
+  const { createAlert, getChartAlerts, next, selectAlerts } = await held(t);
+  const list = getChartAlerts.run(CHART);
+  await next();
+  const made = createAlert.run({ ...CHART, data: {} });
+  (await next()).answer(MINE);
+  await made;
+  assert.deepEqual(types(selectAlerts()), ["anomaly"]);
+  (await next()).answer([{ id: 1, chart_id: 5, type: "milestone" }, MINE]);
+  assert.deepEqual(types(await list), ["milestone", "anomaly"]);
+  assert.deepEqual(types(selectAlerts()), ["milestone", "anomaly"]);
+});
+
+test("an alert made during a first load that then fails is not lost", async (t) => {
+  const { createAlert, getChartAlerts, next, selectAlerts } = await held(t);
+  const list = getChartAlerts.run(CHART);
+  await next();
+  const made = createAlert.run({ ...CHART, data: {} });
+  (await next()).answer(MINE);
+  await made;
+  (await next()).fail();
+  assert.equal(await list, undefined);
+  assert.deepEqual(types(selectAlerts()), ["anomaly"]);
+});

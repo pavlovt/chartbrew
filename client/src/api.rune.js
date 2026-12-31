@@ -7,6 +7,8 @@ import { getAuthToken } from "./modules/auth";
 
 export const api = createClient({
   baseURL: API_HOST,
+  // As `response.json()` of the thunks: an answer that is not JSON is a failure, and not the next list (C-16).
+  responseType: "json",
   headers: () => ({ accept: "application/json", authorization: `Bearer ${getAuthToken()}` }),
 });
 
@@ -45,7 +47,21 @@ export const read = (data, ask) => ({
 
 // A reducer's patch of a list from the server. `set()` would drop a load that is on its way, and the list
 // with it: `update()` leaves it running, and its answer replaces the list, as the one of the thunk did.
-export const patch = (data, change) => (data.loading ? data.update(change) : data.set(change(data.current)));
+// `update()` does nothing while there is no answer for this source yet, and a load that then fails would lose
+// the patch (C-18): it is set, and the load that this drops is asked for again.
+export const patch = (data, change) => {
+  let isKept = false;
+  if (data.loading) {
+    data.update((list) => {
+      isKept = true;
+      return change(list);
+    });
+  }
+  if (isKept) return;
+  const wasLoading = data.loading;
+  data.set(change(data.current));
+  if (wasLoading) data.load();
+};
 
 // For the thunks that looked at the answer themselves. `request` gives the `Response`, whatever its status.
 export const request = (url, options) => api.fetch(url, { cache: false, invalidates: false, ...options });

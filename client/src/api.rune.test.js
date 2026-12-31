@@ -32,3 +32,9 @@ test("a failed call throws with the status", async () => {
   globalThis.fetch = async () => new Response("Not allowed", { status: 403 });
   await assert.rejects(api("/team/1/savedQuery"), (error) => error.status === 403);
 });
+
+test("a page of HTML with the status 200 is a failure, as it was for response.json()", async () => {
+  const { api } = await setup();
+  globalThis.fetch = async () => new Response("<html></html>", { headers: { "content-type": "text/html" } });
+  await assert.rejects(api("/team/1/savedQuery"), (error) => error.kind === "parse" && error.status === 200);
+});

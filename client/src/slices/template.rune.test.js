@@ -104,3 +104,15 @@ test("sign-out empties the list", async () => {
   assert.equal(calls.length, 1);
   stop();
 });
+
+test("a template made while the list is loaded again does not drop the load", async (t) => {
+  const { createTemplate, getTemplates, selectTemplates, server, stop } = await setup();
+  t.after(stop);
+  await getTemplates.run(3);
+  server.rows.push({ id: 7, name: "Of a colleague" });
+  const list = getTemplates.run(3);
+  await createTemplate.run({ team_id: 3, project_id: 5, name: "Costs" });
+  await list;
+  await wait(20);
+  assert.ok(names(selectTemplates()).includes("Of a colleague"));
+});

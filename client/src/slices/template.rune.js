@@ -1,6 +1,6 @@
 import { $state } from "@re-runes/react";
 
-import { api, onSignOut, read, resource, visitor, write } from "../api.rune";
+import { api, onSignOut, patch, read, resource, visitor, write } from "../api.rune";
 
 // What getTemplates was last asked for.
 const asked = $state({ team_id: null });
@@ -20,13 +20,13 @@ export const getTemplates = read(templates, (team_id) => {
 
 export const createTemplate = write(async ({ team_id, project_id, name }) => {
   const created = await api.post(`/team/${team_id}/template`, { project_id, name }, { invalidates: false });
-  templates.set([...templates.current, created]);
+  patch(templates, (list) => [...list, created]);
   return created;
 });
 
 export const deleteTemplate = write(async ({ team_id, template_id }) => {
   const answer = await api.delete(`/team/${team_id}/template/${template_id}`, { invalidates: false });
-  templates.set(templates.current.filter((template) => template.id !== template_id));
+  patch(templates, (list) => list.filter((template) => template.id !== template_id));
   return answer;
 });
 

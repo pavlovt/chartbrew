@@ -135,6 +135,29 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Blocked: no. A frozen value is not searched: with `Object.freeze(list)` the 100,000 rows take 0.0 ms. The dataset lists are frozen now (C-14). The charts of `slices/chart.rune.js` are raw and not frozen: not measured and not changed.
 - Change: keep the answer of the search per object, or do not search what comes from `$state.raw`; until then say in `state.md` to freeze a large raw value.
 
+## C-16 (the port's mistake, fixed): a page of HTML with the status 200 became the list, and the app fell over
+
+- Whose: the port's. `calls.md` of torioki says that a body is read by its content type, and to set `responseType: "json"` on a client whose answers are all JSON.
+- What happened: a proxy, a sign-in page after a redirect or a captive network answers `GET /team` or `GET /team/:id/connections` with HTML and 200. The string became the list: "Unexpected Application Error! x.find is not a function", and it stayed after the network was right again. `response.json()` of the thunk failed, and Redux kept the list.
+- Fixed: `responseType: "json"` on the client of `client/src/api.rune.js`. `request()` gives the `Response` as before.
+- Test: "a page of HTML with the status 200 is a failure" in `client/src/api.rune.test.js`; it failed before the fix. In the browser: `scripts/migration/attacks/b3/sweep.mjs`, fault "page of HTML".
+- Not the same as `master`: `getTeams` there also refused JSON that is not a list. The source of a bound resource has no place for such a check, so `{}` with the status 200 would still be taken.
+
+## C-17 (the port's mistake, fixed): an alert or a template made while its list loads dropped the load
+
+- Whose: the port's. C-10 again: `slices/alert.rune.js` and `slices/template.rune.js` still patched with `set()`, not with `patch()`.
+- What happened: a chart is opened on a slow network and an alert is made before the alerts have come. The load was dropped, and the list held the new alert alone, beside those of the chart shown before. In Redux the list came.
+- Fixed: both use `patch()`.
+- Test: "an alert made while the list is loaded again keeps the list, and the load goes on" in `client/src/slices/alert.rune.test.js`, and "a template made while the list is loaded again does not drop the load" in `template.rune.test.js`; both failed before the fix.
+
+## C-18 (the port's mistake, fixed): a patch during the first load of a list was not shown, and was lost if the load failed
+
+- Whose: the port's, in `patch()` of `client/src/api.rune.js`, the workaround of C-10. `resource.md` says of `update()`: "Without an answer it does nothing."
+- What happened: during the first load for a team or a chart there is no answer to change, so `update()` did nothing: the server had saved the item, and it was not on screen until the list came, and never if the list failed (offline, 429, 500). Redux showed it at once and kept it.
+- Smallest input: `getChartAlerts.run(chart)`, then `createAlert.run(…)` answers, then the list fails: `selectAlerts()` was `[]`.
+- Fixed: where `update()` had nothing to change, `patch()` sets the list and asks for it again. This costs one aborted `GET`, at most once for each first load, and the new answer is from after the write. The caller of the first load gets the new answer.
+- Test: "an alert made during the first load shows at once, and the list still comes" and "… that then fails is not lost" in `client/src/slices/alert.rune.test.js`; both failed before the fix.
+
 ## Answers to the plan's guesses
 
 - X14 (tests under `node --test`): a way that works, the loader of C-1. No fix in re-runes was needed to go on.
