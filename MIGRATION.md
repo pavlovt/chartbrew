@@ -220,6 +220,17 @@ on a build of `master` at 3210. `late.mjs`, `team.mjs` and `cache.mjs` run the r
 | Large `$state.raw` chart list (C-15) | 436 ms in 54 searches with 10,000 added rows a chart, 0 ms frozen. Fixed: the charts are frozen. |
 | Dev server warnings "does not follow" | Cause found: the source function of a resource, run inside a render (C-8). |
 
+## B6: a hunt by readers told nothing of the findings
+
+| Found | Result |
+|---|---|
+| The Shopify link page says the teams could not load after every load (`sources/shopify/shopify-link.jsx`) | The port's mistake (C-23), fixed. Not seen in the browser. |
+| An alert created just before switching charts is added to the other chart's list | On `master` too (by reading), App bugs, 13. |
+| A failed load of a chart's alerts leaves the alerts of the chart before | On `master` too (by reading), App bugs, 14. |
+
+Not read in full by the hunt: most of the `dataset`, `project`, `template`, `connection`, `team` and `publicDashboard` slices,
+and most of the `.run` and `.unwrap` callers in the screens.
+
 ## App bugs found before the migration (present on `master`)
 
 1. A pin made while the page loads disappears from the screen: two `relog()` calls (`Main.jsx`, `UserDashboard.jsx`) and the
@@ -248,6 +259,9 @@ on a build of `master` at 3210. `late.mjs`, `team.mjs` and `cache.mjs` run the r
    signed in again (case `lateRelog`). The port no longer does this (C-20).
 12. Sign-out leaves `localStorage` as it is. By the code (not run), this includes `_cb_filters` (values of dashboard filters) and
    `reportPassword` (the password of a shared report, as plain text).
+13. An alert created on one chart, with a switch to another chart before the answer, is added to the other chart's list
+    (`slices/alert.rune.js`; `master` by reading, not run).
+14. When the alerts of a chart fail to load, the alerts of the chart before stay on screen (`master` by reading, not run).
 
 Also seen, server side, no test: deleting a dashboard or dataset leaves `ProjectRole` and `DataRequest` rows, and
 `CleanChartCache.js` appears to delete entries younger than 23 hours.

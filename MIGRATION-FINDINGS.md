@@ -201,3 +201,11 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c22-rune-edit-empties-the-state.test.js`, which looks for `import.meta.hot` in the output of the plugin.
 - Blocked: no. Reloading the page brings the data back. The production build is not concerned.
 - Change: keep the state of a rune file over a hot update, or have the plugin reload the page (`import.meta.hot.invalidate()`); say in `faq.md` what happens, which now speaks of components only.
+
+## C-23 (the port's mistake, fixed): the Shopify link page reported a failed team load on every load
+
+- App: `client/src/sources/shopify/shopify-link.jsx`. `getTeams.run()` answers the list itself; the page still read `result.payload`, as the thunk answered.
+- Effect: "Could not load your teams." after a successful load; after a failed one the read of `undefined` threw and the spinner stayed.
+- No test: the client tests do not load components. Not seen in the browser (the route leads to the login page without a Shopify code).
+- Blocked: no.
+
