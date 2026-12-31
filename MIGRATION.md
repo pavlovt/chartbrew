@@ -1,23 +1,20 @@
 # Migration to re-runes and torioki
 
-## Status: in progress (resumed on the SSD, repository at `C:\work\chartbrew`)
+## Status: C1 done, C2 in progress (repository at `C:\work\chartbrew`)
 
-
-Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed). No app code has changed.
+Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
 
 Done:
-- G1: the app runs with its own database and Redis, and `seed.mjs` seeds it.
-- G2: `MIGRATION-BASELINE.md`.
-- G3: 20 smoke flows passed three times in a row on the unchanged client (3 are `test.fail`, one per app bug below).
-- G4 inventory: `MIGRATION-INVENTORY.md` (from static analysis and grep; no tests run).
-- X14 (tests under `node --test`): a workaround works, 4/4 in three runs outside the repo. Copy in `scripts/migration/x14/`.
-- Findings C-1 to C-3: `MIGRATION-FINDINGS.md`.
+- G1 to G4: the app runs with its own database and Redis, `MIGRATION-BASELINE.md`, 20 smoke flows, `MIGRATION-INVENTORY.md`.
+- C1: `@re-runes/react` 0.19.0 and `torioki` 0.31.1 from npm. `reRunes()` is before `react()` in `client/vite.config.js`.
+  The re-runes lint rules run inside oxlint (`jsPlugins` in `client/.oxlintrc.json`). One torioki client, `client/src/api.rune.js`,
+  with the token from a `headers` function, and `bind(api)`. Rune files run under `node --test` through
+  `client/test/rune-loader.mjs` (X14).
+- Findings C-1 to C-6, each with a failing test in `client/test/findings/`: `MIGRATION-FINDINGS.md`.
 
-Not verified:
-- `scripts/migration/x14/` was not run from its place in the repo (it needs its own dependencies).
-- C-1 to C-3 have no failing test in the fork yet.
+Slices: 12 in Redux, 0 moved.
 
-Next step: C1, then C2 (plan).
+Next step: C2 (`savedQuery`, then `ui`, and the pattern below).
 
 ## How to run
 
@@ -39,6 +36,9 @@ Client (port 3200), in `client`:
 Seed data (API running):
 
     node scripts/migration/seed.mjs
+
+Client tests, in `client`: `npm test`, and `npm run test:ai`, `test:onboarding` and `test:data-api`, which `npm test` leaves out.
+The tests of the findings fail on purpose: `npm run test:findings`.
 
 Smoke flows (API running, client on 3200; set `CB_CHROMIUM` if Playwright's own browser is not installed):
 

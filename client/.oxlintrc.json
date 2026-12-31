@@ -3,6 +3,12 @@
   "plugins": [
     "react"
   ],
+  "jsPlugins": [
+    {
+      "name": "re-runes",
+      "specifier": "@re-runes/react/eslint"
+    }
+  ],
   "env": {
     "browser": true,
     "builtin": true,
@@ -41,6 +47,8 @@
       }
     ],
     "no-use-before-define": "off",
+    "re-runes/no-factory-in-render": "error",
+    "re-runes/no-snapshot-mutation": "error",
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/incompatible-library": "off",
