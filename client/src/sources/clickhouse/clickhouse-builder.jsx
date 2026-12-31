@@ -17,10 +17,11 @@ import toast from "react-hot-toast";
 import { LuChevronsRight } from "react-icons/lu";
 import { useParams } from "react-router";
 
+import { selectConnections } from "../../slices/connection.rune";
 import { createVariableBinding, runDataRequest, selectDataRequests, updateVariableBinding } from "../../slices/dataset";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import { useTheme } from "../../modules/ThemeContext";
-import { getConnection } from "../../slices/connection";
+import { getConnection } from "../../slices/connection.rune";
 import QueryResultsTable from "../../containers/AddChart/components/QueryResultsTable";
 import DataTransform from "../../containers/Dataset/DataTransform";
 import SqlAceEditor from "../../components/SqlAceEditor";
@@ -66,7 +67,7 @@ function ClickHouseBuilder(props) {
   const params = useParams();
   const dispatch = useDispatch();
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
-  const storedConnection = useSelector((state) => state.connection.data.find((c) => c.id === dataRequest?.connection_id));
+  const storedConnection = selectConnections().find((c) => c.id === dataRequest?.connection_id);
   const team = useSelector(selectTeam);
   const connection = storedConnection?.id ? { ...initialConnection, ...storedConnection } : initialConnection;
 
@@ -147,10 +148,10 @@ function ClickHouseBuilder(props) {
             setRequestSuccess(true);
           }          
 
-          await dispatch(getConnection({
+          await getConnection.run({
             team_id: team?.id,
             connection_id: dr.connection_id,
-          }));
+          });
 
           setRequestLoading(false);
         })

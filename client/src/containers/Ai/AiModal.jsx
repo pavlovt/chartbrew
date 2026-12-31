@@ -11,7 +11,7 @@ import { selectTeam } from "../../slices/team";
 import { selectUser } from "../../slices/user";
 import { selectCharts } from "../../slices/chart";
 import { selectProjects } from "../../slices/project";
-import { selectConnections } from "../../slices/connection";
+import { selectConnections } from "../../slices/connection.rune";
 import { selectDatasetsNoDrafts } from "../../slices/dataset";
 import PixelLoader from "../../components/PixelLoader";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
@@ -85,7 +85,7 @@ function AiModal({ isOpen, onClose }) {
   const routeContextSeedRef = useRef("");
   const projects = useSelector(selectProjects);
   const charts = useSelector(selectCharts);
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
   const datasets = useSelector(selectDatasetsNoDrafts);
   const teamRole = team?.TeamRoles?.find((role) => role.user_id === user.id)?.role;
   const isTeamAdmin = canAccess("teamAdmin", user.id, team?.TeamRoles);

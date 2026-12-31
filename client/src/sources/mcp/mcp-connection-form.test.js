@@ -16,6 +16,10 @@ function setup(overrides = {}) {
     id: 42, name: "MCP", host: "https://new.example/mcp",
     authentication: { type: "bearer", token: "new-token" },
   };
+  const answered = async (request) => {
+    calls.push(["test", request]);
+    return { ok: true, status: 200, text: async () => '{"discovery":{"tools":[]}}' };
+  };
   const context = {
     testLoading: false, saveLoading: false, oauthLoading: false,
     validate: () => true,
@@ -28,12 +32,8 @@ function setup(overrides = {}) {
       calls.push(["save", payload]);
       return { id: 42 };
     },
-    testSavedConnection: (args) => ({ type: "saved", ...args }),
-    testRequest: (args) => ({ type: "unsaved", ...args }),
-    dispatch: async (action) => {
-      calls.push(["test", action]);
-      return { payload: { ok: true, status: 200, text: async () => '{"discovery":{"tools":[]}}' } };
-    },
+    testSavedConnection: { run: (args) => answered({ type: "saved", ...args }) },
+    testRequest: { run: (args) => answered({ type: "unsaved", ...args }) },
     parseConnectionTestBody: () => ({ message: "Connected" }),
     applyDiscovery: (discovery) => calls.push(["discovery", discovery]),
     ...overrides,

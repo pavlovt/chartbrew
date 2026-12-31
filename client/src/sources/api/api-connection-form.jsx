@@ -19,14 +19,14 @@ import {
 } from "@heroui/react";
 import { v4 as uuid } from "uuid";
 import AceEditor from "../../components/CodeEditor";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { LuEye, LuEyeOff, LuPlus, LuX } from "react-icons/lu";
 
 import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
-import { testRequest } from "../../slices/connection";
+import { testRequest } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 
@@ -68,7 +68,6 @@ function ApiConnectionForm(props) {
 
   const { isDark } = useTheme();
   const initRef = useRef(null);
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
 
   useEffect(() => {
@@ -106,10 +105,10 @@ function ApiConnectionForm(props) {
 
   const _onTestRequest = (data) => {
     const newTestResult = {};
-    return dispatch(testRequest({ team_id: team.id, connection: data }))
+    return testRequest.run({ team_id: team.id, connection: data })
       .then(async (response) => {
-        newTestResult.status = response.payload.status;
-        newTestResult.body = await response.payload.text();
+        newTestResult.status = response.status;
+        newTestResult.body = await response.text();
 
         try {
           newTestResult.body = JSON.parse(newTestResult.body);

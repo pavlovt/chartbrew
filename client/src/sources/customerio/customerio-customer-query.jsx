@@ -6,9 +6,9 @@ import {
 } from "@heroui/react";
 import { isEqual } from "lodash";
 import { LuCheck, LuCloud, LuFolder, LuUser, LuWrench, LuX } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
-import { runSourceAction } from "../../slices/connection";
+import { runSourceAction } from "../../slices/connection.rune";
 import determineType from "../../modules/determineType";
 import Container from "../../components/Container";
 import Row from "../../components/Row";
@@ -43,7 +43,6 @@ function CustomerQuery(props) {
   const [loading, setLoading] = useState(false);
   const [mainOperation, setMainOperation] = useState("and");
 
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
   const initRef = useRef(false);
 
@@ -52,13 +51,12 @@ function CustomerQuery(props) {
       initRef.current = true;
       // get segments
       setLoading(true);
-      dispatch(runSourceAction({
+      runSourceAction.run({
         team_id: team?.id,
         connection_id: connectionId,
         action: "getAllSegments"
-      }))
-        .then((data) => {
-          const segmentData = data.payload;
+      })
+        .then((segmentData) => {
           const segmentOptions = segmentData.map((segment) => {
             return {
               text: segment.name,

@@ -9,11 +9,11 @@ import {
   TextField,
 } from "@heroui/react";
 import { LuEye, LuEyeOff } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
 import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
-import { testRequest } from "../../slices/connection";
+import { testRequest } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 const STRIPE_API_HOST = "https://api.stripe.com/v1";
@@ -35,7 +35,6 @@ function StripeConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
   const [keyVisible, setKeyVisible] = useState(false);
 
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
 
   useEffect(() => {
@@ -91,12 +90,12 @@ function StripeConnectionForm(props) {
 
     setTestLoading(true);
     setTestResult(null);
-    dispatch(testRequest({ team_id: team?.id, connection: _buildConnection(true) }))
+    testRequest.run({ team_id: team?.id, connection: _buildConnection(true) })
       .then(async (response) => {
-        const body = await response.payload.text();
+        const body = await response.text();
         setTestResult({
-          status: response.payload.status,
-          ok: response.payload.ok,
+          status: response.status,
+          ok: response.ok,
           body,
         });
       })

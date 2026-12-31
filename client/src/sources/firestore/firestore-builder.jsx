@@ -21,7 +21,7 @@ import { useParams } from "react-router";
 
 import {
   getConnection, testRequest,
-} from "../../slices/connection";
+} from "../../slices/connection.rune";
 import fieldFinder from "../../modules/fieldFinder";
 import { secondary } from "../../config/colors";
 import determineType from "../../modules/determineType";
@@ -145,9 +145,9 @@ function FirestoreBuilder(props) {
       return;
     }
 
-    dispatch(getConnection({ team_id: team?.id, connection_id: connection.id }))
-      .then((data) => {
-        _onFetchCollections(data.payload);
+    getConnection.run({ team_id: team?.id, connection_id: connection.id })
+      .then((found) => {
+        _onFetchCollections(found);
       })
       .catch(() => {});
   }, [connection?.id, dataRequest?.dataset_id, params.datasetId, team?.id]);
@@ -374,14 +374,14 @@ function FirestoreBuilder(props) {
         });
     }
 
-    return dispatch(testRequest({ team_id: team?.id, connection: conn }))
-      .then((data) => {
-        if (data?.error) {
+    return testRequest.run({ team_id: team?.id, connection: conn })
+      .then((response) => {
+        if (!response) {
           setCollectionsLoading(false);
           return;
         }
         
-        return data?.payload?.json();
+        return response.json();
       })
       .then((data) => {
         if (data) {

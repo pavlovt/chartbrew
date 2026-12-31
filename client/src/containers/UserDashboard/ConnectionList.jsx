@@ -1,7 +1,7 @@
 import { Avatar, Button, Card, Checkbox, Chip, Dropdown, InputGroup, Label, Modal, TextField, Tooltip } from "@heroui/react"
 import React, { useState } from "react"
 import { LuCopy, LuEllipsis, LuInfo, LuLayers, LuPencilLine, LuPlug, LuPlus, LuSearch, LuTags, LuTrash } from "react-icons/lu"
-import { useDispatch, useSelector } from "react-redux"
+import { useSelector } from "react-redux"
 import { Link, useNavigate } from "react-router"
 import { toast } from "react-hot-toast"
 
@@ -9,7 +9,7 @@ import { selectTeam } from "../../slices/team"
 import canAccess from "../../config/canAccess"
 import { selectUser } from "../../slices/user"
 import getConnectionLogo from "../../modules/getConnectionLogo"
-import { duplicateConnection, removeConnection, saveConnection, selectConnections } from "../../slices/connection"
+import { duplicateConnection, removeConnection, saveConnection, selectConnections } from "../../slices/connection.rune"
 import { useTheme } from "../../modules/ThemeContext"
 import { selectProjects } from "../../slices/project"
 import { selectDatasets } from "../../slices/dataset"
@@ -29,12 +29,11 @@ function ConnectionList() {
 
   const team = useSelector(selectTeam);
   const user = useSelector(selectUser);
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
   const projects = useSelector(selectProjects);
   const datasets = useSelector(selectDatasets);
   
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { isDark } = useTheme();
 
   const _canAccess = (role, teamRoles) => {
@@ -56,10 +55,10 @@ function ConnectionList() {
 
     const projectIds = connectionToEdit.project_ids || [];
 
-    await dispatch(saveConnection({
+    await saveConnection.run({
       team_id: team.id,
       connection: { id: connectionToEdit.id, project_ids: projectIds },
-    }));
+    });
 
     setModifyingConnection(false);
     setConnectionToEdit(null);
@@ -80,11 +79,11 @@ function ConnectionList() {
 
   const _onDeleteConnection = () => {
     setDeletingConnection(true);
-    dispatch(removeConnection({
+    removeConnection.run({
       team_id: team.id,
       connection_id: connectionToDelete.id,
       removeDatasets: deleteRelatedDatasets
-    }))
+    })
       .then(() => {
         setDeletingConnection(false);
         setConnectionToDelete(null);
@@ -114,17 +113,17 @@ function ConnectionList() {
     }
 
     setDuplicateLoading(true);
-    dispatch(duplicateConnection({
+    duplicateConnection.unwrap({
       team_id: team.id,
       connection_id: connection.id,
       name: duplicateName,
-    }))
-      .then((response) => {
-        if (response?.error) {
-          toast.error("Failed to duplicate connection");
-        }
-        else {
+    })
+      .then(() => true, () => false)
+      .then((duplicated) => {
+        if (duplicated) {
           toast.success("Connection duplicated successfully");
+        } else {
+          toast.error("Failed to duplicate connection");
         }
 
         setDuplicateLoading(false);

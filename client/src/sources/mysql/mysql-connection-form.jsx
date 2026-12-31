@@ -19,14 +19,14 @@ import {
 } from "@heroui/react";
 import AceEditor from "../../components/CodeEditor";
 import { LuChevronRight, LuCircleCheck, LuExternalLink, LuUpload } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
 import Text from "../../components/Text";
 import Container from "../../components/Container";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Row from "../../components/Row";
 import { useTheme } from "../../modules/ThemeContext";
-import { testRequest, testRequestWithFiles } from "../../slices/connection";
+import { testRequest, testRequestWithFiles } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 import { hasSshCredential, stripEmptySshSecrets } from "../shared/sql/sshSecrets";
 
@@ -75,7 +75,6 @@ function MysqlConnectionForm(props) {
   });
 
   const { isDark } = useTheme();
-  const dispatch = useDispatch();
   const initRef = useRef(null);
   const team = useSelector(selectTeam);
 
@@ -115,17 +114,17 @@ function MysqlConnectionForm(props) {
     }
 
     if ((data.ssl && sslCerts.sslCa) || (data.useSsh && sshFiles.sshPrivateKey)) {
-      response = await dispatch(testRequestWithFiles({
+      response = await testRequestWithFiles.run({
         team_id: team.id,
         connection: data,
         files
-      }));
+      });
     } else {
-      response = await dispatch(testRequest({ team_id: team.id, connection: data }));
+      response = await testRequest.run({ team_id: team.id, connection: data });
     }
 
-    newTestResult.status = response.payload.status;
-    newTestResult.body = await response.payload.text();
+    newTestResult.status = response.status;
+    newTestResult.body = await response.text();
 
     try {
       newTestResult.body = JSON.parse(newTestResult.body);

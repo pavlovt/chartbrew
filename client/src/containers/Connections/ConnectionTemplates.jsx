@@ -21,7 +21,7 @@ import {
   selectChartTemplatesLoading,
   selectChartTemplateResult,
 } from "../../slices/chartTemplate.rune";
-import { getConnection, selectConnections } from "../../slices/connection";
+import { getConnection, selectConnections } from "../../slices/connection.rune";
 import { getProjects, selectProjects } from "../../slices/project";
 import { selectTeam } from "../../slices/team";
 import { selectUser } from "../../slices/user";
@@ -37,7 +37,7 @@ function ConnectionTemplates() {
 
   const team = useSelector(selectTeam);
   const user = useSelector(selectUser);
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
   const projects = useSelector(selectProjects);
   const templates = selectChartTemplates();
   const result = selectChartTemplateResult();
@@ -53,7 +53,7 @@ function ConnectionTemplates() {
 
   useEffect(() => {
     if (team?.id && params.connectionId) {
-      dispatch(getConnection({ team_id: team.id, connection_id: params.connectionId }));
+      getConnection.run({ team_id: team.id, connection_id: params.connectionId });
       dispatch(getProjects({ team_id: team.id }));
     }
   }, [dispatch, params.connectionId, team?.id]);

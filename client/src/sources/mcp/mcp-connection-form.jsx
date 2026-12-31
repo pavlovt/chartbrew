@@ -30,7 +30,7 @@ import {
   LuTrash2,
   LuTriangleAlert,
 } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 
@@ -42,7 +42,7 @@ import {
   runSourceAction,
   testRequest,
   testSavedConnection,
-} from "../../slices/connection";
+} from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 import { getMcpConnectionPayload } from "./mcp-connection.utils";
 import { saveAndStartMcpOAuth } from "./mcp-oauth";
@@ -335,7 +335,6 @@ function McpConnectionForm({ editConnection, catalogueEntry, onComplete, addErro
   const [savingApprovals, setSavingApprovals] = useState({});
   const [allowAllLoading, setAllowAllLoading] = useState(false);
 
-  const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const { isDark } = useTheme();
@@ -436,10 +435,9 @@ function McpConnectionForm({ editConnection, catalogueEntry, onComplete, addErro
           return;
         }
       }
-      const action = editConnection?.id
-        ? await dispatch(testSavedConnection({ team_id: team.id, connection_id: editConnection.id }))
-        : await dispatch(testRequest({ team_id: team.id, connection: buildConnection() }));
-      const response = action.payload;
+      const response = editConnection?.id
+        ? await testSavedConnection.run({ team_id: team.id, connection_id: editConnection.id })
+        : await testRequest.run({ team_id: team.id, connection: buildConnection() });
       const raw = await response.text();
       const parsed = parseConnectionTestBody(raw);
       const details = parsed.details
@@ -489,11 +487,11 @@ function McpConnectionForm({ editConnection, catalogueEntry, onComplete, addErro
         existingConnection: editConnection?.authentication?.type === "oauth"
           && connection.host.trim() === editConnection.host ? editConnection : null,
         save: () => onComplete(buildConnection({ includeApprovals: !editConnection?.id })),
-        startOAuth: async (connectionId) => dispatch(runSourceAction({
+        startOAuth: async (connectionId) => runSourceAction.unwrap({
           team_id: team.id,
           connection_id: connectionId,
           action: "startOAuth",
-        })).unwrap(),
+        }),
       });
       window.location.assign(url);
     } catch (error) {
@@ -590,7 +588,7 @@ function McpConnectionForm({ editConnection, catalogueEntry, onComplete, addErro
     }
 
     const persist = async () => {
-      const action = await dispatch(runSourceAction({
+      const answer = await runSourceAction.run({
         team_id: team.id,
         connection_id: editConnection.id,
         action: "updateToolApproval",
@@ -598,11 +596,11 @@ function McpConnectionForm({ editConnection, catalogueEntry, onComplete, addErro
           toolName: tool.name,
           enabled,
         },
-      }));
-      if (!action.payload?.approval) {
-        throw new Error(action.payload?.error || action.payload?.message || "Could not update tool permissions");
+      });
+      if (!answer?.approval) {
+        throw new Error(answer?.error || answer?.message || "Could not update tool permissions");
       }
-      finishApproval(action.payload.approval);
+      finishApproval(answer.approval);
       toast.success(`Access ${enabled ? "enabled" : "disabled"} for ${tool.title || tool.name}`);
     };
 
@@ -649,12 +647,12 @@ function McpConnectionForm({ editConnection, catalogueEntry, onComplete, addErro
     }
     setAllowAllLoading(true);
     try {
-      const result = await dispatch(runSourceAction({
+      const result = await runSourceAction.unwrap({
         team_id: team.id,
         connection_id: editConnection.id,
         action: "updateToolApproval",
         params: { toolNames: toolsToAllow.map((tool) => tool.name), enabled: true },
-      })).unwrap();
+      });
       if (!result?.allowedTools) throw new Error("Missing approvals");
       setConnection((current) => ({
         ...current,

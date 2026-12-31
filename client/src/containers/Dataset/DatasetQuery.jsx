@@ -18,7 +18,7 @@ import { cloneDeep, findIndex } from "lodash";
 import moment from "moment";
 import toast from "react-hot-toast";
 
-import { getTeamConnections, selectConnections } from "../../slices/connection";
+import { getTeamConnections, selectConnections } from "../../slices/connection.rune";
 import {
   updateDataset, createDataRequest, updateDataRequest, deleteDataRequest, runDataRequest,
   selectDataRequests,
@@ -55,7 +55,7 @@ function DatasetQuery(props) {
   const initRef = useRef(null);
 
   const stateDataRequests = useSelector((state) => selectDataRequests(state, parseInt(params.datasetId, 10))) || [];
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
   const projects = useSelector(selectProjects);
   const team = useSelector(selectTeam);
@@ -156,7 +156,7 @@ function DatasetQuery(props) {
     if (!createMode || !team?.id || connectionListInitRef.current) return;
 
     connectionListInitRef.current = true;
-    dispatch(getTeamConnections({ team_id: team.id }));
+    getTeamConnections.run({ team_id: team.id });
   }, [createMode, dispatch, team?.id]);
 
   const _updateDataRequest = (newData) => {

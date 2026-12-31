@@ -39,7 +39,7 @@ import Home from "./Home/Home";
 import Activity from "./Activity/Activity";
 import ObservationDetail from "./Observation/ObservationDetail";
 import { getDatasets } from "../slices/dataset";
-import { getTeamConnections } from "../slices/connection";
+import { getTeamConnections } from "../slices/connection.rune";
 import SharedChart from "./SharedChart";
 import Report from "./PublicDashboard/Report";
 import { Button, Modal } from "@heroui/react";
@@ -217,7 +217,7 @@ function Main(props) {
           navigate(`/start?team=${selectedTeam.id}`, { replace: true });
           return;
         }
-        dispatch(getTeamConnections({ team_id: selectedTeam.id }));
+        getTeamConnections.run({ team_id: selectedTeam.id });
         dispatch(getDatasets({ team_id: selectedTeam.id }));
       }
     }

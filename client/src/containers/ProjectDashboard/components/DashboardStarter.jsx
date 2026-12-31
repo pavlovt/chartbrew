@@ -29,7 +29,7 @@ import {
   createChart,
   runQuery,
 } from "../../../slices/chart";
-import { selectConnections } from "../../../slices/connection";
+import { selectConnections } from "../../../slices/connection.rune";
 import { selectDatasetsNoDrafts } from "../../../slices/dataset";
 import { showAiModal } from "../../../slices/ui.rune";
 import { chartColors } from "../../../config/colors";
@@ -257,7 +257,7 @@ function DashboardStarter({
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
   const datasets = useSelector(selectDatasetsNoDrafts);
   const { isDark } = useTheme();
 

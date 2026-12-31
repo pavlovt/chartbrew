@@ -19,7 +19,7 @@ import {
   selectDataRequests,
   updateVariableBinding,
 } from "../../slices/dataset";
-import { runSourceAction } from "../../slices/connection";
+import { runSourceAction } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 import { JiraBuilderProvider } from "./components/jira-builder-context";
 import JiraConfigStep from "./components/jira-config-step";
@@ -309,12 +309,12 @@ function JiraBuilder(props) {
   const runJiraAction = (action, actionParams = {}) => {
     if (!team?.id || !connectionId) return Promise.resolve([]);
 
-    return dispatch(runSourceAction({
+    return runSourceAction.unwrap({
       team_id: team.id,
       connection_id: connectionId,
       action,
       params: actionParams,
-    })).unwrap().then((result) => {
+    }).then((result) => {
       if (Array.isArray(result)) return result;
       if (result?.error) throw new Error(result.error);
       return [];

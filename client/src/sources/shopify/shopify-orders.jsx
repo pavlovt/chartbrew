@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Table } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
-import { runSourceAction } from "../../slices/connection";
+import { runSourceAction } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 function ShopifyOrders({ connectionId, limit }) {
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
   const [orders, setOrders] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -17,11 +16,11 @@ function ShopifyOrders({ connectionId, limit }) {
     setLoading(true);
     setError(false);
     try {
-      const rows = await dispatch(runSourceAction({
+      const rows = await runSourceAction.unwrap({
         team_id: team.id,
         connection_id: connectionId,
         action: "previewOrders",
-      })).unwrap();
+      });
       if (!Array.isArray(rows)) throw new Error();
       setOrders(rows.slice(0, limit));
     } catch {

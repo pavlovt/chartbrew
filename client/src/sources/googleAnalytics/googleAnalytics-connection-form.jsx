@@ -9,7 +9,7 @@ import {
 import AceEditor from "../../components/CodeEditor";
 import cookie from "react-cookies";
 import { FaGoogle } from "react-icons/fa";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { LuRefreshCw } from "react-icons/lu";
 
 import { API_HOST } from "../../config/settings";
@@ -18,7 +18,7 @@ import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
 import Row from "../../components/Row";
 import { useTheme } from "../../modules/ThemeContext";
-import { testRequest } from "../../slices/connection";
+import { testRequest } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 /*
@@ -38,7 +38,6 @@ function GaConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
 
   const { isDark } = useTheme();
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
 
   useEffect(() => {
@@ -47,10 +46,10 @@ function GaConnectionForm(props) {
 
   const _onTestRequest = (data) => {
     const newTestResult = {};
-    return dispatch(testRequest({ team_id: team?.id, connection: data }))
+    return testRequest.run({ team_id: team?.id, connection: data })
       .then(async (response) => {
-        newTestResult.status = response.payload.status;
-        newTestResult.body = await response.payload.text();
+        newTestResult.status = response.status;
+        newTestResult.body = await response.text();
 
         try {
           newTestResult.body = JSON.parse(newTestResult.body);

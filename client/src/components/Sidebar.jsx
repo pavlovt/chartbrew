@@ -13,7 +13,7 @@ import { cn } from "../modules/utils"
 import { useTheme } from "../modules/ThemeContext"
 import canAccess from "../config/canAccess"
 import { getBusinessProfileLogo, getTeamMembers, saveActiveTeam, selectTeam, selectTeams } from "../slices/team"
-import { clearConnections } from "../slices/connection"
+import { clearConnections } from "../slices/connection.rune"
 import { clearDatasets, getDatasets } from "../slices/dataset"
 import { showFeedbackModal } from "../slices/ui.rune"
 import { logout } from "../slices/user"
@@ -124,7 +124,7 @@ function Sidebar({ collapsed }) {
     if (!team) return;
 
     dispatch(saveActiveTeam(team));
-    dispatch(clearConnections());
+    clearConnections();
     dispatch(clearDatasets());
     dispatch(getTeamMembers({ team_id: team.id }));
     dispatch(getDatasets({ team_id: team.id }));

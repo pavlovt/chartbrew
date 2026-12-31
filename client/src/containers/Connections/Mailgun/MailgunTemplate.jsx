@@ -6,7 +6,7 @@ import {
 import _ from "lodash";
 import cookie from "react-cookies";
 import { LuArrowLeft, LuArrowRight, LuArrowUp, LuCheckCheck, LuExternalLink, LuPlus, LuX } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
 import { createProject, generateDashboard } from "../../../slices/project";
@@ -14,7 +14,7 @@ import { API_HOST } from "../../../config/settings";
 import Text from "../../../components/Text";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import Row from "../../../components/Row";
-import { selectConnections } from "../../../slices/connection";
+import { selectConnections } from "../../../slices/connection.rune";
 
 const countryOptions = [{
   key: "eu", value: "eu", text: "🇪🇺 Europe", flag: "eu"
@@ -40,7 +40,7 @@ function MailgunTemplate(props) {
   const [selectedConnection, setSelectedConnection] = useState(null);
   const [formVisible, setFormVisible] = useState(true);
 
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
 
   const dispatch = useDispatch();
   const navigate = useNavigate();

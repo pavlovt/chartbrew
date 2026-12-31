@@ -8,7 +8,7 @@ import {
 } from "@heroui/react";
 import AceEditor from "../../components/CodeEditor";
 import { useDropzone } from "react-dropzone";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { LuCode, LuExternalLink, LuFileCode2 } from "react-icons/lu";
 
 import { blue } from "../../config/colors";
@@ -18,7 +18,7 @@ import Row from "../../components/Row";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import { semanticColors } from "../../lib/themeTokens";
-import { testRequest } from "../../slices/connection";
+import { testRequest } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 /*
@@ -39,7 +39,6 @@ function FirestoreConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
 
   const { isDark } = useTheme();
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
 
   useEffect(() => {
@@ -126,10 +125,10 @@ function FirestoreConnectionForm(props) {
 
   const _onTestRequest = (data) => {
     const newTestResult = {};
-    return dispatch(testRequest({ team_id: team?.id, connection: data }))
+    return testRequest.run({ team_id: team?.id, connection: data })
       .then(async (response) => {
-        newTestResult.status = response.payload.status;
-        newTestResult.body = await response.payload.text();
+        newTestResult.status = response.status;
+        newTestResult.body = await response.text();
 
         try {
           newTestResult.body = JSON.parse(newTestResult.body);

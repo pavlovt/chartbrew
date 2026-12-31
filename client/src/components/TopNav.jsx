@@ -9,6 +9,7 @@ import {
 } from "react-icons/lu";
 import { Badge, Breadcrumbs, Button, Chip, Popover, Separator } from "@heroui/react";
 
+import { selectConnections } from "../slices/connection.rune";
 import { selectSidebarCollapsed, toggleAiModal, toggleSidebar } from "../slices/ui.rune";
 import { selectTeam } from "../slices/team";
 import { selectProject } from "../slices/project";
@@ -65,7 +66,7 @@ function TopNav() {
   const team = useSelector(selectTeam);
   const project = useSelector(selectProject);
   const chart = useSelector((state) => selectChart(state, params.chartId));
-  const connection = useSelector((state) => state.connection.data.find((item) => `${item.id}` === `${params.connectionId}`));
+  const connection = selectConnections().find((item) => `${item.id}` === `${params.connectionId}`);
   const dataset = useSelector((state) => state.dataset.data.find((item) => `${item.id}` === `${params.datasetId}`));
   const integrations = selectIntegrations();
   const [newsItems, setNewsItems] = useState([]);

@@ -37,7 +37,7 @@ import {
 } from "../../slices/dataset";
 import {
   getConnection,
-} from "../../slices/connection";
+} from "../../slices/connection.rune";
 import Container from "../../components/Container";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import VariableSettingsDrawer from "../../components/VariableSettingsDrawer";
@@ -248,13 +248,13 @@ function ApiBuilder(props) {
       return;
     }
 
-    dispatch(getConnection({ team_id: team.id, connection_id: connection.id }))
-      .then((data) => {
-        if (data.payload) {
+    getConnection.run({ team_id: team.id, connection_id: connection.id })
+      .then((found) => {
+        if (found) {
           setBuilderMetadata({
-            host: data.payload.host || connection?.host || "",
-            globalHeaders: _normalizeGlobalHeaders(data.payload.options, true),
-            hasGlobalHeaders: Array.isArray(data.payload.options) && data.payload.options.length > 0,
+            host: found.host || connection?.host || "",
+            globalHeaders: _normalizeGlobalHeaders(found.options, true),
+            hasGlobalHeaders: Array.isArray(found.options) && found.options.length > 0,
           });
         }
       })

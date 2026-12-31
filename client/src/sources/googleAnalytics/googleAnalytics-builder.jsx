@@ -18,7 +18,7 @@ import { useParams } from "react-router";
 import { getDataRequestBuilderMetadata, runDataRequest, selectDataRequests } from "../../slices/dataset";
 import {
   testRequest, getConnection,
-} from "../../slices/connection";
+} from "../../slices/connection.rune";
 import { getMetadata } from "./googleAnalytics-api";
 import { secondary } from "../../config/colors";
 import Row from "../../components/Row";
@@ -111,9 +111,9 @@ function GaBuilder(props) {
         return;
       }
 
-      dispatch(getConnection({ team_id: team?.id, connection_id: connection.id }))
-        .then((data) => {
-          _onFetchAccountData(data.payload);
+      getConnection.run({ team_id: team?.id, connection_id: connection.id })
+        .then((found) => {
+          _onFetchAccountData(found);
           setMetadataLoaded(true);
         })
         .catch(() => {});
@@ -338,9 +338,9 @@ function GaBuilder(props) {
 
   const _onFetchAccountData = (conn) => {
     setCollectionsLoading(true);
-    return dispatch(testRequest({ team_id: team?.id, connection: conn }))
-      .then((data) => {
-        return data.payload.json();
+    return testRequest.run({ team_id: team?.id, connection: conn })
+      .then((response) => {
+        return response.json();
       })
       .then((data) => {
         setCollectionsLoading(false);

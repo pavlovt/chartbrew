@@ -10,7 +10,7 @@ import toast from "react-hot-toast";
 import { LuInfo, LuPlay, LuTrash, LuX, LuVariable } from "react-icons/lu";
 import { useParams } from "react-router";
 
-import { getConnection } from "../../slices/connection";
+import { getConnection } from "../../slices/connection.rune";
 import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import VariableSettingsDrawer from "../../components/VariableSettingsDrawer";
@@ -202,12 +202,12 @@ function RealtimeDbBuilder(props) {
       return;
     }
 
-    dispatch(getConnection({ team_id: team?.id, connection_id: connection.id }))
-      .then((data) => {
-        setConnectionString(data.payload?.connectionString || "");
-        if (data?.payload && data.payload?.firebaseServiceAccount) {
+    getConnection.run({ team_id: team?.id, connection_id: connection.id })
+      .then((found) => {
+        setConnectionString(found?.connectionString || "");
+        if (found?.firebaseServiceAccount) {
           try {
-            setProjectId(JSON.parse(data.payload.firebaseServiceAccount).project_id);
+            setProjectId(JSON.parse(found.firebaseServiceAccount).project_id);
           } catch (error) {
             //
           }

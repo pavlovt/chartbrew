@@ -10,7 +10,7 @@ import { linkedTeamId } from "../../modules/oauthReturn";
 import { relog } from "../../slices/user";
 import { cleanErrors as cleanErrorsAction } from "../../actions/error";
 import { getProjects } from "../../slices/project";
-import { getTeamConnections } from "../../slices/connection";
+import { getTeamConnections } from "../../slices/connection.rune";
 import {
   selectTeam, selectTeams, getTeams, saveActiveTeam, getTeamMembers,
 } from "../../slices/team";
@@ -112,7 +112,7 @@ function UserDashboard(props) {
   useEffect(() => {
     if (team?.id) {
       dispatch(getTeamMembers({ team_id: team.id }));
-      dispatch(getTeamConnections({ team_id: team.id }));
+      getTeamConnections.run({ team_id: team.id });
       dispatch(getProjects({ team_id: team.id }));
       dispatch(getDatasets({ team_id: team.id }));
     }

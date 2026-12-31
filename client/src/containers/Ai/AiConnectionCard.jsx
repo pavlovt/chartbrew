@@ -2,18 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Card } from "@heroui/react";
 import { LuExternalLink } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import PixelLoader from "../../components/PixelLoader";
 
 import { getAiConnectionSetup } from "../../api/ai";
-import { runSourceAction } from "../../slices/connection";
+import { runSourceAction } from "../../slices/connection.rune";
 import { saveAndStartMcpOAuth } from "../../sources/mcp/mcp-oauth";
 import SOURCE_DEFINITIONS, { getSourceDefinitionLogo } from "../../sources/definitions";
 import { canCreateSourceConnections } from "../../sources/sourceAvailability";
 import { useTheme } from "../../modules/ThemeContext";
 
 function AiConnectionCard({ option, teamId, conversationId, onEnsureSaved, onContinue, isLoading }) {
-  const dispatch = useDispatch();
   const { isDark } = useTheme();
   const [current, setCurrent] = useState(option);
   const [error, setError] = useState(null);
@@ -52,10 +50,10 @@ function AiConnectionCard({ option, teamId, conversationId, onEnsureSaved, onCon
       if (result.state === "connected") return;
       const url = await saveAndStartMcpOAuth({
         save: async () => ({ id: result.connection_id }),
-        startOAuth: (connectionId) => dispatch(runSourceAction({
+        startOAuth: (connectionId) => runSourceAction.unwrap({
           team_id: teamId, connection_id: connectionId, action: "startOAuth",
           params: { conversationId: savedId.current },
-        })).unwrap(),
+        }),
       });
       window.location.assign(url);
     } catch (requestError) {

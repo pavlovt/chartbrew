@@ -17,10 +17,10 @@ import {
 } from "date-fns";
 import { DateRangePicker } from "react-date-range";
 import { enGB } from "date-fns/locale";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { LuCalendarDays, LuInfo } from "react-icons/lu";
 
-import { runSourceAction } from "../../slices/connection";
+import { runSourceAction } from "../../slices/connection.rune";
 import { primary, secondary } from "../../config/colors";
 import MessageTypeLabels from "./customerio-message-type-labels";
 import { defaultStaticRanges, defaultInputRanges } from "../../config/dateRanges";
@@ -69,7 +69,6 @@ function CampaignsQuery(props) {
   const [journeyStart, setJourneyStart] = useState(startOfDay(subDays(new Date(), 30)));
   const [journeyEnd, setJourneyEnd] = useState(endOfDay(new Date()));
 
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
 
   const initRef = useRef(false);
@@ -79,13 +78,12 @@ function CampaignsQuery(props) {
       initRef.current = true;
       // get segments
       setLoading(true);
-      dispatch(runSourceAction({
+      runSourceAction.run({
         team_id: team?.id,
         connection_id: connectionId,
         action: "getAllCampaigns"
-      }))
-        .then((data) => {
-          const campaignData = data.payload;
+      })
+        .then((campaignData) => {
           const campaignOptions = campaignData.map((campaign) => {
             return {
               text: campaign.name,
@@ -166,14 +164,13 @@ function CampaignsQuery(props) {
 
   const _fetchActions = (fetchConfig = config) => {
     setActionsLoading(true);
-    dispatch(runSourceAction({
+    runSourceAction.run({
       team_id: team?.id,
       connection_id: connectionId,
       action: "getCampaignActions",
       params: { campaignId: fetchConfig.campaignId }
-    }))
-      .then((data) => {
-        const actions = data.payload;
+    })
+      .then((actions) => {
         setActionsLoading(false);
         setAvailableActions(actions.map((a) => ({
           key: a.id,
@@ -298,7 +295,7 @@ function CampaignsQuery(props) {
 
     setConfig({ ...newConfig, linksMode: "links" });
     setLinksLoading(true);
-    dispatch(runSourceAction({
+    runSourceAction.run({
       team_id: team?.id,
       connection_id: connectionId,
       action: "getCampaignLinks",
@@ -306,9 +303,8 @@ function CampaignsQuery(props) {
         campaignId: newConfig.campaignId,
         actionId: newConfig.requestRoute.indexOf("actions") > -1 ? newConfig.actionId : null,
       },
-    }))
-      .then((data) => {
-        const links = data.payload;
+    })
+      .then((links) => {
         if (links) {
           const newAvailableLinks = links.map((link) => {
             return {

@@ -6,12 +6,12 @@ import {
 } from "@heroui/react";
 import { v4 as uuid } from "uuid";
 import { LuCirclePlus, LuX } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
 import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
-import { testRequest } from "../../slices/connection";
+import { testRequest } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 /*
@@ -33,7 +33,6 @@ function StrapiConnectionForm(props) {
   const [errors, setErrors] = useState({});
   const [testResult, setTestResult] = useState(null); // eslint-disable-line
 
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
 
   useEffect(() => {
@@ -42,10 +41,10 @@ function StrapiConnectionForm(props) {
 
   const _onTestRequest = (data) => {
     const newTestResult = {};
-    return dispatch(testRequest({ team_id: team?.id, connection: data }))
+    return testRequest.run({ team_id: team?.id, connection: data })
       .then(async (response) => {
-        newTestResult.status = response.payload.status;
-        newTestResult.body = await response.payload.text();
+        newTestResult.status = response.status;
+        newTestResult.body = await response.text();
 
         try {
           newTestResult.body = JSON.parse(newTestResult.body);

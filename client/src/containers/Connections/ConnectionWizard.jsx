@@ -13,7 +13,7 @@ import {
 } from "../../sources";
 import { canCreateSourceConnections } from "../../sources/sourceAvailability";
 import { useTheme } from "../../modules/ThemeContext";
-import { addConnection, addFilesToConnection, getConnection, getTeamConnections, saveConnection } from "../../slices/connection";
+import { addConnection, addFilesToConnection, getConnection, getTeamConnections, saveConnection } from "../../slices/connection.rune";
 import { filterConnectionCatalogue, getConnectionCatalogue } from "./connectionCatalogue";
 import HelpBanner from "../../components/HelpBanner";
 import { generateInviteUrl, selectTeam } from "../../slices/team";
@@ -58,7 +58,7 @@ function ConnectionWizard() {
   useEffect(() => {
     if (team?.id && !initRef.current) {
       initRef.current = true;
-      dispatch(getTeamConnections({ team_id: team.id }));
+      getTeamConnections.run({ team_id: team.id });
       dispatch(generateInviteUrl({
         team_id: team.id,
         projects: [],
@@ -83,10 +83,10 @@ function ConnectionWizard() {
   useEffect(() => {
     if (params.connectionId && params.connectionId !== "new" && team?.id && !paramsInitRef.current) {
       paramsInitRef.current = true;
-      dispatch(getConnection({ team_id: team.id, connection_id: params.connectionId }))
-        .then((res) => {
-          if (res?.payload) {
-            setConnectionToEdit(res.payload);
+      getConnection.run({ team_id: team.id, connection_id: params.connectionId })
+        .then((found) => {
+          if (found) {
+            setConnectionToEdit(found);
           }
         });
     }
@@ -123,48 +123,48 @@ function ConnectionWizard() {
 
   const _onAddNewConnection = (data, files) => {
     if (params.connectionId !== "new") {
-      return dispatch(saveConnection({ team_id: team.id, connection: data }))
+      return saveConnection.run({ team_id: team.id, connection: data })
         .then(async (savedConnection) => {
-          if (savedConnection.error || !savedConnection.payload?.id) return false;
+          if (!savedConnection?.id) return false;
           if (files) {
-            await dispatch(addFilesToConnection({ team_id: team.id, connection_id: params.connectionId, files }));
+            await addFilesToConnection.run({ team_id: team.id, connection_id: params.connectionId, files });
           }
 
           toast.success("Connection saved successfully");
-          return savedConnection.payload;
+          return savedConnection;
         })
         .catch(() => {
           return false;
         });
     }
 
-    return dispatch(addConnection({
+    return addConnection.run({
         team_id: team.id,
         connection: { ...data, team_id: team.id }
-      }))
+      })
       .then(async (createdConnection) => {
-        if (createdConnection.error || !createdConnection.payload?.id) {
+        if (!createdConnection?.id) {
           return false;
         }
 
         if (files) {
-          dispatch(addFilesToConnection({ team_id: team.id, connection_id: createdConnection.payload.id, files }));
+          addFilesToConnection.run({ team_id: team.id, connection_id: createdConnection.id, files });
         }
 
         const createdSource = getSourcePlugin(data.subType || data.type);
         if (data.type === "googleAnalytics" || createdSource?.capabilities?.nextSteps?.connectionAfterCreate) {
-          setNewConnection(createdConnection.payload);
-          navigate(`/connections/${createdConnection.payload.id}`);
-          return createdConnection.payload;
+          setNewConnection(createdConnection);
+          navigate(`/connections/${createdConnection.id}`);
+          return createdConnection;
         }
 
         setSelectedType("");
 
-        navigate(`/connections/${createdConnection.payload.id}/templates`);
-        const resp = await dispatch(getConnection({ team_id: team.id, connection_id: createdConnection.payload.id }));
-        setConnectionToEdit(resp.payload);
+        navigate(`/connections/${createdConnection.id}/templates`);
+        const found = await getConnection.run({ team_id: team.id, connection_id: createdConnection.id });
+        setConnectionToEdit(found);
 
-        return createdConnection.payload;
+        return createdConnection;
       })
       .catch(() => {
         return false;

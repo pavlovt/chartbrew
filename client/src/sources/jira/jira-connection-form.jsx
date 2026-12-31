@@ -10,12 +10,12 @@ import {
   TextField,
 } from "@heroui/react";
 import { LuEye, LuEyeOff } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 
 import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
-import { testRequest } from "../../slices/connection";
+import { testRequest } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 function normalizeSiteUrl(value = "") {
@@ -45,7 +45,6 @@ function JiraConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
   const [tokenVisible, setTokenVisible] = useState(false);
 
-  const dispatch = useDispatch();
   const team = useSelector(selectTeam);
   const navigate = useNavigate();
 
@@ -136,12 +135,12 @@ function JiraConnectionForm(props) {
 
     setTestLoading(true);
     setTestResult(null);
-    dispatch(testRequest({ team_id: team?.id, connection: buildConnection() }))
+    testRequest.run({ team_id: team?.id, connection: buildConnection() })
       .then(async (response) => {
-        const body = await response.payload.text();
+        const body = await response.text();
         setTestResult({
-          status: response.payload.status,
-          ok: response.payload.ok,
+          status: response.status,
+          ok: response.ok,
           body,
         });
       })

@@ -29,6 +29,7 @@ import {
   runRequest as runRequestAction,
 } from "../../../actions/dataset";
 import { useParams } from "react-router";
+import { selectConnections } from "../../../slices/connection.rune";
 import {
   findSourceForConnection,
 } from "../../../sources";
@@ -37,9 +38,10 @@ function DatarequestModal(props) {
   const {
     open, onClose, dataset, getDataRequestByDataset,
     createDataRequest, updateDataRequest, chart,
-    connections, deleteDataRequest, updateDataset, responses, stateDataRequests,
+    deleteDataRequest, updateDataset, responses, stateDataRequests,
     datasetResponses, runRequest,
   } = props;
+  const connections = selectConnections();
 
   const [initialising, setInitialising] = useState(false);
   const [dataRequests, setDataRequests] = useState([]);
@@ -484,7 +486,6 @@ DatarequestModal.propTypes = {
   updateDataRequest: PropTypes.func.isRequired,
   requests: PropTypes.array.isRequired,
   chart: PropTypes.object.isRequired,
-  connections: PropTypes.array.isRequired,
   deleteDataRequest: PropTypes.func.isRequired,
   updateDataset: PropTypes.func.isRequired,
   responses: PropTypes.array.isRequired,
@@ -496,7 +497,6 @@ DatarequestModal.propTypes = {
 const mapStateToProps = (state) => {
   return {
     requests: state.dataset.requests,
-    connections: state.connection.data,
     responses: state.dataRequest.responses,
     stateDataRequests: state.dataRequest.data,
     datasetResponses: state.dataset.responses,

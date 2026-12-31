@@ -20,7 +20,7 @@ import CustomTemplates from "../containers/Connections/CustomTemplates/CustomTem
 import Row from "./Row";
 import availableTemplates from "../modules/availableTemplates";
 import SimpleAnalyticsTemplate from "../containers/Connections/SimpleAnalytics/SimpleAnalyticsTemplate";
-import { selectConnections } from "../slices/connection";
+import { selectConnections } from "../slices/connection.rune";
 import ChartMogulTemplate from "../containers/Connections/ChartMogul/ChartMogulTemplate";
 import MailgunTemplate from "../containers/Connections/Mailgun/MailgunTemplate";
 import GaTemplate from "../sources/googleAnalytics/googleAnalytics-template";
@@ -52,7 +52,7 @@ function ProjectForm(props) {
   const team = useSelector(selectTeam);
   const user = useSelector(selectUser);
   const canUseTemplates = canAccess("teamAdmin", user.id, team.TeamRoles);
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
 
   const dispatch = useDispatch();
 

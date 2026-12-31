@@ -35,7 +35,7 @@ import { useNavigate } from "react-router";
 
 import { createFromChartTemplate, getChartTemplate } from "../../slices/chartTemplate.rune";
 import { getProjectCharts } from "../../slices/chart";
-import { runSourceAction } from "../../slices/connection";
+import { runSourceAction } from "../../slices/connection.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import JiraBuilderAutocompleteField from "./components/jira-builder-autocomplete-field";
 
@@ -437,12 +437,12 @@ function JiraTemplateSetup(props) {
   const runJiraAction = (action, actionParams = {}) => {
     if (!teamId || !connection?.id) return Promise.resolve([]);
 
-    return dispatch(runSourceAction({
+    return runSourceAction.unwrap({
       team_id: teamId,
       connection_id: connection.id,
       action,
       params: actionParams,
-    })).unwrap().then((result) => {
+    }).then((result) => {
       if (Array.isArray(result)) return result;
       if (result?.error) throw new Error(result.error);
       return [];

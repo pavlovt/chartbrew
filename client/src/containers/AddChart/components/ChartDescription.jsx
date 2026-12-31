@@ -21,7 +21,7 @@ import availableConnections from "../../../modules/availableConnections";
 import { selectProjects } from "../../../slices/project";
 import { selectTeam } from "../../../slices/team";
 import { selectUser } from "../../../slices/user";
-import { getTeamConnections, selectConnections } from "../../../slices/connection";
+import { getTeamConnections, selectConnections } from "../../../slices/connection.rune";
 import {
   clearChartTemplateResult,
   listChartTemplates,
@@ -96,7 +96,7 @@ function ChartDescription(props) {
   const user = useSelector(selectUser);
   const team = useSelector(selectTeam);
   const projects = useSelector(selectProjects);
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
   const chartTemplates = selectChartTemplates();
   const templateResult = selectChartTemplateResult();
   const datasetLoading = useSelector((state) => state.dataset.loading);
@@ -228,7 +228,7 @@ function ChartDescription(props) {
     listChartTemplates.run({ team_id: team.id });
     setConnectionsReady(false);
     setConnectionError(false);
-    dispatch(getTeamConnections({ team_id: team.id })).unwrap()
+    getTeamConnections.unwrap({ team_id: team.id })
       .catch(() => setConnectionError(true))
       .finally(() => setConnectionsReady(true));
   }, [dispatch, team?.id]);

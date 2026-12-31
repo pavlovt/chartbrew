@@ -6,12 +6,12 @@ import {
 import _ from "lodash";
 import cookie from "react-cookies";
 import { LuArrowLeft, LuArrowRight, LuCheckCheck, LuPlus, LuX } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
 import {
   testRequest, selectConnections,
-} from "../../slices/connection";
+} from "../../slices/connection.rune";
 import { createProject, generateDashboard } from "../../slices/project";
 import { API_HOST } from "../../config/settings";
 import Text from "../../components/Text";
@@ -41,7 +41,7 @@ function GaTemplate(props) {
   const [accountsLoading, setAccountsLoading] = useState(false);
   const accountsRequestId = useRef(0);
 
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -184,9 +184,9 @@ function GaTemplate(props) {
     setAccountsLoading(true);
 
     const connectionObj = connections.filter((c) => c.id === parseInt(value, 10))[0];
-    return dispatch(testRequest({ team_id: teamId, connection: connectionObj }))
-      .then((data) => {
-        return data.payload.json();
+    return testRequest.run({ team_id: teamId, connection: connectionObj })
+      .then((response) => {
+        return response.json();
       })
       .then((data) => {
         setAccountsData(data);

@@ -43,6 +43,10 @@ export const read = (data, ask) => ({
   },
 });
 
+// A reducer's patch of a list from the server. `set()` would drop a load that is on its way, and the list
+// with it: `update()` leaves it running, and its answer replaces the list, as the one of the thunk did.
+export const patch = (data, change) => (data.loading ? data.update(change) : data.set(change(data.current)));
+
 // A thunk that wrote: an `action` of torioki, with `pending` and `error`. `run(input)` never rejects, and
 // gives the answer, or `undefined` after a failure. `unwrap(input)` rejects with what this run threw:
 // `error` of an action is the one of the run that started last, so it cannot tell.

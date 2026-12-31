@@ -5,8 +5,8 @@ import {
   Chip, Autocomplete, Button, EmptyState, Label, ListBox, SearchField, useFilter,
 } from "@heroui/react";
 import { LuActivity, LuX, LuBox } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
-import { runSourceAction } from "../../slices/connection";
+import { useSelector } from "react-redux";
+import { runSourceAction } from "../../slices/connection.rune";
 import { selectTeam } from "../../slices/team";
 
 const activityTypes = [
@@ -135,7 +135,6 @@ function ActivitiesQuery({
   const [hasCustomerIdChanges, setHasCustomerIdChanges] = useState(false);
   const [hasLimitChanges, setHasLimitChanges] = useState(false);
 
-  const dispatch = useDispatch();
   const initRef = useRef(false);
   const team = useSelector(selectTeam);
   
@@ -155,13 +154,12 @@ function ActivitiesQuery({
     if (!initRef.current && connectionId && team?.id) {
       setLoading(true);
       initRef.current = true;
-      dispatch(runSourceAction({
+      runSourceAction.run({
         team_id: team?.id,
         connection_id: connectionId,
         action: "getAllObjectTypes"
-      }))
-        .then((data) => {
-          const objectTypes = data.payload;
+      })
+        .then((objectTypes) => {
           if (objectTypes && Array.isArray(objectTypes)) {
             const customActivityTypes = objectTypes.map((objType) => [
               {

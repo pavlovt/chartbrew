@@ -9,13 +9,13 @@ import {
 import {
   LuArrowLeft, LuArrowRight, LuCheckCheck, LuDatabase, LuTrash, LuX,
 } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 
 import { generateDashboard } from "../../../slices/project";
 import Row from "../../../components/Row";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import Text from "../../../components/Text";
-import { selectConnections } from "../../../slices/connection";
+import { selectConnections } from "../../../slices/connection.rune";
 import getConnectionLogo from "../../../modules/getConnectionLogo";
 import { useTheme } from "../../../modules/ThemeContext";
 
@@ -37,7 +37,7 @@ function CustomTemplateForm(props) {
   const [canChangeNewDatasets, setCanChangeNewDatasets] = useState(true);
 
   const dispatch = useDispatch();
-  const connections = useSelector(selectConnections);
+  const connections = selectConnections();
   const { isDark } = useTheme();
 
   useEffect(() => {
