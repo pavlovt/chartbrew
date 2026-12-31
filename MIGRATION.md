@@ -1,8 +1,8 @@
 # Migration to re-runes and torioki
 
-## Status: C1 to C6 done, Redux is removed (repository at `C:\work\chartbrew`)
+## Status: done. C1 to C6, the attacks B1 and B3 to B6, and the review R1 (repository at `C:\work\chartbrew`)
 
-Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
+Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes`.
 
 Done:
 - G1 to G4: the app runs with its own database and Redis, `MIGRATION-BASELINE.md`, smoke flows, `MIGRATION-INVENTORY.md`.
@@ -230,6 +230,23 @@ on a build of `master` at 3210. `late.mjs`, `team.mjs` and `cache.mjs` run the r
 
 Not read in full by the hunt: most of the `dataset`, `project`, `template`, `connection`, `team` and `publicDashboard` slices,
 and most of the `.run` and `.unwrap` callers in the screens.
+
+## R1: independent review of the port
+
+Verdict: a careful, faithful and well-tested port, with no visible regression in current Chromium. The answers to its remarks:
+
+| Remark | Answer |
+|---|---|
+| `AbortSignal.any` stopped every request in Safari before 17.4, Chrome before 116, Firefox before 124 | Fixed (`either` in `api.rune.js`, with a test); torioki's own use is C-25. Not tried in a real old browser. |
+| A list was not asked for again after going back to an earlier source | Fixed in `read()`, with a test; the library's side is C-24. |
+| `unwrap` can resolve with `undefined` when the last reader leaves | The library's (C-13). Cannot happen in the app today. |
+| A chart save in flight at sign-out was sent twice | Fixed (`api/chartHistory.js`); no test of its own. |
+| Test gaps: `api.invalidate()`, `staleTime`, `keepPrevious` not noticed by a test; one abort assertion weaker | The no-reader path now has a test. The rest declined: the assertion follows a real change (`ProjectBoard.jsx`), the others are left as gaps. |
+| Five workarounds, all commented and recorded | No change: C-5, C-10, C-15, C-18, C-19, C-20. |
+| `cache: false`, `invalidates: false` and hand patches, not the style of the docs | Declined for a port (C-7). |
+| Small things, the same on `master` | Declined. |
+
+Not read by the review: about 100 of the 165 changed callers beyond a mechanical comparison.
 
 ## App bugs found before the migration (present on `master`)
 

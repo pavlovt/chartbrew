@@ -180,3 +180,12 @@ test("an alert made during a first load that then fails is not lost", async (t) 
   assert.equal(await list, undefined);
   assert.deepEqual(types(selectAlerts()), ["anomaly"]);
 });
+
+test("the alerts of an earlier chart are asked for again, with no component that reads them", async () => {
+  const { calls, getChartAlerts, stop } = await setup();
+  stop();
+  // The resource stops after a tick; a load before that is cut off (C-13).
+  await wait(10);
+  for (const chart of [CHART, OTHER, CHART]) await getChartAlerts.run(chart);
+  assert.deepEqual(calls.map((call) => call.path.split("/")[4]), ["5", "6", "5"]);
+});

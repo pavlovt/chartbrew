@@ -17,9 +17,21 @@ const isEmpty = async (response) => {
 // Ends the requests of a user who leaves: a late answer would sign them in again, or show the next user their data.
 let visit = new AbortController();
 
+// `AbortSignal.any` is missing before Safari 17.4, Chrome 116 and Firefox 124. Without it, the listeners
+// of a visit are kept until the user leaves.
+const either = (...signals) => {
+  if (AbortSignal.any) return AbortSignal.any(signals);
+  const both = new AbortController();
+  signals.forEach((signal) => {
+    if (signal.aborted) both.abort(signal.reason);
+    else signal.addEventListener("abort", () => both.abort(signal.reason), { once: true });
+  });
+  return both.signal;
+};
+
 export const api = createClient({
   baseURL: API_HOST,
-  fetch: (request) => fetch(new Request(request, { signal: AbortSignal.any([request.signal, visit.signal]) })),
+  fetch: (request) => fetch(new Request(request, { signal: either(request.signal, visit.signal) })),
   headers: () => ({ accept: "application/json", authorization: `Bearer ${getAuthToken()}` }),
   // As `response.json()` of the thunks: an answer that is not JSON is a failure, and not the next list (C-16).
   responseType: "json",
@@ -53,16 +65,18 @@ export function clearVisitor() {
 // A thunk that read. `ask` writes the input where the source of the resource reads it, and the answer is
 // asked for again. `run(input)` is what `dispatch(thunk(input))` was: it never rejects, and gives the data,
 // or `undefined` after a failure. `unwrap(input)` is what `.unwrap()` made of it: it rejects with the failure.
-export const read = (data, ask) => ({
-  run(input) {
+export const read = (data, ask) => {
+  // The `load()` that moves to an earlier source shows its kept answer and sends nothing (C-24). The next one does.
+  const load = (input, options) => {
     ask(input);
-    return data.load();
-  },
-  unwrap(input) {
-    ask(input);
-    return data.load({ throw: true });
-  },
-});
+    const first = data.load(options);
+    return data.loading ? first : data.load(options);
+  };
+  return {
+    run: (input) => load(input),
+    unwrap: (input) => load(input, { throw: true }),
+  };
+};
 
 // A reducer's patch of a list from the server. `set()` would drop a load that is on its way, and the list
 // with it: `update()` leaves it running, and its answer replaces the list, as the one of the thunk did.

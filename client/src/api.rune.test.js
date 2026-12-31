@@ -38,3 +38,22 @@ test("a page of HTML with the status 200 is a failure, as it was for response.js
   globalThis.fetch = async () => new Response("<html></html>", { headers: { "content-type": "text/html" } });
   await assert.rejects(api("/team/1/savedQuery"), (error) => error.kind === "parse" && error.status === 200);
 });
+
+test("in a browser without AbortSignal.any a call is sent, and sign-out still ends it", async () => {
+  const { api, clearVisitor } = await setup();
+  const { any } = AbortSignal;
+  AbortSignal.any = undefined;
+  try {
+    assert.deepEqual(await api("/team"), { ok: true });
+    globalThis.fetch = (request) => new Promise((resolve, reject) => {
+      if (request.signal.aborted) reject(request.signal.reason);
+      else request.signal.addEventListener("abort", () => reject(request.signal.reason));
+    });
+    const sent = api("/user");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    clearVisitor();
+    await assert.rejects(sent);
+  } finally {
+    AbortSignal.any = any;
+  }
+});

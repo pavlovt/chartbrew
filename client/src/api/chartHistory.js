@@ -13,7 +13,9 @@ export async function chartRequest(projectId, chartId, suffix = "", method = "GE
   let response;
   try {
     response = await request(url, options);
-  } catch {
+  } catch (error) {
+    // Ended by sign-out: it must not be sent again, without the token.
+    if (error.name === "AbortError") throw error;
     try {
       response = await request(url, options);
     } catch {

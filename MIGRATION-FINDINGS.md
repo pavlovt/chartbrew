@@ -209,3 +209,20 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - No test: the client tests do not load components. Not seen in the browser (the route leads to the login page without a Shopify code).
 - Blocked: no.
 
+
+## C-24 (bug): `load()` sends nothing when it moves the source to an answer that is kept and fresh
+
+- Library: re-runes (`resource.load()`, with `staleTime`). App: every list read through `read()` with `staleTime: Infinity`; found by the review (R1).
+- What happened: the chart editor went 1, 2, 1 and the alerts of chart 1 were not asked for again; the thunk asked each time.
+- Smallest input: a resource with `staleTime: Infinity`; set the source to A, `load()`, B, `load()`, A, `load()`: two requests, not three.
+- Failing test: `client/test/findings/c24-load-back-to-a-kept-answer.test.js`.
+- Blocked: no. `read()` in `client/src/api.rune.js` calls `load()` once more when the first left nothing loading; test in `slices/alert.rune.test.js`.
+- Change: `load()` should fetch whether or not the source moved, or the docs should say when it does not.
+
+## C-25 (rough): torioki needs `AbortSignal.any` for a `timeout` and for the `signal` of a query
+
+- Library: torioki. App: none today (no `timeout`, no query with a `signal`); found while fixing the app's own use of `AbortSignal.any` (R1).
+- What happened: the port called `AbortSignal.any` for every request, so in Safari before 17.4, Chrome before 116 and Firefox before 124 no call was sent. torioki does the same in the two cases above, and its docs name no oldest browser.
+- Failing test: `client/test/findings/c25-needs-abortsignal-any.test.js`.
+- Blocked: no.
+- Change: join the signals by hand where `AbortSignal.any` is missing, or say which browsers are needed.
