@@ -208,6 +208,18 @@ on a build of `master` at 3210. `late.mjs`, `team.mjs` and `cache.mjs` run the r
 | `/b/…`, `/report/…` and an embedded chart, public and private, as nobody, the first and the second user | The same on both: what is shown, which requests are sent and with whose token. An embedded chart sends none. Back in the app, the second user sees no chart of the public dashboard. |
 | What torioki keeps | Empty after a sign-out. With a changed token and no sign-out it still has the answers of the first user (C-21); no screen was found that shows them. |
 
+## B5: time and memory
+
+| Attack | Result |
+|---|---|
+| 200 navigations, production build | Heap 21.2 to 25.9 MB, then 27.3 and 27.5 MB at 400 and 600. DOM nodes and listeners unchanged. No leak found. |
+| Dev server: edit of a component that reads a rune | Shown at once, no reload, state of the component and the list kept. |
+| Dev server: edit of a rune file | No reload, no console error, but its state is empty: the dashboard list stays empty until a reload, the charts until the dashboard is opened again (C-22). |
+| Dev server: move of a rune file, 43 importers | The page reloads once, no console error. A later edit of the moved file behaves as above. |
+| Source maps, `vite build --sourcemap` | An error thrown in `slices/project.rune.js` maps to its line (134). |
+| Large `$state.raw` chart list (C-15) | 436 ms in 54 searches with 10,000 added rows a chart, 0 ms frozen. Fixed: the charts are frozen. |
+| Dev server warnings "does not follow" | Cause found: the source function of a resource, run inside a render (C-8). |
+
 ## App bugs found before the migration (present on `master`)
 
 1. A pin made while the page loads disappears from the screen: two `relog()` calls (`Main.jsx`, `UserDashboard.jsx`) and the

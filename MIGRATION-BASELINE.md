@@ -69,3 +69,30 @@ were not run again.
 | `client/src/slices` | 49 | 3,557 | 6,288 |
 | `client/src` without `*.test.js` | 225 | 3,877 | 13,116 |
 | `client/src/slices` without `*.test.js` | 33 | 1,704 | 6,048 |
+
+## After the B1 to B5 fixes
+
+Measured on 2026-12-31 on branch `re-runes` at cf7b6d8f, same machine and methods. The columns "Before" and "After C6"
+repeat the numbers above.
+
+| Check | Before | After C6 | After B1 to B5 |
+|---|---|---|---|
+| Client tests in the `test:*` scripts, without `test:findings` | 183 passed, 0 failed | 261 passed, 0 failed | 271 passed, 0 failed |
+| `test:findings` (tests that fail on purpose) | none | 0 passed, 10 failed | 0 passed, 16 failed |
+| `oxlint` | passes | passes | passes |
+| Smoke flows | | 39 passed, 1 failed | 40 passed, 0 failed |
+| All JS and CSS in `dist/`: files, raw, gzip | 412, 52,156,273, 15,625,077 | 410, 52,231,418, 15,666,011 | 410, 52,232,028, 15,666,214 |
+| Linked from `index.html`: files, raw, gzip | 54, 5,701,193, 1,499,247 | 52, 5,767,117, 1,537,018 | 52, 5,767,727, 1,537,266 |
+| Time to the first chart (median) | 1053 ms | 1046 ms | 1048 and 1050 ms (11 runs each) |
+| Heap after a warm-up round | 19.6 MB | 21.0 MB | 20.8 to 21.2 MB |
+| Heap after 200 more navigations | 23.7 MB | 25.6 MB | 25.7 to 25.9 MB |
+
+The test files in no script were not run again.
+
+The time to the first chart has two groups, near 1.0 s and near 1.5 s, and other load on the machine makes it much
+longer (medians of 1.2 to 2.6 s in some runs of 5, and once 10.7 s). Compare two builds only in alternating runs: in
+such runs the `master` build had medians of 1027 and 1030 ms.
+
+The heap stops growing: 21.2 MB after the warm-up, then 25.9, 27.3 and 27.5 MB after 200, 400 and 600 navigations. The
+DOM nodes (621) and event listeners (280) do not change. The growth is mostly compiled code of V8 and what the browser
+keeps for its tools (network and console entries).
