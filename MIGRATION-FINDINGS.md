@@ -85,11 +85,11 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 
 ## C-10 (not covered): a patch with `set()` while the list loads drops the load
 
-- Library: torioki with re-runes (`resource` of `bind(api)`). App: `client/src/slices/connection.rune.js`; the same pattern is in `savedQuery.rune.js`, `integration.rune.js`.
+- Library: torioki with re-runes (`resource` of `bind(api)`). App: `client/src/slices/connection.rune.js`, `savedQuery.rune.js`, `integration.rune.js`.
 - What happened: `set()` says "this is the answer" and drops a request that runs. A reducer patched the list, and the load that ran replaced it afterwards. `ConnectionWizard.jsx` asks for the list and for one connection at once: with `set()` the list stayed at that one connection.
 - Smallest input: a resource that loads, then `todos.set([item])` before the answer. The answer of the server is never shown.
 - Failing test: `client/test/findings/c10-set-drops-the-load.test.js`.
-- Blocked: no. `patch()` in `client/src/api.rune.js` uses `update()` while the resource loads, `set()` otherwise. `update()` alone does nothing when no answer is kept (a first load that failed). `savedQuery` and `integration` still use `set()`.
+- Blocked: no. `patch()` in `client/src/api.rune.js` uses `update()` while the resource loads, `set()` otherwise. `update()` alone does nothing when no answer is kept (a first load that failed). The writes of `connection`, `savedQuery` and `integration` use it, each with a test.
 - Change: nothing in the library may be needed; a single call that changes what is kept or makes it, and leaves the load running, would avoid the `loading` test in the app.
 
 ## Answers to the plan's guesses

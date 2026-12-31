@@ -145,3 +145,19 @@ test("sign-out empties the list and asks for nothing", async () => {
   assert.equal(calls[1].path, "/team/4/savedQuery?type=postgres");
   stop();
 });
+
+test("a query saved while the list is loaded again keeps the list, and the load goes on", async () => {
+  const { createSavedQuery, getSavedQueries, selectSavedQueries, server, stop } = await setup();
+  await getSavedQueries.run({ team_id: 3, type: "postgres" });
+  server.answer = async (request, body) => {
+    if (request.method === "POST") return json({ id: 2, ...body });
+    await wait(20);
+    return json([{ id: 1, summary: "Orders" }, { id: 2, summary: "Refunds" }, { id: 3, summary: "Later" }]);
+  };
+  const list = getSavedQueries.run({ team_id: 3, type: "postgres" });
+  await createSavedQuery.run({ team_id: 3, data: { summary: "Refunds", type: "postgres" } });
+  assert.deepEqual(summaries(selectSavedQueries()), ["Orders", "Refunds"]);
+  await list;
+  assert.deepEqual(summaries(selectSavedQueries()), ["Orders", "Refunds", "Later"]);
+  stop();
+});

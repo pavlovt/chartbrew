@@ -1,6 +1,6 @@
 import { $state } from "@re-runes/react";
 
-import { api, onSignOut, read, resource, visitor, write } from "../api.rune";
+import { api, onSignOut, patch, read, resource, visitor, write } from "../api.rune";
 
 // What getSavedQueries was last asked for.
 const asked = $state({ team_id: null, type: null });
@@ -22,19 +22,19 @@ export const getSavedQueries = read(savedQueries, ({ team_id, type }) => {
 
 export const createSavedQuery = write(async ({ team_id, data }) => {
   const saved = await api.post(`/team/${team_id}/savedQuery`, data, { invalidates: false });
-  savedQueries.set([...savedQueries.current, saved]);
+  patch(savedQueries, (list) => [...list, saved]);
   return saved;
 });
 
 export const updateSavedQuery = write(async ({ team_id, data }) => {
   const saved = await api.put(`/team/${team_id}/savedQuery/${data.id}`, data, { invalidates: false });
-  savedQueries.set(savedQueries.current.map((item) => (item.id === saved.id ? saved : item)));
+  patch(savedQueries, (list) => list.map((item) => (item.id === saved.id ? saved : item)));
   return saved;
 });
 
 export const deleteSavedQuery = write(async ({ team_id, id }) => {
   const answer = await api.delete(`/team/${team_id}/savedQuery/${id}`, { invalidates: false });
-  savedQueries.set(savedQueries.current.filter((item) => item.id !== id));
+  patch(savedQueries, (list) => list.filter((item) => item.id !== id));
   return answer;
 });
 

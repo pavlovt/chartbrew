@@ -111,3 +111,13 @@ test("a failed read or write keeps the list, and unwrap rejects", async () => {
   assert.deepEqual(names(selectIntegrations()), ["Hook", "Slack"]);
   stop();
 });
+
+test("one integration read while the list is loading does not lose the list", async () => {
+  const { getIntegration, getTeamIntegrations, selectIntegrations, stop } = await setup();
+  const list = getTeamIntegrations.run({ team_id: 3 });
+  await getIntegration.run({ team_id: 3, integration_id: "a" });
+  await list;
+  await wait(20);
+  assert.deepEqual(names(selectIntegrations()), ["Hook", "Slack"]);
+  stop();
+});
