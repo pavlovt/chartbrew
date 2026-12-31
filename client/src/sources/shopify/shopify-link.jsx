@@ -58,8 +58,8 @@ function ShopifyLink() {
 
   useEffect(() => {
     if (!code || !user.id || !loadingTeams) return;
-    getTeams.run().then((result) => {
-      if (!Array.isArray(result.payload)) setError("Could not load your teams.");
+    getTeams.run().then((list) => {
+      if (!Array.isArray(list)) setError("Could not load your teams.");
       setLoadingTeams(false);
     });
   }, [code, user.id, loadingTeams]);
