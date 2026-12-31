@@ -150,3 +150,18 @@ test("one connection read while the list is loaded again keeps the list, and the
   await wait(20);
   assert.deepEqual(names(), ["Postgres", "API", "Later"]);
 });
+
+test("an answer with no body is a failure, and the list stays", async (t) => {
+  const { slice, server, names, stop } = await setup();
+  t.after(stop);
+  await slice.getTeamConnections.run({ team_id: 7 });
+  const empty = [
+    () => new Response(null, { status: 204 }),
+    () => new Response("", { headers: { "content-type": "application/json", "content-length": "0" } }),
+  ];
+  for (const answer of empty) {
+    server.answer = answer;
+    await assert.rejects(slice.getTeamConnections.unwrap({ team_id: 7 }));
+    assert.deepEqual(names(), ["Postgres", "API"]);
+  }
+});

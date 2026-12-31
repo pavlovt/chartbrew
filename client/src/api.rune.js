@@ -5,11 +5,24 @@ import { resourceGroup } from "@re-runes/react/reactivity";
 import { API_HOST } from "./config/settings";
 import { getAuthToken } from "./modules/auth";
 
+// Reads the first part of the body only. torioki leaves out the `content-length` of an answer that it keeps.
+const isEmpty = async (response) => {
+  const reader = response.clone().body?.getReader();
+  if (!reader) return true;
+  const { done } = await reader.read();
+  reader.cancel().catch(() => {});
+  return done;
+};
+
 export const api = createClient({
   baseURL: API_HOST,
+  headers: () => ({ accept: "application/json", authorization: `Bearer ${getAuthToken()}` }),
   // As `response.json()` of the thunks: an answer that is not JSON is a failure, and not the next list (C-16).
   responseType: "json",
-  headers: () => ({ accept: "application/json", authorization: `Bearer ${getAuthToken()}` }),
+  // Nor is an answer with no body, which torioki gives as `undefined` (C-19).
+  onResponse: async ({ request, response }) => {
+    if (request.method === "GET" && response.ok && await isEmpty(response)) throw new Error("The answer has no body");
+  },
 });
 
 export const { query, action, stream, resource } = bind(api);

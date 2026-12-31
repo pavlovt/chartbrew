@@ -3,7 +3,7 @@
 Versions: @re-runes/react 0.19.0, torioki 0.31.1. Kinds: bug, cannot replace, rough.
 
 Each finding has a test that fails for the reason given, in `client/test/findings/`. They are not in `npm test`: run them with
-`npm run test:findings` in `client` (13 tests, 13 fail).
+`npm run test:findings` in `client` (14 tests, 14 fail).
 
 ## C-1 (cannot replace): no way to run a rune file under Node
 
@@ -157,6 +157,15 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Smallest input: `getChartAlerts.run(chart)`, then `createAlert.run(…)` answers, then the list fails: `selectAlerts()` was `[]`.
 - Fixed: where `update()` had nothing to change, `patch()` sets the list and asks for it again. This costs one aborted `GET`, at most once for each first load, and the new answer is from after the write. The caller of the first load gets the new answer.
 - Test: "an alert made during the first load shows at once, and the list still comes" and "… that then fails is not lost" in `client/src/slices/alert.rune.test.js`; both failed before the fix.
+
+## C-19 (rough): an answer with no body is `undefined`, also with `responseType: "json"`
+
+- Whose: the library's (torioki). `calls.md` has it in its table ("no body … an empty JSON body: `undefined`"), but next to "`res.json()` failed on it", which is why `responseType: "json"` is there, and an empty answer passes that check.
+- What happened: `GET /team/:id/connections` or `/integration` answered with a 204 (or a 200 cut off before its body) makes `current` of a resource `undefined`, in spite of its `initial`: "Unexpected Application Error! Cannot read properties of undefined (reading 'find')", until the page is loaded anew. With Redux `response.json()` failed and the list stayed.
+- Smallest input: `createClient({ responseType: "json" })` and `api("/todos")` against an empty 200 gives `undefined`.
+- Failing test: `client/test/findings/c19-empty-body-of-json.test.js`.
+- Blocked: no. An `onResponse` hook in `client/src/api.rune.js` refuses an empty answer to a `GET`. It reads the first part of a clone, because the `content-length` is gone from an answer that torioki keeps. Tested in `client/src/slices/connection.rune.test.js`.
+- Change: let `responseType: "json"` given by hand refuse an empty 200, or give a resource its `initial` for no body.
 
 ## Answers to the plan's guesses
 
