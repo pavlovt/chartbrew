@@ -7,6 +7,7 @@ Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not
 
 Done:
 - G1: the app runs with its own database and Redis, and `seed.mjs` seeds it.
+- G2: `MIGRATION-BASELINE.md`.
 - G4 inventory: `MIGRATION-INVENTORY.md` (from static analysis and grep; no tests run).
 - X14 (tests under `node --test`): a workaround works, 4/4 in three runs outside the repo. Copy in `scripts/migration/x14/`.
 - Findings C-1 to C-3: `MIGRATION-FINDINGS.md`.
@@ -18,7 +19,7 @@ Not verified:
 - `scripts/migration/x14/` was not run from its place in the repo (it needs its own dependencies).
 - C-1 to C-3 have no failing test in the fork yet.
 
-Next step: G2 baseline (tests, lint, build, size, measurements) into `MIGRATION-BASELINE.md`, then G3.
+Next step: G3, the smoke flows three times in a row, before any app change.
 
 ## How to run
 

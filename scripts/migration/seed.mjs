@@ -38,11 +38,12 @@ async function signIn(user) {
   }
 }
 
+// Signup already makes a team; a second one would leave the first waiting at onboarding.
 async function ensureTeam(token, userId, name) {
   const teams = await call(token, "GET", "/team");
-  let team = teams.find((t) => t.name === name && t.TeamRoles?.some((r) => r.user_id === userId && r.role === "teamOwner"));
-  if (!team) team = await call(token, "POST", "/team", { name });
-  if (!team.onboardingCompletedAt) await call(token, "PATCH", `/team/${team.id}/onboarding`, { complete: true });
+  const team = teams.find((t) => t.TeamRoles?.some((r) => r.user_id === userId && r.role === "teamOwner"))
+    || await call(token, "POST", "/team", { name });
+  if (!team.onboardingCompletedAt) await call(token, "PATCH", `/team/${team.id}/onboarding`, { name, complete: true });
   return team;
 }
 
