@@ -1,6 +1,6 @@
 # Migration to re-runes and torioki
 
-## Status: C1 to C4 done, no slice is left in Redux (repository at `C:\work\chartbrew`)
+## Status: C1 to C5 done, nothing is kept in Redux (repository at `C:\work\chartbrew`)
 
 Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
 
@@ -34,17 +34,25 @@ Done:
 Slices: 0 in Redux,
 12 moved (`alert`, `chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `savedQuery`, `team`, `template`, `ui`, `user`).
 
-Next step: C5, then C6. The Redux store still holds `dataRequest`, `error` and `tutorial` of `client/src/reducers/`, made in
-`App.jsx` and in `client/src/sources/shopify/shopify-report-view.jsx`; some files still call `useDispatch` or `connect` (`grep -rn "react-redux" client/src`). A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
-template smoke flow (`CustomTemplates.jsx`).
+- C5: every `fetch` to the API goes through the torioki client, mostly as `request()` of `api.rune.js`, which gives the
+  `Response` as `fetch` did. Calls that had no token send `authorization: null`. Calls that named no `accept` now send
+  `accept: application/json` (the logo and the snapshot image keep `*/*`). `api.fetch` calls `fetch` a moment later than a
+  plain call, so two tests of `chart.loading.test.js` wait for it. The one raw `fetch` left is the news feed of
+  `TopNav.jsx`, which is not the API.
+- After C5: the `dataRequest`, `error` and `tutorial` reducers are removed. Nothing wrote `dataRequest` in the live app,
+  nothing read `error`, and nothing used `tutorial`. With them went `client/src/actions/`, the other files of
+  `client/src/reducers/`, `DatarequestModal.jsx` (imported by nothing), every `connect` and `useDispatch`, and the
+  second store of `shopify-report-view.jsx`.
+- The two class components are error boundaries that do not read the store: they are left as they are.
 
-Left for C5/C6: files that nothing imports, `client/src/actions/savedQuery.js` and `client/src/reducers/savedQuery.js`,
-`client/src/actions/connection.js` (only the unused `reducers/project.js` imports it) and `client/src/actions/user.js`
-(`actions/tutorial.js` imports it). Also `containers/PrintView/PrintView.jsx` and `containers/Variables/Variables.jsx`:
-ported, but no page shows them, so no smoke flow reaches them. The same for `containers/Dataset/DatasetBuilder.jsx`.
-`containers/AddChart/components/DatarequestModal.jsx` (not ported: it reads `state.dataset`, and imports a file that does not
-exist) and `client/src/reducers/dataset.js` are imported by nothing, and only they import `client/src/actions/dataset.js`. The same for `client/src/reducers/chart.js` with `client/src/actions/chart.js`. `Chart.jsx`
-never calls the `onChangeOrder` that `ProjectDashboard.jsx` gives it, so `changeOrder` has no smoke flow.
+Next step: C6. Left of Redux: the `Provider` and `configureStore` in `App.jsx`, `client/src/reducers/index.js` (a reducer
+that keeps nothing), the packages, and the `react-redux` fake in `ChartbrewV6WelcomeModal.test.js`. A `pending` or
+`loading` flag of `read()` / `write()` read in a component is checked in the browser by the template smoke flow
+(`CustomTemplates.jsx`).
+
+No smoke flow reaches `containers/PrintView/PrintView.jsx`, `containers/Variables/Variables.jsx` (no page shows them) or
+`containers/Dataset/DatasetBuilder.jsx`. `Chart.jsx` never calls the `onChangeOrder` that `ProjectDashboard.jsx` gives it,
+so `changeOrder` has no smoke flow.
 
 ## Pattern: moving one slice
 
@@ -55,7 +63,7 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 ### Steps
 
 1. Write `client/src/slices/X.rune.js` with the same exported names as `slices/X.js` (no default export: nothing needs the reducer).
-2. `git rm client/src/slices/X.js`, and remove `X` from `client/src/reducers/index.js`.
+2. `git rm client/src/slices/X.js`.
 3. In every file that imports the slice: the path gets `.rune`, and the calls change as in the table. Find them with
    `grep -rn "slices/X\"" client/src` and `grep -rn "state\.X\b" client/src`.
 4. Remove `useDispatch` and `dispatch` where nothing is dispatched any more, also as a parameter passed down (lint says where).

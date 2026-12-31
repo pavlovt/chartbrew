@@ -1,6 +1,4 @@
 import React, { useEffect, lazy, Suspense, useRef } from "react";
-import PropTypes from "prop-types";
-import { connect, useDispatch } from "react-redux";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { semanticColors } from "../lib/themeTokens";
 import { Helmet } from "react-helmet-async";
@@ -20,7 +18,6 @@ import {
 } from "../slices/user.rune";
 import { getTeams, saveActiveTeam, selectTeam, selectTeams } from "../slices/team.rune";
 import { selectFeedbackModalOpen, hideFeedbackModal, selectAiModalOpen, hideAiModal, toggleAiModal, setActiveAiConversation, showAiModal } from "../slices/ui.rune";
-import { cleanErrors as cleanErrorsAction } from "../actions/error";
 import { useTheme } from "../modules/ThemeContext";
 import { IconContext } from "react-icons";
 import ProjectDashboard from "./ProjectDashboard/ProjectDashboard";
@@ -129,8 +126,7 @@ function authenticatePage() {
 /*
   The main component where the entire app routing resides
 */
-function Main(props) {
-  const { cleanErrors } = props;
+function Main() {
 
   const user = selectUser();
   const team = selectTeam();
@@ -143,7 +139,6 @@ function Main(props) {
   const { isDark } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -157,7 +152,6 @@ function Main(props) {
   }, [isDark]);
 
   useEffect(() => {
-    cleanErrors();
     if (!location.pathname.match(/\/chart\/\d+\/embedded/g)) {
       if (pathname !== "/login") {
         relog.run().then((userData) => {
@@ -255,7 +249,7 @@ function Main(props) {
       cancelled = true;
       if (oauthReturnRef.current === returnKey) oauthReturnRef.current = null;
     };
-  }, [dispatch, location.pathname, location.search, team?.id, teams, user?.id]);
+  }, [location.pathname, location.search, team?.id, teams, user?.id]);
 
   return (
     <IconContext.Provider value={{ className: "react-icons", size: 20, style: { opacity: 0.8 } }}>
@@ -442,19 +436,4 @@ const styles = {
   },
 };
 
-Main.propTypes = {
-  cleanErrors: PropTypes.func.isRequired,
-};
-
-const mapStateToProps = () => {
-  return {
-  };
-};
-
-const mapDispatchToProps = (dispatch) => {
-  return {
-    cleanErrors: () => dispatch(cleanErrorsAction()),
-  };
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(Main);
+export default Main;

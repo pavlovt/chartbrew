@@ -3,7 +3,6 @@ import PropTypes from "prop-types";
 import { Button, buttonVariants, Description, FieldError, Input, Label, Link, ListBox, Radio, RadioGroup, Select, TextField } from "@heroui/react";
 import { LuExternalLink } from "react-icons/lu";
 import { Link as RouterLink } from "react-router";
-import { useDispatch } from "react-redux";
 
 import { getProjects, selectProjects } from "../../slices/project.rune";
 import { selectTeam } from "../../slices/team.rune";
@@ -108,7 +107,6 @@ ShopifyAppSetup.propTypes = {
 };
 
 function ShopifyConnectionForm({ editConnection, onComplete, hostedOnly = false }) {
-  const dispatch = useDispatch();
   const team = selectTeam();
   const projects = selectProjects();
   const [projectId, setProjectId] = useState("");
@@ -132,7 +130,7 @@ function ShopifyConnectionForm({ editConnection, onComplete, hostedOnly = false 
 
   useEffect(() => {
     if (hostedOnly && team?.id) getProjects.run({ team_id: team.id });
-  }, [hostedOnly, team?.id, dispatch]);
+  }, [hostedOnly, team?.id]);
 
   async function connectInShopify(domain) {
     const response = await request(`/team/${team.id}/shopify/intent`, {

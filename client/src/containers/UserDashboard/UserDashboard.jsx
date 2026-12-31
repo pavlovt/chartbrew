@@ -1,6 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
-import { connect } from "react-redux";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { dashboardLoginPath, needsDashboardSignIn } from "../TeamSso/api";
@@ -8,7 +6,6 @@ import LoadingScreen from "../../components/LoadingScreen";
 import NoAccessPage from "../../components/NoAccessPage";
 import { linkedTeamId } from "../../modules/oauthReturn";
 import { relog, selectUser, selectUserLoading } from "../../slices/user.rune";
-import { cleanErrors as cleanErrorsAction } from "../../actions/error";
 import { getProjects } from "../../slices/project.rune";
 import { getTeamConnections } from "../../slices/connection.rune";
 import {
@@ -27,8 +24,7 @@ import SettingsSidebar from "../Settings/SettingsSidebar";
 /*
   The user dashboard with all the teams and projects
 */
-function UserDashboard(props) {
-  const { cleanErrors } = props;
+function UserDashboard() {
   const collapsed = selectSidebarCollapsed();
 
   const team = selectTeam();
@@ -57,8 +53,6 @@ function UserDashboard(props) {
   }, [location.pathname, location.search, navigate]);
 
   useEffect(() => {
-    cleanErrors();
-
     if (!initRef.current) {
       initRef.current = true;
       relog.run()
@@ -171,19 +165,4 @@ function UserDashboard(props) {
   );
 }
 
-UserDashboard.propTypes = {
-  cleanErrors: PropTypes.func.isRequired,
-};
-
-const mapStateToProps = () => {
-  return {
-  };
-};
-
-const mapDispatchToProps = (dispatch) => {
-  return {
-    cleanErrors: () => dispatch(cleanErrorsAction()),
-  };
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(UserDashboard);
+export default UserDashboard;

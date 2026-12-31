@@ -9,7 +9,6 @@ import {
   LuLayoutDashboard,
 } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
-import { useDispatch } from "react-redux";
 
 import canAccess from "../../config/canAccess";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
@@ -30,7 +29,6 @@ import { useTheme } from "../../modules/ThemeContext";
 import { findSourceForConnection, isSourceAiPowered } from "../../sources";
 
 function ConnectionTemplates() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const params = useParams();
   const { isDark } = useTheme();
@@ -56,13 +54,13 @@ function ConnectionTemplates() {
       getConnection.run({ team_id: team.id, connection_id: params.connectionId });
       getProjects.run({ team_id: team.id });
     }
-  }, [dispatch, params.connectionId, team?.id]);
+  }, [params.connectionId, team?.id]);
 
   useEffect(() => {
     if (team?.id && hasChartTemplates && source?.id) {
       listChartTemplates.run({ team_id: team.id, source: source.id });
     }
-  }, [dispatch, hasChartTemplates, source?.id, team?.id]);
+  }, [hasChartTemplates, source?.id, team?.id]);
 
   const _onAskAi = () => {
     showAiModal();

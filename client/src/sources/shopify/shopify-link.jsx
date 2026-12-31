@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Button, Label, Link, ListBox, Select, Spinner } from "@heroui/react";
-import { useDispatch } from "react-redux";
 import { request } from "../../api.rune";
 import { getTeams, selectTeams } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user.rune";
@@ -33,7 +32,6 @@ function SetupPage({ shop, title = "Choose a dashboard for Shopify", children })
 }
 
 function ShopifyLink() {
-  const dispatch = useDispatch();
   const teams = selectTeams();
   const user = selectUser();
   const fragment = new URLSearchParams(window.location.hash.slice(1));
@@ -64,7 +62,7 @@ function ShopifyLink() {
       if (!Array.isArray(result.payload)) setError("Could not load your teams.");
       setLoadingTeams(false);
     });
-  }, [code, dispatch, user.id, loadingTeams]);
+  }, [code, user.id, loadingTeams]);
 
   useEffect(() => {
     if (!code || !authorized) return undefined;

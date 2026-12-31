@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { connect } from "react-redux";
 import { PropTypes } from "prop-types";
 import {
   Autocomplete,
@@ -14,7 +13,6 @@ import { useNavigate } from "react-router";
 import CupLoader from "../components/CupLoader";
 import canAccess from "../config/canAccess";
 import { updateProject, changeActiveProject, removeProject, selectProject } from "../slices/project.rune";
-import { cleanErrors as cleanErrorsAction } from "../actions/error";
 import timezones from "../modules/timezones";
 import Callout from "../components/Callout";
 import Row from "../components/Row";
@@ -28,7 +26,7 @@ import DashboardShortcutAppearance from "../components/DashboardShortcutAppearan
 */
 function ProjectSettings(props) {
   const {
-    cleanErrors, style,
+    style,
   } = props;
   const user = selectUser();
 
@@ -49,10 +47,6 @@ function ProjectSettings(props) {
   const project = selectProject();
 
   const navigate = useNavigate();
-
-  useEffect(() => {
-    cleanErrors();
-  }, []);
 
   useEffect(() => {
     setShortcutAppearance({
@@ -370,13 +364,6 @@ ProjectSettings.defaultProps = {
 
 ProjectSettings.propTypes = {
   style: PropTypes.object,
-  cleanErrors: PropTypes.func.isRequired,
 };
 
-const mapDispatchToProps = (dispatch) => {
-  return {
-    cleanErrors: () => dispatch(cleanErrorsAction()),
-  };
-};
-
-export default connect(null, mapDispatchToProps)(ProjectSettings);
+export default ProjectSettings;

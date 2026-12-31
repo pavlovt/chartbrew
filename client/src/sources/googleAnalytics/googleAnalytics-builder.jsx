@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
 import PropTypes from "prop-types";
-import { connect } from "react-redux";
 import {
   Button, Popover, Separator, Input, Tooltip, Chip, Checkbox,
   Select, Autocomplete, Spinner,
@@ -877,18 +876,6 @@ GaBuilder.propTypes = {
   requests: PropTypes.array.isRequired,
   dataRequest: PropTypes.object,
   onDelete: PropTypes.func.isRequired,
-  responses: PropTypes.array.isRequired,
 };
 
-const mapStateToProps = (state) => {
-  return {
-    responses: state.dataRequest.responses,
-  };
-};
-
-const mapDispatchToProps = () => {
-  return {
-  };
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(GaBuilder);
+export default GaBuilder;

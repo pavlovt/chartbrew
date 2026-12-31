@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import { connect } from "react-redux";
 import { Link, useNavigate } from "react-router";
 import {
   Button, } from "@heroui/react";
@@ -130,4 +129,4 @@ function GoogleAuth() {
   );
 }
 
-export default connect()(GoogleAuth);
+export default GoogleAuth;

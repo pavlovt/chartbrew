@@ -1,13 +1,10 @@
-import React, { useState, useEffect } from "react";
-import { connect } from "react-redux";
-import { PropTypes } from "prop-types";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   Button, Input,
 } from "@heroui/react";
 
 import { changePasswordWithToken } from "../slices/user.rune";
-import { cleanErrors as cleanErrorsAction } from "../actions/error";
 import cbLogoSmall from "../assets/logo_inverted.png";
 import cbLogo from "../assets/logo_blue.png";
 import Row from "../components/Row";
@@ -19,21 +16,16 @@ import Callout from "../components/Callout";
 /*
   Component for verifying a new user
 */
-function PasswordReset(props) {
+function PasswordReset() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
 
-  const { cleanErrors } = props;
   const navigate = useNavigate();
 
   const { isDark } = useTheme();
-
-  useEffect(() => {
-    cleanErrors();
-  }, []);
 
   const _onSubmit = () => {
     const params = new URLSearchParams(document.location.search);
@@ -157,19 +149,4 @@ const styles = {
   },
 };
 
-PasswordReset.propTypes = {
-  cleanErrors: PropTypes.func.isRequired,
-};
-
-const mapStateToProps = () => {
-  return {
-  };
-};
-
-const mapDispatchToProps = (dispatch) => {
-  return {
-    cleanErrors: () => dispatch(cleanErrorsAction()),
-  };
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(PasswordReset);
+export default PasswordReset;

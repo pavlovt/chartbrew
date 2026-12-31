@@ -13,7 +13,7 @@ import {
   LuChevronDown,
 } from "react-icons/lu";
 import { find } from "lodash";
-import { nanoid } from "@reduxjs/toolkit";
+import { nanoid } from "nanoid";
 import { parseDate } from "@internationalized/date";
 import { I18nProvider } from "react-aria";
 import toast from "react-hot-toast";

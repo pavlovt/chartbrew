@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
 
 import {
   getAiConversation, getAiTools, placeAiChartPreview, promoteAiSession, respondAi,
@@ -19,7 +18,6 @@ function useAiChat({
   teamId,
 }) {
   const user = selectUser();
-  const dispatch = useDispatch();
   const requestIdRef = useRef(0);
   const sessionIdRef = useRef(null);
   const chatKeyRef = useRef(crypto.randomUUID());
@@ -42,7 +40,7 @@ function useAiChat({
     if (!inlineChatKey) return undefined;
     setInlineAiConversationKey(inlineChatKey);
     return () => { clearInlineAiConversationKey(inlineChatKey); };
-  }, [dispatch, inlineChatKey]);
+  }, [inlineChatKey]);
 
   const ensureSessionId = useCallback(() => {
     if (sessionIdRef.current) return sessionIdRef.current;
@@ -202,7 +200,6 @@ function useAiChat({
     joinProgressRoom,
     persistence,
     teamId,
-    dispatch,
     user.id,
   ]);
 
@@ -262,7 +259,7 @@ function useAiChat({
     } finally {
       if (requestId === requestIdRef.current) setIsLoading(false);
     }
-  }, [activeChartId, dispatch, joinProgressRoom, teamId]);
+  }, [activeChartId, joinProgressRoom, teamId]);
 
   const confirmAction = useCallback(async (pendingAction) => {
     if (!pendingAction?.actionId || isLoading || !teamId) return null;

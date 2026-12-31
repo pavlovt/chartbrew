@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   Button,
@@ -43,7 +42,6 @@ function Login() {
   const [twoFaData, setTwoFaData] = useState(null);
 
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const org = useOrganization(email);
 
   const { search } = useLocation();
@@ -63,7 +61,7 @@ function Login() {
       });
     }
     return () => { active = false; };
-  }, [dispatch, invited]);
+  }, [invited]);
 
   useEffect(() => {
     if (invited || org === undefined || savedSession === null) return undefined;

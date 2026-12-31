@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/react";
-import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router";
 
 import { getHome } from "../../api/observations";
@@ -33,7 +32,6 @@ import {
 } from "./onboardingState";
 
 function Onboarding() {
-  const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const user = selectUser();
@@ -93,7 +91,7 @@ function Onboarding() {
       setError("We could not load your team. Reload the page to try again.");
     });
     return () => { active = false; };
-  }, [dispatch, isNewTeam, navigate, owningTeam, requestedTeamId, user?.id]);
+  }, [isNewTeam, navigate, owningTeam, requestedTeamId, user?.id]);
 
   const handleDiscover = async (websiteUrl) => {
     setDiscovering(true);

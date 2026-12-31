@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   Avatar, Button, Dropdown, Modal, ProgressCircle,
@@ -42,7 +41,6 @@ function NavbarContainer() {
   const userInitials = user?.name?.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "U";
   const params = useParams();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   useEffect(() => {
     if (teams.length > 0) {
@@ -76,7 +74,7 @@ function NavbarContainer() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [dispatch]);
+  }, []);
 
   const _canAccess = (role, teamData) => {
     if (teamData) {
