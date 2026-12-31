@@ -180,7 +180,7 @@ some writes, on both builds, so the scripts wait that long.
 
 | Case | Result |
 | --- | --- |
-| One request of a page fails: 500, 401, 429, no network, a page of HTML with 200, no body (246 faults on ten pages) | 243 the same as `master`, during the fault and after it. HTML with 200 broke the app (C-16, the port, fixed before this count). The other 3 are lists with no body (C-19, the library; refused in the port now, tested in Node only). |
+| One request of a page fails: 500, 401, 429, no network, a page of HTML with 200, no body (246 faults on ten pages) | 243 the same as `master`, during the fault and after it. HTML with 200 broke the app (C-16, the port, fixed before this count). The other 3 were lists with no body (C-19, the library); with the workaround all 41 faults of that kind are the same too. |
 | Answers in the wrong order | Holds. Two dashboards changed quickly, there and back, and 24 changes of page with answers after 0 to 1.5 s end as on `master`. A list asked for again aborts the request before it, so the older answer cannot win. |
 | A write is refused, then tried again: rename, pin and unpin, layout drag, order of the filters, variable, second of three deletes (401, 429, 500, no network, HTML) | Holds: what is shown goes back, or stays open for another try, and the second try is saved, as on `master`. |
 | A write while its list loads | Broke: C-17 and C-18 (the port, fixed). |
