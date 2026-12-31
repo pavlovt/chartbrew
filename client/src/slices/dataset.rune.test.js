@@ -234,4 +234,7 @@ test("the lists hold the objects of the answers themselves, not copies", async (
   assert.equal(slice.selectDataset(2), second);
   const { data } = await slice.runRequest.run(one);
   assert.equal(slice.selectDatasetResponse(1), data);
+  // Frozen all the way down, or re-runes looks into every row on each render (C-15)
+  const parts = [slice.selectDatasets(), slice.selectDataset(1).DataRequests[0], slice.selectResponses(), data[0]];
+  assert.deepEqual(parts.map(Object.isFrozen), [true, true, true, true]);
 });

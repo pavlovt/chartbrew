@@ -3,7 +3,7 @@
 Versions: @re-runes/react 0.19.0, torioki 0.31.1. Kinds: bug, cannot replace, rough.
 
 Each finding has a test that fails for the reason given, in `client/test/findings/`. They are not in `npm test`: run them with
-`npm run test:findings` in `client` (12 tests, 12 fail).
+`npm run test:findings` in `client` (13 tests, 13 fail).
 
 ## C-1 (cannot replace): no way to run a rune file under Node
 
@@ -123,8 +123,17 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 
 - Whose: the port's. `state.md` of re-runes says to use `$state.raw` for large data that is replaced rather than changed, and the pattern table of `MIGRATION.md` says it for the charts; `slices/dataset.rune.js` did not.
 - What happened: a deep state makes a copy of every part of the list when it is first shown. 10,000 datasets took 208 ms to mount in the attack page (Redux: 23 ms) and 250 to 281 ms on `/datasets` from the answer to the screen (`master`: 59 to 63 ms). The datasets also hold the result rows of their requests.
-- Fixed: both lists are `$state.raw`. The page mounts in 35 ms and `/datasets` shows the list in 142 ms. What is left of the difference is in the table of B1 in `MIGRATION.md`.
+- Fixed: both lists are `$state.raw`, and frozen all the way down as Redux had them (`client/src/modules/freeze.js`), because of C-15. The attack page mounts in 15 ms and changes a row in 1.9 ms (Redux: 7 to 9 ms). `/datasets` shows the list in 101 to 109 ms; what is left of the difference was not looked for.
 - Test: "the lists hold the objects of the answers themselves, not copies" in `client/src/slices/dataset.rune.test.js`; it failed before the fix.
+
+## C-15 (bug): a component that reads a large `$state.raw` value through a function goes through all of it on each render
+
+- Whose: the library's (re-runes, `frozenView()`, run on what a function gives to a render). `state.md` says "`$state.raw` is not deep".
+- What happened: the result of a selector is searched for state at every depth on every render, also when it did not change. Beside an unchanged raw list a render takes 28 ms with 10,000 small rows and 411 ms with 100,000 (10 rows: 0.2 ms; production build, `scripts/migration/attacks/b1/raw`). Every selector of the app is such a function.
+- Smallest input: `let rows = $state.raw([]); const selectRows = () => rows;` and a component that reads `selectRows().length`.
+- Failing test: `client/test/findings/c15-raw-state-is-walked-each-render.test.js`, which counts how often a row is looked into.
+- Blocked: no. A frozen value is not searched: with `Object.freeze(list)` the 100,000 rows take 0.0 ms. The dataset lists are frozen now (C-14). The charts of `slices/chart.rune.js` are raw and not frozen: not measured and not changed.
+- Change: keep the answer of the search per object, or do not search what comes from `$state.raw`; until then say in `state.md` to freeze a large raw value.
 
 ## Answers to the plan's guesses
 

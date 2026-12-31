@@ -12,7 +12,7 @@ const react = await from("@vitejs/plugin-react-swc/index.js");
 const reRunes = await from("@re-runes/react/dist/vite.js");
 
 export default {
-  root: here,
+  root: process.env.B1_ROOT ? path.resolve(here, process.env.B1_ROOT) : here,
   base: "./",
   define: { "import.meta.env.VITE_APP_API_HOST": JSON.stringify("http://localhost:3201") },
   cacheDir: path.join(process.env.B1_TOOLS, `.vite-${state}`),
@@ -22,7 +22,7 @@ export default {
       name: "b1-packages",
       enforce: "pre",
       resolveId(id, importer, options) {
-        if (/^[./@]?[./\\]|^@app|^@state|^[A-Za-z]:|^\0/.test(id) || !importer?.replaceAll("\\", "/").includes("/b1/page/")) return null;
+        if (/^[./@]?[./\\]|^@app|^@state|^[A-Za-z]:|^\0/.test(id) || !importer?.replaceAll("\\", "/").includes("/attacks/b1/")) return null;
         return this.resolve(id, path.join(client, "src/main.jsx"), { ...options, skipSelf: true });
       },
     },

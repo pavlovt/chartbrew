@@ -3,13 +3,14 @@ import { $derived, $state } from "@re-runes/react";
 import {
   answered, checked, onSignOut, request, write,
 } from "../api.rune";
+import freeze from "../modules/freeze";
 import { selectTeam } from "./team.rune";
 
 // `teamId` is the team that the lists were last asked for. `loading` is shared by the thunks of `dataset.rune.js`,
 // `datasetRequests.rune.js` and `datasetVariables.rune.js`.
 const ui = $state({ loading: false, teamId: null });
-// Raw: a dataset holds the rows of its requests, and a deep state copies every part of them to show it (B1, C-14).
-// So nothing in the lists may change in place, each change is a new list.
+// Raw: a dataset holds the rows of its requests, and a deep state copies every part of them to show it (C-14).
+// Frozen, as Redux had them: re-runes looks into every row that is not frozen on each render (C-15).
 let data = $state.raw([]);
 let responses = $state.raw([]);
 let session = 0;
@@ -69,18 +70,18 @@ export const outcome = async (url, body) => {
 
 // `edit` gives a new dataset. The id is compared as it is: "5" is not the dataset 5.
 export const changeDataset = (id, edit) => {
-  data = data.map((dataset) => (dataset.id === id ? edit(dataset) : dataset));
+  data = freeze(data.map((dataset) => (dataset.id === id ? edit(dataset) : dataset)));
 };
 
 const put = (next, merged = () => next) => {
   if (data.some((dataset) => dataset.id === next.id)) changeDataset(next.id, merged);
-  else data = [...data, next];
+  else data = freeze([...data, next]);
 };
 
 const FAILED = "Failed to fetch datasets";
 
 export const getDatasets = tracked(({ team_id }) => send(`/team/${team_id}/datasets`, {}, FAILED), (datasets) => {
-  data = datasets;
+  data = freeze(datasets);
 }, ({ team_id }) => {
   startLoading();
   if (`${ui.teamId}` !== `${team_id}`) empty(team_id);
@@ -110,14 +111,14 @@ export const updateDataset = tracked(
 export const deleteDataset = tracked(
   (input) => send(datasetUrl(input), { method: "DELETE" }, FAILED),
   (_, { dataset_id }) => {
-    data = data.filter((dataset) => dataset.id !== dataset_id);
+    data = freeze(data.filter((dataset) => dataset.id !== dataset_id));
   },
 );
 
 export const duplicateDataset = tracked(
   (input) => send(`${datasetUrl(input)}/duplicate`, { method: "POST", body: { name: input.name } }, "Failed to duplicate dataset"),
   (dataset) => {
-    data = [dataset, ...data];
+    data = freeze([dataset, ...data]);
   },
 );
 
@@ -127,9 +128,9 @@ export const runRequest = tracked(async (input) => {
 }, ({ data }, input) => {
   const next = { data, dataset_id: parseInt(input.dataset_id, 10) };
   const isSame = (response) => response.dataset_id === next.dataset_id;
-  responses = responses.some(isSame)
+  responses = freeze(responses.some(isSame)
     ? responses.map((response) => (isSame(response) ? next : response))
-    : [...responses, next];
+    : [...responses, next]);
 });
 
 export const getRelatedCharts = write((input) => answered(`${datasetUrl(input)}/charts`));
