@@ -42,7 +42,7 @@ async function ensureTeam(token, userId, name) {
   const teams = await call(token, "GET", "/team");
   let team = teams.find((t) => t.name === name && t.TeamRoles?.some((r) => r.user_id === userId && r.role === "teamOwner"));
   if (!team) team = await call(token, "POST", "/team", { name });
-  if (!team.onboardingCompletedAt) await call(token, "PUT", `/team/${team.id}/onboarding`, { complete: true });
+  if (!team.onboardingCompletedAt) await call(token, "PATCH", `/team/${team.id}/onboarding`, { complete: true });
   return team;
 }
 
@@ -87,7 +87,7 @@ async function seed() {
     type: "postgres",
     subType: "postgres",
     host: "127.0.0.1",
-    port: 3232,
+    port: "3232",
     dbName: "chartbrew",
     username: "chartbrew",
     password: "chartbrew-dev",
