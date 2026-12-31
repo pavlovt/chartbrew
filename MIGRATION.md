@@ -149,6 +149,26 @@ Smoke flows (API running, client on 3200; set `CB_CHROMIUM` if Playwright's own 
 
     node server/node_modules/@playwright/test/cli.js test -c scripts/migration/playwright.config.js --output <a temp folder>
 
+## B1: attacks on the render
+
+Scripts and how to run them: `scripts/migration/attacks/b1/` (`page/` is run over the rune files and over the slices of `master`,
+`app.mjs` on the real app, `smoke.config.js` runs the smoke flows against another address).
+
+| Case | Result |
+| --- | --- |
+| `StrictMode` on (it is on in `main.jsx`; it acts only in the dev server) | Holds. All smoke flows pass on the dev server. A read that an effect starts twice is one request (Redux: two). |
+| React Compiler (not configured; added for the test, 225 components compiled, 227 left out by the compiler) | Holds, with a condition that is not of the port: with the default options `/datasets` throws, because the compiler reads `datasetToDelete.id` in render while it is `null`; the compiled source of `master` has the same read. With `enableTreatFunctionDepsAsConditional` the smoke flows pass, except one that failed once on an API answer of 22 s and passed when run again. Taken one by one, 239 components compile after re-runes and 240 without it. |
+| A state change in a transition | Holds, as Redux: it shows at once, the old page stays, readers in one commit never differ, and a route that is still loading arrives. |
+| Under a Suspense boundary, or in a hidden `Activity` | Holds, as Redux: a change made while the reader waits or is hidden is there when it shows, and later ones arrive. |
+| Unmount while a request runs | The page holds: 8 pages left after 30, 120 and 300 ms showed what a fresh load shows. The request of a `resource` is aborted and asked for again (Redux let it end). The `load()` that waits for it gives a wrong answer: C-13. |
+| 10,000 rows, one changed | One render of the list and of one row, as Redux. Time: C-14 (the port, fixed) and C-15 (the library). |
+
+| 10,000 datasets, production build, median | `master` | before C-14 | now |
+| --- | --- | --- | --- |
+| Attack page: mount / one row changed | 19 to 25 / 7 to 9 ms | 208 / 18 ms | 15 / 1.9 ms |
+| `/datasets`: answer to list on screen | 55 to 63 ms | 250 to 281 ms | 101 to 109 ms |
+| `/datasets`: answer of a save to the changed row | 39 to 42 ms | 94 to 95 ms | 71 to 121 ms |
+
 ## App bugs found before the migration (present on `master`)
 
 1. A pin made while the page loads disappears from the screen: two `relog()` calls (`Main.jsx`, `UserDashboard.jsx`) and the
