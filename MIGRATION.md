@@ -1,20 +1,91 @@
 # Migration to re-runes and torioki
 
-## Status: C1 done, C2 in progress (repository at `C:\work\chartbrew`)
+## Status: C1 and C2 done (repository at `C:\work\chartbrew`)
 
 Plan: `D:\work\small\re-runes\notes\PLAN-migrations.md`. Branch: `re-runes` (not pushed).
 
 Done:
-- G1 to G4: the app runs with its own database and Redis, `MIGRATION-BASELINE.md`, 20 smoke flows, `MIGRATION-INVENTORY.md`.
+- G1 to G4: the app runs with its own database and Redis, `MIGRATION-BASELINE.md`, smoke flows, `MIGRATION-INVENTORY.md`.
 - C1: `@re-runes/react` 0.19.0 and `torioki` 0.31.1 from npm. `reRunes()` is before `react()` in `client/vite.config.js`.
   The re-runes lint rules run inside oxlint (`jsPlugins` in `client/.oxlintrc.json`). One torioki client, `client/src/api.rune.js`,
   with the token from a `headers` function, and `bind(api)`. Rune files run under `node --test` through
   `client/test/rune-loader.mjs` (X14).
-- Findings C-1 to C-6, each with a failing test in `client/test/findings/`: `MIGRATION-FINDINGS.md`.
+- C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
+- Findings C-1 to C-8 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 12 in Redux, 0 moved.
+Slices: 10 in Redux (`alert`, `chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `team`, `template`, `user`),
+2 moved (`savedQuery`, `ui`).
 
-Next step: C2 (`savedQuery`, then `ui`, and the pattern below).
+Next step: C3. Not checked in a browser yet: a `pending` or `loading` flag of `read()` / `write()` read in a component
+(`SavedQueries.jsx` keeps its own flags in `useState`). `template` is the smallest slice that needs it.
+
+Left for C5/C6: files that nothing imports, `client/src/actions/{savedQuery,template}.js` and `client/src/reducers/{savedQuery,template}.js`.
+
+## Pattern: moving one slice
+
+Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of the server, thunks, `unwrap`, sign-out) with
+`components/SavedQueries.jsx`, and `client/src/slices/ui.rune.js` (plain state) with its 13 readers. The helpers are in
+`client/src/api.rune.js`. One slice is one commit.
+
+### Steps
+
+1. Write `client/src/slices/X.rune.js` with the same exported names as `slices/X.js` (no default export: nothing needs the reducer).
+2. `git rm client/src/slices/X.js`, and remove `X` from `client/src/reducers/index.js`.
+3. In every file that imports the slice: the path gets `.rune`, and the calls change as in the table. Find them with
+   `grep -rn "slices/X\"" client/src` and `grep -rn "state\.X\b" client/src`.
+4. Remove `useDispatch` and `dispatch` where nothing is dispatched any more, also as a parameter passed down (lint says where).
+5. Move the slice's tests (below), add the test file to `test:runes` in `client/package.json`.
+6. In `client`: `npm test`, `npm run test:ai`, `test:onboarding`, `test:data-api`, `npx oxlint` (silent), `npm run build`; then the smoke flows.
+   If no smoke flow touches the slice, add one to `scripts/migration/smoke.spec.js` first and run it on the code before the change.
+
+### Old and new
+
+| Redux | Rune file |
+| --- | --- |
+| `initialState` fields that the client owns | one private `const ui = $state({ … })`, never exported |
+| reducer `name: (state, action) => { … }` | `export function name(payload) { … }`, the same body on the private state |
+| `dispatch(name(payload))` | `name(payload)` |
+| `selectY = (state) => state.X.y` | `export const selectY = () => ui.y` |
+| `useSelector(selectY)` | `selectY()` in the component |
+| `useSelector((state) => state.X.y)` | export a `selectY` from the rune file and call it |
+| `createSelector(…)` | a private `const y = $derived(…)` and `export const selectY = () => y` (no moved slice has one yet: check the first with a test) |
+| a field that a thunk fills from the server | a private `resource(() => asked.id && { url, query }, { initial, keepPrevious: true, staleTime: Infinity, groups: [visitor] })`, and a private `asked = $state({ … })` with the arguments of the last read |
+| thunk that reads | `export const getX = read(data, (input) => { asked.id = input.id; })` |
+| thunk that writes, with its `fulfilled` case | `export const createX = write(async (input) => { const answer = await api.post(url, body, { invalidates: false }); data.set(next); return answer; })` |
+| `dispatch(thunk(input))`, result not used | `thunk.run(input)` |
+| `await dispatch(thunk(input)).unwrap()` | `await thunk.unwrap(input)` |
+| `.then((res) => res.payload)` / `res.error` | `run` gives the payload, or `undefined` after a failure; where the two branches differ use `unwrap(input).then(ok, failed)` |
+| `state.X.loading`, `state.X.error` | `export const selectXLoading = () => data.loading`, `data.error`; of a write: `createX.pending`, `createX.error` |
+| `extraReducers` for an action of another slice | the other rune file calls an exported function of this one. While the other slice is in Redux: a branch in the `runes` middleware in `client/src/App.jsx` |
+| reset at sign-out | `groups: [visitor]` on each resource, and `onSignOut(() => { asked.id = null; })` for the source and the plain state |
+
+Why these options, so do not drop them:
+- `staleTime: Infinity`: a thunk asked the server only when it was dispatched. Without it a resource asks again each time a component mounts or the window gets focus.
+- `keepPrevious: true`: Redux kept the list while the next one loaded, and after a failed load.
+- `initial`: the value in `initialState`, so `selectX()` never gives `undefined`.
+- `{ invalidates: false }` with `data.set(next)`: Redux patched the list from the answer and asked for nothing. Without the option every write sends a list request that `set()` then aborts (finding C-7). Use `set`, not `update`: `update` does nothing after a first load that failed.
+- `read` and `write` instead of `resource.refetch()` and a bare `action`: `refetch()` gives no data (C-4), and a failed write is lost when another started (C-5).
+
+### Tests
+
+- A reducer test `state = reducer(state, action(x))` becomes: load the rune file with `loader()` of `client/test/rune-loader.mjs`, call the functions, read the selectors (`client/src/containers/Ai/activeConversation.test.js`). One `loader()` is one fresh copy of the state.
+- Data of the server: `loader({ "./config/settings": { API_HOST }, "./modules/auth": { getAuthToken } })`, a fake `globalThis.fetch` that receives a `Request`, and `follow(() => selectX())` of `client/test/follow.rune.js` as the component that reads. Answer with `json()` of `client/test/network.mjs`, not `Response.json()`, or the test misses requests (C-7). Assert the exact list of requests for each write.
+- Cover what the slice did: nothing asked before the first read, one request per read, failed read, each write patching, failed write (`run` gives `undefined`, `unwrap` rejects), sign-out (`clearVisitor()`).
+
+### What differs from Redux, and is accepted
+
+- A failure is a `ToriokiError` with `status` and `data`; the thunks threw `new Error(response.status)` or a text. Check every `catch` that reads `error.message`.
+- Before the first read (no source) a write patches nothing; Redux made a list of the one answer. The next read loads the list.
+- What a component reads from state is a read-only snapshot: copy before sorting or changing (`[...list].sort()`). `re-runes/no-snapshot-mutation` reports it in handlers.
+- A change is heard at once, each one: three changes in a handler are three runs of an `$effect` (seen in `client/src/slices/ui.rune.test.js`; how often React renders was not measured).
+- A flag that stayed `true` for ever because a thunk had no `rejected` case is not copied: `pending` ends when the write ends. Write each such place in the commit message.
+- The dev server may warn that a component "does not follow" the private state of a resource's source (C-8). The page still updates.
+
+### Stop and report, do not improvise
+
+- A place the table does not cover: a thunk that dispatches other thunks or reads `getState()` of another slice, a slice still in Redux that listens to an action of the moved one, `createEntityAdapter`, a stream, an upload with progress.
+- A behaviour that cannot be kept: write a finding in `MIGRATION-FINDINGS.md` (same fields) with a failing test in `client/test/findings/`, and leave the slice in Redux.
+- Never change `server/`, never weaken a check or a smoke flow to pass.
 
 ## How to run
 

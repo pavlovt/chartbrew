@@ -43,7 +43,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - What happened: `run()` never rejects and gives `undefined` on a failure, and `error` is "what the run that was started last threw". A caller in a `try` has to read `action.error` after `await run()`. If a later run started meanwhile, the failure of the first is nowhere: its caller gets `undefined` and no error, and goes on as if the write had succeeded.
 - Smallest input: `const first = add.run("slow"); const second = add.run("quick")`, where the first answers 403 after the second answered 200. `await first` is `undefined` and `add.error` is `undefined`.
 - Failing test: `client/test/findings/c5-failed-write-is-lost.test.js`.
-- Blocked: no. To be worked around with the first slice (C2): a helper that wraps an `action` and catches the failure of each run inside the write.
+- Blocked: no. Worked around by `write()` in `client/src/api.rune.js`: it wraps an `action`, catches the failure of each run inside the write and rethrows it from `unwrap(input)`. Tested in `client/src/slices/savedQuery.rune.test.js` (a write that fails while a later one succeeds).
 - Change that would make it possible: a second method on an action that rejects (`add.runOrThrow(input)`), or an option `run(input, { throw: true })`, as `load({ throw: true })` of a resource has.
 
 ## C-6 (rough): torioki needs a `window` where re-runes needs a `document`, and warns in a test
@@ -55,7 +55,27 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Blocked: no. The loader sets `globalThis.window` and `process.env.NODE_ENV = "test"` beside the `document`.
 - Change: one documented test switch for both libraries (see C-2), or the same rule in both.
 
+## C-7 (rough): `set()` after a write comes too late to stop the request that the write started
+
+- Library: torioki with re-runes (`resource` of `bind(api)`, the drop that a write makes). App: `client/src/slices/savedQuery.rune.js`, and every write thunk whose `fulfilled` case patched a list.
+- What happened: `const saved = await api.post(url, data); list.set([...list.current, saved])` is how a reducer's patch is written. The write drops the path when its answer comes, and a resource that a component reads asks for the list again at once. The `set()` on the next line aborts that request a few milliseconds later. In the browser every save and delete sent a `GET /team/2/savedQuery` that was cancelled (`net::ERR_ABORTED`); the server still runs the query. Redux sent none.
+- Smallest input: a resource that is read, `await api.post("/todos", …)`, then `todos.set(…)`. The requests are GET, POST, GET (aborted).
+- Why a test did not see it: with `Response.json()` as the fake answer the `set()` runs before the request leaves. It shows when the body comes after the status, as over a network: `json()` in `client/test/network.mjs`.
+- Failing test: `client/test/findings/c7-set-after-write-races-the-drop.test.js`.
+- Blocked: no. Each write of the slice passes `{ invalidates: false }` and patches the list itself.
+- Change: let the body of an `action` (or a write option, `api.post(url, data, { update: (answer) => … })`) patch a resource before the drop runs, so that a patched path is not asked for again; or say in the docs of `set()` that a write before it needs `invalidates: false`.
+
+## C-8 (rough, cause not found): a warning in the dev server that a component does not follow state which it does follow
+
+- Library: re-runes (`warnUnfollowed`, development only). App: `client/src/components/SavedQueries.jsx` with `client/src/slices/savedQuery.rune.js`.
+- What happened: when the dataset page is first shown, the dev server logs once: "re-runes: a component read `team_id` of shared state while rendering, but it does not follow that state, so it will not update when it changes." `team_id` is a field of `asked`, a `$state` that the rune file does not export; only the source function of the resource reads it. The component reads the resource (through `selectSavedQueries()`, or `savedQueries.current` directly: the warning is the same), and it does update when the list changes: the smoke flow of saved queries passes on the production build.
+- Smallest input: not reduced. Suspected: the source function of a bound resource runs for the first time inside a render and its read of private `$state` is counted as a read of the component.
+- Failing test: none. The client has no DOM test runner, and the warning needs a rendered component. Seen with `npx vite` on `/datasets/<id>`.
+- Blocked: no. The production build does not warn.
+- Change: do not count what a resource's source reads as a read of the component that reads the resource.
+
 ## Answers to the plan's guesses
 
 - X14 (tests under `node --test`): a way that works, the loader of C-1. No fix in re-runes was needed to go on.
 - X13 (no TypeScript), so far: the ESLint plugin runs inside oxlint as a JS plugin (`jsPlugins` in `client/.oxlintrc.json`, alias `re-runes`), and both rules report in `.jsx`: a factory, and a `resource(…)` of `bind(api)`, called in render, and a write to a snapshot in a handler. What it does not catch in JavaScript is in C-4.
+- X15 (snapshots), so far: none of the 13 files that read the `ui` slice changes what it read, and `no-snapshot-mutation` reported nothing in them. `setActiveAiConversation(object)` does not change the object it was given when the state is updated later (tested in `client/src/slices/ui.rune.test.js`).
