@@ -167,6 +167,22 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Blocked: no. An `onResponse` hook in `client/src/api.rune.js` refuses an empty answer to a `GET`. It reads the first part of a clone, because the `content-length` is gone from an answer that torioki keeps. Tested in `client/src/slices/connection.rune.test.js`.
 - Change: let `responseType: "json"` given by hand refuse an empty 200, or give a resource its `initial` for no body.
 
+## C-20 (the port's mistake, fixed): an answer that came after the user had left was kept
+
+- Whose: the port's. `clearVisitor()` empties the resources and the state, but only `project`, `chart` and `dataset` looked whether the user was still there when an answer came. 24 of 139 operations put a late answer back (`attacks/b4/late.mjs`): the user, the active team, a connection, an integration, a template.
+- What happened: five of them sign in, and wrote the cookie again. "Sign out" while a sign-in check (`relog`) was on its way, with a login page that took 2.5 s: the first user was signed in again. `master` does the same (App bugs, 11), and never cleared more than the user.
+- Fixed: `clearVisitor()` in `client/src/api.rune.js` aborts every request of the user who leaves. Now 0 of 139.
+- Test: "an answer that comes after clearUser signs nobody in" in `client/src/slices/user.rune.test.js`.
+
+## C-21 (rough, docs): two accounts in one tab share the kept answers of a client
+
+- Whose: the library's (torioki). The table in `re-runes.md` says of a `query`: "Two accounts in one tab: kept apart by the key of the cache". The key has a hash of the credential only for a call that sends another credential than its client (`cache.md`), not when the `headers` function of the client gives the token of another user.
+- What happened: with a `staleTime`, the second user is given the answer of the first, without a request, if the token changes with no `api.invalidate()` between. Another tab that signs somebody else in does that. `api.peek()` gives it also with no `staleTime` (`attacks/b4/cache.mjs`).
+- Smallest input: `createClient({ headers: () => ({ authorization: token }) })`, `api("/team", { cache: { staleTime: 60_000 } })`, change `token`, the same call.
+- Failing test: `client/test/findings/c21-two-accounts-in-one-tab.test.js`.
+- Blocked: no. The app sets no `staleTime` on a call, and each read of a slice asks again, so no screen was found that shows it. After a sign-out the cache is empty.
+- Change: say in the table that it needs a `scope`, or put the hash of the client's own credential in the key in a browser too.
+
 ## Answers to the plan's guesses
 
 - X14 (tests under `node --test`): a way that works, the loader of C-1. No fix in re-runes was needed to go on.

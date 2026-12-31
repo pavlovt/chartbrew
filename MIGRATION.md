@@ -189,6 +189,25 @@ some writes, on both builds, so the scripts wait that long.
 | 401, 429 or an abort for every request in the middle of the work | Holds, as Redux: 8 requests while broken on both, no request is repeated by itself (`retry-after` is not read), and all pages come back. |
 | Ten components ask for the same list | At the same moment: one request (Redux: ten), also when it is refused with 429, and all ten get the answer. 20 ms apart, with an answer that takes 100 ms: ten requests, nine aborted, and the list shows after 428 ms, because each new request starts the wait again. No page of the app asks like that. |
 
+## B4: attacks on the session
+
+Scripts: `scripts/migration/attacks/b4/`. `session.mjs` changes the user, the token and the team in a browser and notes each
+frame that shows a name of the first user; `public.mjs` opens the pages for visitors next to a session; both run on the port and
+on a build of `master` at 3210. `late.mjs`, `team.mjs` and `cache.mjs` run the rune files under Node.
+
+| Case | Result |
+| --- | --- |
+| Sign out in the menu, sign in as another user, eight pages | Holds, as `master`: nothing of the first on screen, no name or token in the storage. The keys `__cb_active_team`, `__cb_dashboard_visits_…` and `chart-creations:…` stay, with ids only (App bugs, 12). |
+| An answer that comes after the sign-out | Broke: 24 of 139 operations kept it, and a late `relog` signed the first user in again (C-20, fixed). `master` still does it. |
+| An invitation signs the first out, the second signs in, no reload | Holds. `master` goes on showing the team, dashboards and datasets of the first. |
+| The token is gone, the app goes to the login page, the second signs in, no reload | **Fails, on `master` too** (App bugs, 9): the team, dashboards and datasets of the first stay on screen until a reload. |
+| Another tab signs the first out and the second in | **Fails, on `master` too** (App bugs, 10): this tab keeps the lists of the first, and sends the token of the second. After a reload nothing of the first is left. |
+| The token is renewed while requests are on their way | Holds: every later request has the new token, and the page is complete. |
+| A dashboard is renamed elsewhere while this tab is open | As `master`: the list has the old name until the dashboard is opened. |
+| Switch the team with slow answers of the first team | Holds on screen, also when its list of dashboards comes 6 s late. In the state, 22 of 135 operations add their late answer for the old team (`team.mjs`); the reducers of `master` that were read (projects, connections, integrations) do the same. |
+| `/b/…`, `/report/…` and an embedded chart, public and private, as nobody, the first and the second user | The same on both: what is shown, which requests are sent and with whose token. An embedded chart sends none. Back in the app, the second user sees no chart of the public dashboard. |
+| What torioki keeps | Empty after a sign-out. With a changed token and no sign-out it still has the answers of the first user (C-21); no screen was found that shows them. |
+
 ## App bugs found before the migration (present on `master`)
 
 1. A pin made while the page loads disappears from the screen: two `relog()` calls (`Main.jsx`, `UserDashboard.jsx`) and the
@@ -208,6 +227,15 @@ some writes, on both builds, so the scripts wait that long.
 7. When `GET /team` fails while the app starts, the loading screen stays, also after the network is back and on other
    pages, until the page is loaded anew (`UserDashboard.jsx`, `attacks/b3/sweep.mjs`).
 8. A layout whose save is answered with HTML shows the text of the parser: "Unexpected token '<' … is not valid JSON".
+9. After the token is gone (expired, or removed), the login page leaves the state as it was. Whoever signs in next without a
+   reload sees the team, dashboards and datasets of the user before (`attacks/b4/session.mjs`, case `expired`). In the port,
+   `clearVisitor()` before a sign-in of another user would be enough.
+10. A tab does not notice that another tab signed somebody else in: it shows the lists of the first user with the token of the
+   second. If it opens a dashboard, the 403 leaves the loading screen until a reload (cases `otherTabLists` and `otherTab`).
+11. "Sign out" while `POST /user/relog` is on its way, with a slow login page: the answer writes the cookie, and the user is
+   signed in again (case `lateRelog`). The port no longer does this (C-20).
+12. Sign-out leaves `localStorage` as it is. By the code (not run), this includes `_cb_filters` (values of dashboard filters) and
+   `reportPassword` (the password of a shared report, as plain text).
 
 Also seen, server side, no test: deleting a dashboard or dataset leaves `ProjectRole` and `DataRequest` rows, and
 `CleanChartCache.js` appears to delete entries younger than 23 hours.

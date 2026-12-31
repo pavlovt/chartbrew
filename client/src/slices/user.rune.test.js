@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { json } from "../../test/network.mjs";
+import { json, wait } from "../../test/network.mjs";
 import { loader } from "../../test/rune-loader.mjs";
 
 // The rune file over the real client. `server.answer` replaces one answer.
@@ -56,4 +56,21 @@ test("clearUser leaves nothing of the user", async () => {
   await slice.get2faMethods.run(7);
   slice.clearUser();
   assert.deepEqual([slice.selectUser(), slice.selectAuths()], [{}, []]);
+});
+
+// C-20. As the browser, the server of this test rejects a request that was aborted.
+test("an answer that comes after clearUser signs nobody in, and the next user can sign in", async () => {
+  const { slice, cookies } = await setup();
+  globalThis.fetch = async (request) => {
+    await wait(5);
+    request.signal.throwIfAborted();
+    return json({ id: 7, token: "new" });
+  };
+  const late = [slice.relog.run(), slice.updateUser.run({ user_id: 7, data: {} }), slice.get2faMethods.run(7)];
+  await wait(1);
+  slice.clearUser();
+  await Promise.all(late);
+  assert.deepEqual([slice.selectUser(), slice.selectAuths(), cookies], [{}, [], []]);
+  await slice.login.unwrap({});
+  assert.deepEqual([slice.selectUser().id, cookies], [7, ["new"]]);
 });

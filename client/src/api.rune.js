@@ -14,8 +14,12 @@ const isEmpty = async (response) => {
   return done;
 };
 
+// Ends the requests of a user who leaves: a late answer would sign them in again, or show the next user their data.
+let visit = new AbortController();
+
 export const api = createClient({
   baseURL: API_HOST,
+  fetch: (request) => fetch(new Request(request, { signal: AbortSignal.any([request.signal, visit.signal]) })),
   headers: () => ({ accept: "application/json", authorization: `Bearer ${getAuthToken()}` }),
   // As `response.json()` of the thunks: an answer that is not JSON is a failure, and not the next list (C-16).
   responseType: "json",
@@ -39,6 +43,8 @@ export const onSignOut = (reset) => {
 };
 
 export function clearVisitor() {
+  visit.abort();
+  visit = new AbortController();
   leaving.forEach((reset) => reset());
   visitor.clear();
   api.invalidate();
