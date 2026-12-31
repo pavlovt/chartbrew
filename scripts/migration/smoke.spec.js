@@ -697,3 +697,26 @@ test("a dashboard template can be saved, listed and deleted", async ({ page, own
   await expect(form.getByRole("status", { name: "Loading" })).toHaveCount(0);
   await expect(form.getByText(name)).toHaveCount(0);
 });
+
+test("a chart alert can be created, updated and deleted", async ({ page, owner }) => {
+  const chartName = unique("chart");
+  const project = await createDashboardWithChart(owner, unique("board"), chartName);
+  await page.goto(`/dashboard/${project.id}`);
+  await expectChart(page, chartName);
+  await page.locator(".chart-settings-tutorial").first().click();
+  await page.getByRole("menuitem", { name: "Alerts" }).click();
+  const alerts = page.getByRole("dialog", { name: "Alerts" });
+  await alerts.getByRole("link", { name: "Set up alerts" }).click();
+  await page.getByRole("button", { name: /Select an alert type|Alert type/ }).click();
+  await page.getByRole("option", { name: "When value is above a threshold" }).click();
+  await page.getByRole("button", { name: "Create alert" }).click();
+
+  const saved = alerts.getByRole("button", { name: /Above threshold/ });
+  await expect(saved).toBeVisible();
+  await saved.click();
+  await page.getByRole("button", { name: "Update alert" }).click();
+  await expect(page.getByRole("button", { name: "Update alert" })).toHaveCount(0);
+  await saved.click();
+  await page.getByRole("dialog").last().locator("button.button--danger-soft").click();
+  await expect(alerts.getByRole("link", { name: "Set up alerts" })).toBeVisible();
+});

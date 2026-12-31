@@ -13,8 +13,8 @@ Done:
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
 - Findings C-1 to C-8 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 9 in Redux (`alert`, `chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `team`, `user`),
-3 moved (`savedQuery`, `template`, `ui`).
+Slices: 8 in Redux (`chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `team`, `user`),
+4 moved (`alert`, `savedQuery`, `template`, `ui`).
 
 Next step: C3. A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
 template smoke flow (`CustomTemplates.jsx`).

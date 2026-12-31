@@ -20,7 +20,7 @@ import ChartStudioChat from "./components/ChartStudioChat";
 import {
   createChart, createCdc, updateChart, getChart, runQuery, runQueryWithFilters, selectCharts,
 } from "../../slices/chart";
-import { getChartAlerts, clearAlerts } from "../../slices/alert";
+import { getChartAlerts, clearAlerts } from "../../slices/alert.rune";
 import ChartDatasets from "./components/ChartDatasets";
 import { selectDatasetsNoDrafts } from "../../slices/dataset";
 import { chartColors } from "../../config/colors";
@@ -125,14 +125,14 @@ function AddChart() {
       : ""}`;
 
   useEffect(() => {
-    dispatch(clearAlerts());
+    clearAlerts();
 
     if (params.chartId) {
       // also fetch the chart's datasets and alerts
-      dispatch(getChartAlerts({
+      getChartAlerts.run({
         project_id: params.projectId,
         chart_id: params.chartId
-      }));
+      });
     }
   }, [dispatch, params.chartId, params.projectId]);
 

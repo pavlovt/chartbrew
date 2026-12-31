@@ -14,7 +14,7 @@ import {
 import { getTeamMembers, selectTeam, selectTeamMembers } from "../../../slices/team";
 import {
   getChartAlerts, createAlert, updateAlert, deleteAlert, selectAlerts,
-} from "../../../slices/alert";
+} from "../../../slices/alert.rune";
 import {
   getTeamIntegrations,
   selectIntegrations,
@@ -92,7 +92,7 @@ function DatasetAlerts(props) {
   const [selectedIntegrations, setSelectedIntegrations] = useState([]);
 
   const dispatch = useDispatch();
-  const alerts = useSelector(selectAlerts).filter((a) => a.cdc_id === cdcId);
+  const alerts = selectAlerts().filter((a) => a.cdc_id === cdcId);
   const project = useSelector((state) => state.project?.active);
 
   const initRef = useRef(false);
@@ -102,10 +102,10 @@ function DatasetAlerts(props) {
     dispatch(getTeamIntegrations({ team_id: team.id }));
 
     if (!initRef.current && alerts?.length === 0) {
-      dispatch(getChartAlerts({
+      getChartAlerts.run({
         project_id: projectId,
         chart_id: chartId
-      }));
+      });
       initRef.current = true;
     }
   }, []);
@@ -176,11 +176,11 @@ function DatasetAlerts(props) {
     }
 
     if (newAlert.id) {
-      dispatch(updateAlert({
+      updateAlert.run({
         project_id: projectId,
         chart_id: chartId,
         data: alertToSave
-      }))
+      })
         .then(() => {
           setOpen(false);
           setLoading(false);
@@ -194,11 +194,11 @@ function DatasetAlerts(props) {
       return;
     }
 
-    dispatch(createAlert({
+    createAlert.run({
       project_id: projectId,
       chart_id: chartId,
       data: alertToSave
-    }))
+    })
       .then(() => {
         setOpen(false);
         setLoading(false);
@@ -237,11 +237,11 @@ function DatasetAlerts(props) {
   const _onDelete = () => {
     if (!newAlert.id) return;
     setDeleteLoading(true);
-    dispatch(deleteAlert({
+    deleteAlert.run({
       project_id: projectId,
       chart_id: chartId,
       alert_id: newAlert.id
-    }))
+    })
       .then(() => {
         setOpen(false);
         setDeleteLoading(false);
@@ -300,10 +300,10 @@ function DatasetAlerts(props) {
   const _refreshForm = () => {
     setNewAlert(initAlert);
     setSelectedIntegrations([]);
-    dispatch(getChartAlerts({
+    getChartAlerts.run({
       project_id: projectId,
       chart_id: chartId
-    }));
+    });
   };
 
   return (
