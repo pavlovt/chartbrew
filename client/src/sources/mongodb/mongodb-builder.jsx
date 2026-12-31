@@ -23,7 +23,7 @@ import { useTheme } from "../../modules/ThemeContext";
 import QueryResultsTable from "../../containers/AddChart/components/QueryResultsTable";
 import DataTransform from "../../containers/Dataset/DataTransform";
 import SqlAceEditor from "../../components/SqlAceEditor";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import QueryBuilder from "../shared/query-builder";
 
 /*
@@ -52,7 +52,7 @@ function MongoQueryBuilder(props) {
   const params = useParams();
   const dispatch = useDispatch();
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     if (dataRequest) {

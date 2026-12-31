@@ -31,10 +31,6 @@ async function setup(teamSettings = {}, role = "teamOwner") {
         team: { id: 1, ...teamSettings, TeamRoles: [{ user_id: 7, role }] },
       }),
       useDispatch: () => (action) => {
-        if (action.type === "updateTeam") {
-          updates.push(action);
-          return { unwrap: () => result.rejectSave ? Promise.reject(new Error("Failed")) : Promise.resolve() };
-        }
         saved.push(action);
         return { unwrap: () => Promise.resolve() };
       },
@@ -48,7 +44,15 @@ async function setup(teamSettings = {}, role = "teamOwner") {
     "react-icons/lu": { LuArrowLeft: "arrow-left", LuArrowRight: "arrow-right", LuPlay: "play" },
     "react-hot-toast": { default: { error: (message) => errors.push(message) } },
     "../../../slices/user": { completeTutorial: (value) => value },
-    "../../../slices/team": { selectTeam: (value) => value.team, updateTeam: (value) => ({ type: "updateTeam", ...value }) },
+    "../../../slices/team.rune": {
+      selectTeam: () => ({ id: 1, ...teamSettings, TeamRoles: [{ user_id: 7, role }] }),
+      updateTeam: {
+        unwrap: (value) => {
+          updates.push(value);
+          return result.rejectSave ? Promise.reject(new Error("Failed")) : Promise.resolve();
+        },
+      },
+    },
     "../../Ai/aiEnablementCopy": { TEAM_AI_TOOLTIP: "AI data disclosure" },
     "./chartbrewV6Welcome": welcome,
   };

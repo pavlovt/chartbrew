@@ -15,7 +15,7 @@ import FeedbackForm from "./FeedbackForm";
 import cbLogo from "../assets/logo_blue.png";
 import cbLogoInverted from "../assets/logo_inverted.png";
 import canAccess from "../config/canAccess";
-import { selectTeam, selectTeams } from "../slices/team";
+import { selectTeam, selectTeams } from "../slices/team.rune";
 import { selectAiModalOpen, hideAiModal, toggleAiModal } from "../slices/ui.rune";
 import { useTheme } from "../modules/ThemeContext";
 import cbFullLogoLight from "../assets/cb_logo_light.svg";
@@ -31,8 +31,8 @@ function NavbarContainer() {
   const [teamOwned, setTeamOwned] = useState({});
   const [showAppearance, setShowAppearance] = useState(false);
 
-  const team = useSelector(selectTeam);
-  const teams = useSelector(selectTeams);
+  const team = selectTeam();
+  const teams = selectTeams();
   const project = useSelector((state) => state.project.active);
   const user = useSelector(selectUser);
   const aiModalOpen = selectAiModalOpen();

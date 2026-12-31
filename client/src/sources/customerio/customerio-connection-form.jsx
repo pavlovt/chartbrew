@@ -6,7 +6,6 @@ import {
 } from "@heroui/react";
 import AceEditor from "../../components/CodeEditor";
 import { LuExternalLink } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import Container from "../../components/Container";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
@@ -14,7 +13,7 @@ import Row from "../../components/Row";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import { testRequest } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
 ** Customer.io form uses
@@ -35,7 +34,7 @@ function CustomerioConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
 
   const { isDark } = useTheme();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const initRef = useRef(null);
 
   const regionOptions = [

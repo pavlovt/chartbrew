@@ -19,7 +19,6 @@ import {
 } from "@heroui/react";
 import AceEditor from "../../components/CodeEditor";
 import { LuChevronRight, LuCircleCheck, LuExternalLink, LuUpload } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import Text from "../../components/Text";
 import Container from "../../components/Container";
@@ -27,7 +26,7 @@ import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Row from "../../components/Row";
 import { useTheme } from "../../modules/ThemeContext";
 import { testRequest, testRequestWithFiles } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { hasSshCredential, stripEmptySshSecrets } from "../shared/sql/sshSecrets";
 
 const formStrings = {
@@ -76,7 +75,7 @@ function MysqlConnectionForm(props) {
 
   const { isDark } = useTheme();
   const initRef = useRef(null);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     if (editConnection?.id && !initRef.current) {

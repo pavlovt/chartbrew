@@ -7,6 +7,8 @@ const initialState = {
   loading: false,
   error: false,
   teamId: null,
+  // The team of `slices/team.rune.js`, for the selectors: see `onActiveTeam` in `App.jsx`.
+  activeTeamId: null,
   data: [],
   responses: [],
 };
@@ -598,6 +600,9 @@ export const datasetSlice = createSlice({
   name: "dataset",
   initialState,
   reducers: {
+    activeTeamChanged: (state, action) => {
+      state.activeTeamId = action.payload;
+    },
     clearDatasets: (state, action) => {
       state.teamId = action.payload?.team_id || null;
       state.data = [];
@@ -1150,11 +1155,11 @@ export const datasetSlice = createSlice({
   }
 });
 
-export const { clearDatasets } = datasetSlice.actions;
+export const { activeTeamChanged, clearDatasets } = datasetSlice.actions;
 
 export const selectDatasetStateMatchesActiveTeam = (state) => (
-  state.team?.active?.id && state.dataset.teamId
-    ? `${state.team.active.id}` === `${state.dataset.teamId}`
+  state.dataset.activeTeamId && state.dataset.teamId
+    ? `${state.dataset.activeTeamId}` === `${state.dataset.teamId}`
     : false
 );
 export const selectDatasets = (state) => (

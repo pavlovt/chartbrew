@@ -13,8 +13,8 @@ Done:
 - C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
 - Findings C-1 to C-10 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
 
-Slices: 5 in Redux (`chart`, `dataset`, `project`, `team`, `user`),
-7 moved (`alert`, `chartTemplate`, `connection`, `integration`, `savedQuery`, `template`, `ui`).
+Slices: 4 in Redux (`chart`, `dataset`, `project`, `user`),
+8 moved (`alert`, `chartTemplate`, `connection`, `integration`, `savedQuery`, `team`, `template`, `ui`).
 
 Next step: C3. A `pending` or `loading` flag of `read()` / `write()` read in a component is checked in the browser by the
 template smoke flow (`CustomTemplates.jsx`).
@@ -55,6 +55,8 @@ Worked examples, to read first: `client/src/slices/savedQuery.rune.js` (data of 
 | thunk that reads and whose answer goes to its caller (run several times at once, one item into a list, or nothing kept) | `export const getX = write((input) => api.get(url))`, which sets `$state` or `data.set(next)` where the reducer kept the answer: not a `resource`, so each caller gets its own answer (C-9) |
 | `fulfilled` case that patches a list which may be loading at that moment | `patch(data, (list) => next)` of `api.rune.js`: `set()` drops a load that runs, and the list with it (C-10) |
 | thunk that does not look at the status, so the body of a refusal is its answer | `api.fetch(url, { cache: false, invalidates: false })` and `.json()` (`slices/connection.rune.js`); `testRequest` gives the `Response` itself |
+| a slice still in Redux reads the state of the moved one | the rune file calls listeners, at once, on each change (`onActiveTeam` of `slices/team.rune.js`), and `App.jsx` dispatches the value into that slice. Not `useSelector` over rune state: it keeps the old result |
+| thunk dispatched and then aborted (`request.abort()`) | there is no abort: the write itself leaves out a late answer that no longer applies (`getTeam`) |
 | one `loading` / `error` for several thunks | `loading`: `a.pending \|\| b.pending`, `true` until the last one ends; `error`: a private `$state` that each operation empties when it starts and sets when it fails (`slices/chartTemplate.rune.js`) |
 | thunk that writes, with its `fulfilled` case | `export const createX = write(async (input) => { const answer = await api.post(url, body, { invalidates: false }); data.set(next); return answer; })` |
 | `dispatch(thunk(input))`, result not used | `thunk.run(input)` |

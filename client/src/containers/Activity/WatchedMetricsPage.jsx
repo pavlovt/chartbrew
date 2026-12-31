@@ -43,7 +43,7 @@ import {
   updateMonitor,
 } from "../../api/observations";
 import CupLoader from "../../components/CupLoader";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import WatchMetricModal from "../Chart/components/WatchMetricModal";
 import {
@@ -259,7 +259,7 @@ MonitorAutocompleteFilter.propTypes = {
 };
 
 function WatchedMetricsPage() {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [loading, setLoading] = useState(true);
   const [monitors, setMonitors] = useState([]);

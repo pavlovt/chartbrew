@@ -19,7 +19,7 @@ import timezones from "../modules/timezones";
 import Callout from "../components/Callout";
 import Row from "../components/Row";
 import { ButtonSpinner } from "../components/ButtonSpinner";
-import { selectTeam } from "../slices/team";
+import { selectTeam } from "../slices/team.rune";
 import DashboardShortcutAppearance from "../components/DashboardShortcutAppearance";
 
 /*
@@ -43,7 +43,7 @@ function ProjectSettings(props) {
   const [projectDescription, setProjectDescription] = useState("");
   const [loadingDescription, setLoadingDescription] = useState(false);
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const project = useSelector(selectProject);
 
   const navigate = useNavigate();

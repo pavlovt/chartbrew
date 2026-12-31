@@ -25,7 +25,7 @@ import {
   updateVariableBinding,
 } from "../../slices/dataset";
 import DataTransform from "../../containers/Dataset/DataTransform";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
   The API Data Request builder
@@ -52,7 +52,7 @@ function RealtimeDbBuilder(props) {
   const dispatch = useDispatch();
 
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   const {
     dataRequest = null, onChangeRequest, connection, onSave, onDelete,

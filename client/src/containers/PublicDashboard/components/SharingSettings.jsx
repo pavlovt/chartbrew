@@ -12,7 +12,7 @@ import Text from "../../../components/Text";
 import Row from "../../../components/Row";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import { useDispatch, useSelector } from "react-redux";
-import { updateTeam } from "../../../slices/team";
+import { updateTeam } from "../../../slices/team.rune";
 import toast from "react-hot-toast";
 import { 
   getProject, selectProject, updateProject, createSharePolicy, generateShareToken, 
@@ -193,16 +193,13 @@ function SharingSettings(props) {
   };
 
   const _onToggleBranding = (value) => {
-    dispatch(updateTeam({ team_id: project.team_id, data: { showBranding: value } }))
-      .then((newTeam) => {
-        if (newTeam?.error) {
-          toast.error("Failed to update branding settings");
-          return;
-        }
-
+    updateTeam.unwrap({ team_id: project.team_id, data: { showBranding: value } })
+      .then(() => {
         toast.success("The branding settings are saved!");
 
         dispatch(getProject({ project_id: project.id }));
+      }, () => {
+          toast.error("Failed to update branding settings");
       })
   };
 

@@ -19,7 +19,7 @@ import { VscMcp } from "react-icons/vsc";
 
 import canAccess from "../../config/canAccess";
 import { cn } from "../../modules/utils";
-import { getBusinessProfileLogo, selectTeam } from "../../slices/team";
+import { getBusinessProfileLogo, selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 
@@ -131,7 +131,7 @@ SettingsGroup.propTypes = {
 function SettingsSidebar() {
   const [logoUrl, setLogoUrl] = useState(null);
   const navigate = useNavigate();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const teamInitials = team?.name
     ?.split(" ")

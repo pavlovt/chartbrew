@@ -38,8 +38,8 @@ async function loadDatasetModule() {
 test("dataset selectors hide data that belongs to a different active team", async () => {
   const { selectDatasets, selectDatasetsNoDrafts } = await loadDatasetModule();
   const state = {
-    team: { active: { id: 2 } },
     dataset: {
+      activeTeamId: 2,
       teamId: 1,
       data: [
         { id: 10, draft: false },

@@ -7,7 +7,7 @@ import { VscClaude, VscMcp, VscOpenai } from "react-icons/vsc";
 import toast from "react-hot-toast";
 
 import { API_HOST } from "../../config/settings";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import canAccess from "../../config/canAccess";
 import AuthorizedApps from "./AuthorizedApps";
@@ -17,7 +17,7 @@ import antigravityLogo from "../../assets/ai-antigravity.svg";
 import museLogo from "../../assets/ai-muse.svg";
 
 export default function McpSettings() {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [setup, setSetup] = useState(null);
   const [error, setError] = useState("");

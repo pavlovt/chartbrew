@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { useSelector } from "react-redux";
 import { Button, Input, Label, Modal, Popover, TextField } from "@heroui/react";
 import { LuBookmark, LuCheck, LuChevronDown, LuPencilLine, LuPlus, LuTrash } from "react-icons/lu";
 import toast from "react-hot-toast";
@@ -8,7 +7,7 @@ import toast from "react-hot-toast";
 import {
   createSavedQuery, getSavedQueries, updateSavedQuery, deleteSavedQuery, selectSavedQueries,
 } from "../slices/savedQuery.rune";
-import { selectTeam } from "../slices/team";
+import { selectTeam } from "../slices/team.rune";
 
 function SavedQueries({ type, query, onSelectQuery }) {
   const [open, setOpen] = useState(false);
@@ -22,7 +21,7 @@ function SavedQueries({ type, query, onSelectQuery }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const savedQueries = selectSavedQueries().filter((item) => item.type === type);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const selected = savedQueries.find((item) => item.id === selectedQuery);
   const matches = savedQueries.filter((item) => item.summary.toLowerCase().includes(search.toLowerCase()));
 

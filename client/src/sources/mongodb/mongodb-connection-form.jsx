@@ -19,7 +19,6 @@ import {
 import { v4 as uuid } from "uuid";
 import AceEditor from "../../components/CodeEditor";
 import { LuChevronRight, LuInfo, LuPlus, LuX } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import Container from "../../components/Container";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
@@ -27,7 +26,7 @@ import Row from "../../components/Row";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import { testRequest } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
   The MongoDB connection form
@@ -48,7 +47,7 @@ function MongoConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
 
   const { isDark } = useTheme();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     _init();

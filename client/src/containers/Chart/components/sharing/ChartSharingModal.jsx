@@ -5,7 +5,7 @@ import { LuCopy, LuDownload, LuImage, LuLink, LuRefreshCcw } from "react-icons/l
 import { useSelector } from "react-redux";
 
 import { selectProject } from "../../../../slices/project";
-import { selectTeam } from "../../../../slices/team";
+import { selectTeam } from "../../../../slices/team.rune";
 import LinksEmbedTab from "./LinksEmbedTab";
 import ShareImageTab from "./ShareImageTab";
 import { cn } from "../../../../modules/utils";
@@ -19,7 +19,7 @@ function ChartSharingModal({
   onClose,
 }) {
   const project = useSelector(selectProject) || {};
-  const team = useSelector(selectTeam) || {};
+  const team = selectTeam() || {};
   const firstTab = canManageLinks ? "links" : "image";
   const [selectedTab, setSelectedTab] = useState(firstTab);
   const [imageVisited, setImageVisited] = useState(firstTab === "image");

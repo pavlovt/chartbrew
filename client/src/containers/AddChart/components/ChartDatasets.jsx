@@ -15,7 +15,7 @@ import { useTheme } from "../../../modules/ThemeContext";
 import ChartDatasetConfig from "./ChartDatasetConfig";
 import DraggableList from "../../../components/DraggableList";
 import { chartColors } from "../../../config/colors";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 import canAccess from "../../../config/canAccess";
 import { selectProjects } from "../../../slices/project";
 import getDatasetDisplayName from "../../../modules/getDatasetDisplayName";
@@ -36,7 +36,7 @@ function ChartDatasets(props) {
 
   const dispatch = useDispatch();
   const { isDark } = useTheme();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const navigate = useNavigate();
 
   const initRef = useRef(null);

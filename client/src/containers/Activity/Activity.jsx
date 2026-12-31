@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Chip, Tabs } from "@heroui/react";
 import { useSearchParams } from "react-router";
-import { useSelector } from "react-redux";
 
 import { getActivityCounts, getObservationDigests } from "../../api/observations";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import AlertsPage from "./AlertsPage";
 import ChangesPage from "./ChangesPage";
 import DataHealthPage from "./DataHealthPage";
@@ -13,7 +12,7 @@ import WatchedMetricsPage from "./WatchedMetricsPage";
 
 function Activity() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const [counts, setCounts] = useState({ changes: 0, dataHealth: 0 });
   const [kpiReviewCount, setKpiReviewCount] = useState(0);
   const selectedTab = searchParams.get("tab") || "changes";

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { LuArrowLeft, LuCircleHelp, LuClipboard, LuClipboardCheck, LuCompass, LuPanelRightClose, LuSearch } from "react-icons/lu";
 import { Button, Card, Chip, Input, InputGroup, Surface, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router";
 import toast from "react-hot-toast";
 import { Link, useSearchParams } from "react-router";
@@ -16,7 +16,7 @@ import { useTheme } from "../../modules/ThemeContext";
 import { addConnection, addFilesToConnection, getConnection, getTeamConnections, saveConnection } from "../../slices/connection.rune";
 import { filterConnectionCatalogue, getConnectionCatalogue } from "./connectionCatalogue";
 import HelpBanner from "../../components/HelpBanner";
-import { generateInviteUrl, selectTeam } from "../../slices/team";
+import { generateInviteUrl, selectTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user";
 
@@ -47,26 +47,25 @@ function ConnectionWizard() {
   const searchRef = useRef(null);
   const paramsInitRef = useRef(null);
   const fetchConnectionRef = useRef(null);
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const params = useParams();
 
   const user = useSelector(selectUser);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     if (team?.id && !initRef.current) {
       initRef.current = true;
       getTeamConnections.run({ team_id: team.id });
-      dispatch(generateInviteUrl({
+      generateInviteUrl.run({
         team_id: team.id,
         projects: [],
         canExport: true,
         role: "teamAdmin",
-      }))
-        .then((data) => {
-          setInviteUrl(data.payload);
+      })
+        .then((url) => {
+          setInviteUrl(url);
         }).catch(() => {});
     }
   }, [team]);

@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import CupLoader from "../../components/CupLoader";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user";
 import { cn } from "../../modules/utils";
@@ -62,7 +62,7 @@ function TeamSettingsRoute() {
 }
 
 function ManageTeam() {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
 
   if (!team.id) {

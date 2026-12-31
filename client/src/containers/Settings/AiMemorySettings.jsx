@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { AlertDialog, Button, Description, Form, Label, ProgressCircle, TextArea, TextField } from "@heroui/react";
 import { LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import { requestAiMemory } from "../../api/ai";
 import { forgetHomeMemory } from "../../api/observations";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectAiModalOpen } from "../../slices/ui.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 
 function AiMemorySettings() {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const chatOpen = selectAiModalOpen();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");

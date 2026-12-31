@@ -20,7 +20,7 @@ import {
   updateVariableBinding,
 } from "../../slices/dataset";
 import { runSourceAction } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { JiraBuilderProvider } from "./components/jira-builder-context";
 import JiraConfigStep from "./components/jira-config-step";
 import JiraPreviewStep from "./components/jira-preview-step";
@@ -75,7 +75,7 @@ function JiraBuilder(props) {
 
   const params = useParams();
   const dispatch = useDispatch();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
   const connectionId = jiraRequest.connection_id
     || dataRequest.connection_id

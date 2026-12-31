@@ -39,7 +39,7 @@ import AceEditor from "../../components/CodeEditor";
 import {
   getReport, getShopifyReport, getProject, updateProject, updateProjectLogo, saveDashboardLayout,
 } from "../../slices/project";
-import { selectTeams } from "../../slices/team";
+import { selectTeams } from "../../slices/team.rune";
 import {
   getDashboardChartBatch, runQueryOnPublic, runQueryWithFilters, selectCharts, shouldSkipFiltering, setCharts
 } from "../../slices/chart";
@@ -118,7 +118,7 @@ function Report({ editMode = false, shopify = false }) {
   const [acceptedAccessKey, setAcceptedAccessKey] = useState("");
   const loadRequest = useRef(null);
 
-  const teams = useSelector(selectTeams);
+  const teams = selectTeams();
   const charts = useSelector(selectCharts);
   const user = useSelector(selectUser);
 

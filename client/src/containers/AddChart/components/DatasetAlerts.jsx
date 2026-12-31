@@ -6,12 +6,12 @@ import {
   TextField,
   Tooltip,
 } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import {
   LuBellOff, LuBellPlus, LuBellRing, LuMail, LuPlus, LuRefreshCw, LuSlack, LuTrash, LuWebhook
 } from "react-icons/lu";
 
-import { getTeamMembers, selectTeam, selectTeamMembers } from "../../../slices/team";
+import { getTeamMembers, selectTeam, selectTeamMembers } from "../../../slices/team.rune";
 import {
   getChartAlerts, createAlert, updateAlert, deleteAlert, selectAlerts,
 } from "../../../slices/alert.rune";
@@ -61,9 +61,9 @@ function DatasetAlerts(props) {
     chartId, cdcId, projectId, onChanged = () => {},
   } = props;
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
-  const teamMembers = useSelector(selectTeamMembers);
+  const teamMembers = selectTeamMembers();
   const charts = useSelector(selectCharts);
   const integrations = selectIntegrations();
 
@@ -91,14 +91,13 @@ function DatasetAlerts(props) {
   const [showAutoUpdate, setShowAutoUpdate] = useState(false);
   const [selectedIntegrations, setSelectedIntegrations] = useState([]);
 
-  const dispatch = useDispatch();
   const alerts = selectAlerts().filter((a) => a.cdc_id === cdcId);
   const project = useSelector((state) => state.project?.active);
 
   const initRef = useRef(false);
 
   useEffect(() => {
-    dispatch(getTeamMembers({ team_id: team.id }));
+    getTeamMembers.run({ team_id: team.id });
     getTeamIntegrations.run({ team_id: team.id });
 
     if (!initRef.current && alerts?.length === 0) {

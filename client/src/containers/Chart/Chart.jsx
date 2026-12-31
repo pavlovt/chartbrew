@@ -39,7 +39,7 @@ import Text from "../../components/Text";
 import useChartSize from "../../modules/useChartSize";
 import DatasetAlerts from "../AddChart/components/DatasetAlerts";
 import isMac from "../../modules/isMac";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import { exportChartToExcel, canExportChart } from "../../modules/exportChart";
 import ChartSharing from "./components/ChartSharing";
@@ -118,7 +118,7 @@ function Chart(props) {
     deferRendering = false,
   } = props;
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
 
   const params = useParams();

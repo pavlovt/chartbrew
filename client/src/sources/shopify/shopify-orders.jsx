@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Table } from "@heroui/react";
-import { useSelector } from "react-redux";
 
 import { runSourceAction } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 function ShopifyOrders({ connectionId, limit }) {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const [orders, setOrders] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);

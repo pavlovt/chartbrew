@@ -51,7 +51,7 @@ import { flatMap } from "lodash";
 import TableConfiguration from "../../../components/TableConfiguration";
 import FormulaTips from "../../../components/FormulaTips";
 import canAccess from "../../../config/canAccess";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user";
 import getConnectionLogo from "../../../modules/getConnectionLogo";
 import { useTheme } from "../../../modules/ThemeContext";
@@ -319,7 +319,7 @@ function ChartDatasetConfig(props) {
     runtimeSeries.length > 1
     || bindingLayers.some((layer) => Boolean(layer.encoding?.breakdown))
   );
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
 
   const dispatch = useDispatch();

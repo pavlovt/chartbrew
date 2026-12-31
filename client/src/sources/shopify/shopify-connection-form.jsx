@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import { getAuthToken } from "../../modules/auth";
 import { getProjects, selectProjects } from "../../slices/project";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { API_HOST } from "../../config/settings";
 import { useShopifyApp } from "./shopify-app";
 import { parseShopifyStore } from "./shopify-store";
@@ -110,7 +110,7 @@ ShopifyAppSetup.propTypes = {
 
 function ShopifyConnectionForm({ editConnection, onComplete, hostedOnly = false }) {
   const dispatch = useDispatch();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const projects = useSelector(selectProjects);
   const [projectId, setProjectId] = useState("");
   const [store, setStore] = useState(null);

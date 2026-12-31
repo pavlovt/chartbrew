@@ -1,7 +1,6 @@
 // individual reducers imports
 import user from "../slices/user";
 import project from "../slices/project";
-import team from "../slices/team";
 import chart from "../slices/chart";
 import error from "./error";
 import dataset from "../slices/dataset";
@@ -11,7 +10,6 @@ import tutorial from "./tutorial";
 const AppReducer = {
   user,
   project,
-  team,
   chart,
   dataset,
   dataRequest,

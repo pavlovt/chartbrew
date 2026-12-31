@@ -5,7 +5,7 @@ import { LuArrowLeft, LuArrowRight, LuPlay } from "react-icons/lu";
 import toast from "react-hot-toast";
 
 import { completeTutorial } from "../../../slices/user";
-import { selectTeam, updateTeam } from "../../../slices/team";
+import { selectTeam, updateTeam } from "../../../slices/team.rune";
 import {
   CHARTBREW_V6_WELCOME_TUTORIAL, shouldShowChartbrewV6Welcome,
 } from "./chartbrewV6Welcome";
@@ -67,7 +67,7 @@ function ChartbrewV6WelcomeModal() {
   const [saveError, setSaveError] = useState("");
   const videoRef = useRef(null);
   const user = useSelector((state) => state.user);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const dispatch = useDispatch();
   const canManageAi = team?.TeamRoles?.some((member) => (
     member.user_id === user.data?.id && ["teamOwner", "teamAdmin"].includes(member.role)
@@ -120,10 +120,10 @@ function ChartbrewV6WelcomeModal() {
     setIsSaving(true);
     setSaveError("");
     try {
-      await dispatch(updateTeam({
+      await updateTeam.unwrap({
         team_id: team.id,
         data: { aiEnabled, aiSuggestionsEnabled },
-      })).unwrap();
+      });
       onClose();
     } catch {
       setSaveError("Could not save your AI settings. Please try again.");

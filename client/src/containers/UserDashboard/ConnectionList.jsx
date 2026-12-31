@@ -5,7 +5,7 @@ import { useSelector } from "react-redux"
 import { Link, useNavigate } from "react-router"
 import { toast } from "react-hot-toast"
 
-import { selectTeam } from "../../slices/team"
+import { selectTeam } from "../../slices/team.rune"
 import canAccess from "../../config/canAccess"
 import { selectUser } from "../../slices/user"
 import getConnectionLogo from "../../modules/getConnectionLogo"
@@ -27,7 +27,7 @@ function ConnectionList() {
   const [duplicateLoading, setDuplicateLoading] = useState(false);
   const [viewingDuplicateModal, setViewingDuplicateModal] = useState(null);
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const connections = selectConnections();
   const projects = useSelector(selectProjects);

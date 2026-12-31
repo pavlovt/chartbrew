@@ -8,7 +8,6 @@ import {
 } from "@heroui/react";
 import AceEditor from "../../components/CodeEditor";
 import { useDropzone } from "react-dropzone";
-import { useSelector } from "react-redux";
 import { LuCode, LuExternalLink, LuFileCode2 } from "react-icons/lu";
 
 import { blue } from "../../config/colors";
@@ -19,7 +18,7 @@ import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import { semanticColors } from "../../lib/themeTokens";
 import { testRequest } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
   The Form used to create Firestore connections
@@ -39,7 +38,7 @@ function FirestoreConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
 
   const { isDark } = useTheme();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     _init();

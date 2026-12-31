@@ -26,7 +26,7 @@ import {
   resolveObservation,
 } from "../../api/observations";
 import CupLoader from "../../components/CupLoader";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { completeTutorial, selectUser } from "../../slices/user";
 import { DashboardShortcutMark } from "../../components/DashboardShortcutAppearance";
 import HomeAsk from "../Ai/HomeAsk";
@@ -174,7 +174,7 @@ function getActivityIcon(row) {
 function Home() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [data, setData] = useState(null);
   const [digests, setDigests] = useState([]);

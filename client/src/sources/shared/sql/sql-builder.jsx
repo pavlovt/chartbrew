@@ -19,7 +19,7 @@ import SqlAceEditor from "../../../components/SqlAceEditor";
 
 import QueryResultsTable from "../../../containers/AddChart/components/QueryResultsTable";
 import DataTransform from "../../../containers/Dataset/DataTransform";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 import QueryBuilder from "../query-builder";
 
 /*
@@ -50,7 +50,7 @@ function SqlBuilder(props) {
   const params = useParams();
   const dispatch = useDispatch();
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     if (dataRequest) {

@@ -19,7 +19,7 @@ import {
 import { APP_VERSION } from "../../../config/settings";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import { selectProject, selectProjects } from "../../../slices/project";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 
 const sideMaxSize = 220;
 
@@ -67,7 +67,7 @@ function ProjectNavigation(props) {
 
   const projects = useSelector(selectProjects);
   const project = useSelector(selectProject) || {};
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const pinnedDashboards = useSelector((state) => state.user?.data?.PinnedDashboards);
 
   const { height } = useWindowSize();

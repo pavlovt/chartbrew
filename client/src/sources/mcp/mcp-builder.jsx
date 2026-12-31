@@ -33,7 +33,7 @@ import {
   LuTrash2,
   LuWrench,
 } from "react-icons/lu";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useParams } from "react-router";
 
 import { ButtonSpinner } from "../../components/ButtonSpinner";
@@ -44,7 +44,7 @@ import {
   getDataRequestBuilderMetadata,
   runDataRequest,
 } from "../../slices/dataset";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import McpAiBuilder from "./mcp-ai-builder";
 import {
   getFieldTypeLabel,
@@ -401,7 +401,7 @@ function McpBuilder({ dataRequest, onChangeRequest, onSave, onDelete }) {
 
   const dispatch = useDispatch();
   const params = useParams();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const { isDark } = useTheme();
   const { contains } = useFilter({ sensitivity: "base" });
   const configuration = request.configuration || {

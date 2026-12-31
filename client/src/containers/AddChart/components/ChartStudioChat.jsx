@@ -15,7 +15,7 @@ import useAiAvailability from "../../Ai/hooks/useAiAvailability";
 import { getAiConversations } from "../../../api/ai";
 import { selectActiveAiConversation } from "../../../slices/ui.rune";
 import { getChart } from "../../../slices/chart";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user";
 import { didAiUpdateActiveChart } from "../chartStudioState";
 import ChartbrewAiIcon from "../../../components/ChartbrewAiIcon";
@@ -25,7 +25,7 @@ function ChartStudioChat({ chartId, projectId, disabled = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const submittedPrompt = useRef(false);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [accessRequested, setAccessRequested] = useState(false);
   const [conversations, setConversations] = useState([]);

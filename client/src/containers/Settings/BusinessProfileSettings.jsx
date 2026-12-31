@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Button, Input, Label, TextArea, TextField,
 } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import BusinessLogoEditor from "../../components/BusinessLogoEditor";
@@ -13,12 +12,11 @@ import {
   saveActiveTeam,
   selectTeam,
   updateBusinessProfile,
-} from "../../slices/team";
+} from "../../slices/team.rune";
 import { buildBusinessProfile } from "../Onboarding/onboardingState";
 
 function BusinessProfileSettings() {
-  const dispatch = useDispatch();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const profile = team.TeamBusinessProfile || {};
   const [websiteUrl, setWebsiteUrl] = useState(profile.websiteUrl || "");
   const [businessName, setBusinessName] = useState(profile.businessName || "");
@@ -53,17 +51,20 @@ function BusinessProfileSettings() {
   const discover = async () => {
     if (!websiteUrl.trim()) return;
     setDiscovering(true);
-    const action = await dispatch(discoverBusinessProfile({ team_id: team.id, websiteUrl }));
-    setDiscovering(false);
-    if (action.error) {
-      toast.error(action.error.message);
+    let found;
+    try {
+      found = await discoverBusinessProfile.unwrap({ team_id: team.id, websiteUrl });
+    } catch (error) {
+      setDiscovering(false);
+      toast.error(error.message);
       return;
     }
-    setWebsiteUrl(action.payload.websiteUrl || websiteUrl);
-    setBusinessName(action.payload.businessName || businessName);
-    setDescription(action.payload.description || description);
-    setMetadata(action.payload.metadata || {});
-    setLogo(action.payload.logo || null);
+    setDiscovering(false);
+    setWebsiteUrl(found.websiteUrl || websiteUrl);
+    setBusinessName(found.businessName || businessName);
+    setDescription(found.description || description);
+    setMetadata(found.metadata || {});
+    setLogo(found.logo || null);
     toast.success("Business details found");
   };
 
@@ -73,15 +74,16 @@ function BusinessProfileSettings() {
       businessName, description, logo, metadata, websiteUrl,
     });
     const data = { businessProfile };
-    const action = await dispatch(updateBusinessProfile({ team_id: team.id, data }));
-    if (action.error) {
+    try {
+      await updateBusinessProfile.unwrap({ team_id: team.id, data });
+    } catch (error) {
       setSaving(false);
-      toast.error(action.error.message);
+      toast.error(error.message);
       return;
     }
-    const teamsAction = await dispatch(getTeams());
-    const refreshedTeam = teamsAction.payload?.find((item) => item.id === team.id);
-    if (refreshedTeam) dispatch(saveActiveTeam(refreshedTeam));
+    const teams = await getTeams.run();
+    const refreshedTeam = teams?.find((item) => item.id === team.id);
+    if (refreshedTeam) saveActiveTeam(refreshedTeam);
     if (logo?.data) setSavedLogo(`data:${logo.mimeType};base64,${logo.data}`);
     if (logo === null) setSavedLogo(null);
     setSaving(false);

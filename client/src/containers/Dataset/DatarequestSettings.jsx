@@ -20,7 +20,7 @@ import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 function DatarequestSettings(props) {
   const {
@@ -44,7 +44,7 @@ function DatarequestSettings(props) {
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
   const dataRequests = useSelector((state) => selectDataRequests(state, parseInt(params.datasetId, 10))) || [];
   const responses = useSelector(selectResponses);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     if (dataset?.joinSettings?.joins && !initRef.current) {

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { useSelector } from "react-redux";
 
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import AiAccessNotice from "./AiAccessNotice";
 import AiAvailabilityStatus from "./AiAvailabilityStatus";
@@ -12,7 +12,7 @@ import useAiChat from "./hooks/useAiChat";
 import useAiAvailability from "./hooks/useAiAvailability";
 
 function ObservationInvestigation({ observationId, teamId }) {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [showAccessNotice, setShowAccessNotice] = useState(false);
   const context = useMemo(() => [{

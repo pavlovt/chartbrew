@@ -18,7 +18,7 @@ import {
   relog, areThereAnyUsers,
   selectUser,
 } from "../slices/user";
-import { getTeams, saveActiveTeam, selectTeam, selectTeams } from "../slices/team";
+import { getTeams, saveActiveTeam, selectTeam, selectTeams } from "../slices/team.rune";
 import { selectFeedbackModalOpen, hideFeedbackModal, selectAiModalOpen, hideAiModal, toggleAiModal, setActiveAiConversation, showAiModal } from "../slices/ui.rune";
 import { cleanErrors as cleanErrorsAction } from "../actions/error";
 import { useTheme } from "../modules/ThemeContext";
@@ -134,8 +134,8 @@ function Main(props) {
   const { cleanErrors } = props;
 
   const user = useSelector(selectUser);
-  const team = useSelector(selectTeam);
-  const teams = useSelector(selectTeams);
+  const team = selectTeam();
+  const teams = selectTeams();
   const feedbackModal = selectFeedbackModalOpen();
   const aiModalOpen = selectAiModalOpen();
   const teamsRef = useRef(null);
@@ -163,7 +163,7 @@ function Main(props) {
       if (pathname !== "/login") {
         dispatch(relog()).then((result) => {
           if (!result.payload?.id) authenticatePage();
-          else if (pathname !== "/integrations/shopify/link") dispatch(getTeams());
+          else if (pathname !== "/integrations/shopify/link") getTeams.run();
         });
       }
 
@@ -209,7 +209,7 @@ function Main(props) {
       const linkedTeam = teams.find((item) => String(item.id) === requestedTeam);
       if (linkedTeam) selectedTeam = linkedTeam;
       if (selectedTeam) {
-        dispatch(saveActiveTeam(selectedTeam));
+        saveActiveTeam(selectedTeam);
         if (!requestedTeam && shouldResumeOnboarding(selectedTeam, user.id) && location.pathname !== "/start" && location.pathname !== "/oauth/consent"
           && location.pathname !== "/integrations/shopify/link" && !new URLSearchParams(location.search).has("shopifyLink")
           && !new URLSearchParams(location.search).has("oauthRequest")
@@ -234,7 +234,7 @@ function Main(props) {
     let cancelled = false;
     getAiConversation(conversationId, returnTeam.id).then(({ conversation }) => {
       if (cancelled) return;
-      if (String(team?.id) !== String(returnTeam.id)) dispatch(saveActiveTeam(returnTeam));
+      if (String(team?.id) !== String(returnTeam.id)) saveActiveTeam(returnTeam);
       hideAiModal();
       setActiveAiConversation({
         id: conversationId, key: conversationId, userId: user.id,

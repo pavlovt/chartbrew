@@ -7,13 +7,13 @@ import { getIntegration, selectIntegrations } from "../../../slices/integration.
 import SlackIntegration from "./SlackIntegration";
 import WebhookIntegration from "./WebhookIntegration";
 import { selectUser } from "../../../slices/user";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 
 function Integration() {
   const integrations = selectIntegrations();
 
   const params = useParams();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const integration = integrations.find((i) => i.id === params.integrationId);
   const initRef = useRef(false);

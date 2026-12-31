@@ -3,12 +3,11 @@ import PropTypes from "prop-types";
 import { Button, TextField, InputGroup } from "@heroui/react";
 import { useParams } from "react-router";
 import { LuArrowUp, LuChevronDown, LuChevronUp, LuUndo2 } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import { API_HOST } from "../../config/settings";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import { getAuthToken } from "../../modules/auth";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 import PixelLoader from "../../components/PixelLoader";
 import { resolveQuerySuggestion } from "./querySuggestion";
@@ -25,7 +24,7 @@ function AiQuery({ onChangeQuery, dataRequest, query = "" }) {
   const current = useRef({ query, onChangeQuery });
   current.current = { query, onChangeQuery };
   const pending = useRef(false);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const params = useParams();
 
   const askAi = async () => {

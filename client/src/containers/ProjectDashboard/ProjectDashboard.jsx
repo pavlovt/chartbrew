@@ -60,7 +60,7 @@ import ChartExport from "./components/ChartExport";
 import CreateTemplateForm from "../../components/CreateTemplateForm";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
-import { selectProjectMembers, selectTeam } from "../../slices/team";
+import { selectProjectMembers, selectTeam } from "../../slices/team.rune";
 import { cols, margin, widthSize } from "../../modules/layoutBreakpoints";
 import { selectUser } from "../../slices/user";
 import UpdateSchedule from "./components/UpdateSchedule";
@@ -145,7 +145,7 @@ function ProjectDashboard() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const charts = useSelector(selectCharts);
   const effectiveDashboardFilters = filters?.[params.projectId] || [];
@@ -161,7 +161,7 @@ function ProjectDashboard() {
     }
   }, [team?.id, project?.id, params.projectId]);
   const chartsLoading = useSelector((state) => state.chart.loading);
-  const projectMembers = useSelector((state) => selectProjectMembers(state, params.projectId));
+  const projectMembers = selectProjectMembers(params.projectId);
 
   const dashboardRef = useRef(null);
   const previewContainerRef = useRef(null);

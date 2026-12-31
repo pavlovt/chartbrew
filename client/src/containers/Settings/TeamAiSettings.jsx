@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Button, Switch, Tooltip } from "@heroui/react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router";
 import toast from "react-hot-toast";
 import { LuInfo, LuRefreshCw } from "react-icons/lu";
 
 import { refreshHomeSuggestions } from "../../api/observations";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
-import { selectTeam, updateTeam } from "../../slices/team";
+import { selectTeam, updateTeam } from "../../slices/team.rune";
 import { TEAM_AI_TOOLTIP } from "../Ai/aiEnablementCopy";
 import EnableAiPromptModal from "./EnableAiPromptModal";
 import TeamAiDataControls from "./TeamAiDataControls";
@@ -17,8 +17,7 @@ import { selectUser } from "../../slices/user";
 function TeamAiSettings() {
   const [enablingAi, setEnablingAi] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const dispatch = useDispatch();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [refreshingSuggestions, setRefreshingSuggestions] = useState(false);
   const [savingSuggestions, setSavingSuggestions] = useState(false);
@@ -43,8 +42,7 @@ function TeamAiSettings() {
     if (savingSuggestions) return;
     setSavingSuggestions(true);
     try {
-      const response = await dispatch(updateTeam({ team_id: team.id, data: { aiSuggestionsEnabled: selected } }));
-      if (response?.error) throw new Error();
+      await updateTeam.unwrap({ team_id: team.id, data: { aiSuggestionsEnabled: selected } });
       toast.success(selected ? "Personalized suggestions enabled" : "Personalized suggestions disabled");
     } catch (error) {
       toast.error("Suggestions could not be updated. Try again.");
@@ -54,8 +52,9 @@ function TeamAiSettings() {
   };
 
   const toggleAi = async (selected) => {
-    const response = await dispatch(updateTeam({ team_id: team.id, data: { aiEnabled: selected } }));
-    if (response?.error) {
+    try {
+      await updateTeam.unwrap({ team_id: team.id, data: { aiEnabled: selected } });
+    } catch {
       toast.error("Chartbrew AI settings could not be updated");
       return false;
     }

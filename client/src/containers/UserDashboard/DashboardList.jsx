@@ -44,7 +44,7 @@ import { ButtonSpinner } from "../../components/ButtonSpinner";
 import canAccess from "../../config/canAccess";
 import { cn, displayInitials } from "../../modules/utils";
 import { removeProject, selectProjects, updateProject } from "../../slices/project";
-import { getTeams, saveActiveTeam, selectTeam, selectTeamMembers } from "../../slices/team";
+import { getTeams, saveActiveTeam, selectTeam, selectTeamMembers } from "../../slices/team.rune";
 import { getTemplates } from "../../slices/template.rune";
 import { pinDashboard, selectUser, unpinDashboard } from "../../slices/user";
 import DashboardShortcutAppearance, { DashboardShortcutMark } from "../../components/DashboardShortcutAppearance";
@@ -222,10 +222,10 @@ function DashboardList() {
   const [modifyingProject, setModifyingProject] = useState(false);
   const [pinSaving, setPinSaving] = useState(false);
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const projects = useSelector(selectProjects);
-  const teamMembers = useSelector(selectTeamMembers);
+  const teamMembers = selectTeamMembers();
   const pinnedDashboards = user?.PinnedDashboards || [];
 
   const dispatch = useDispatch();
@@ -250,7 +250,7 @@ function DashboardList() {
 
   const _onNewProject = (activeTeam) => {
     setAddProject(true);
-    dispatch(saveActiveTeam(activeTeam));
+    saveActiveTeam(activeTeam);
     if (_canAccess("teamAdmin", activeTeam.TeamRoles)) {
       getTemplates.run(activeTeam.id);
     }
@@ -319,7 +319,7 @@ function DashboardList() {
           sidebarDisplay: projectToEdit.sidebarDisplay || "icon",
         },
       })).unwrap()
-        .then(() => dispatch(getTeams()))
+        .then(() => getTeams.run())
         .then(() => {
           setModifyingProject(false);
           setProjectToEdit(null);
@@ -339,7 +339,7 @@ function DashboardList() {
     if (projectToDelete && projectToDelete.id) {
       setModifyingProject(true);
       dispatch(removeProject({ project_id: projectToDelete.id }))
-        .then(() => dispatch(getTeams()))
+        .then(() => getTeams.run())
         .then(() => {
           setProjectToDelete(null);
           setModifyingProject(false);
@@ -351,7 +351,7 @@ function DashboardList() {
   };
 
   const _onProjectCreated = (project, isNew = true) => {
-    dispatch(getTeams());
+    getTeams.run();
     setAddProject(false);
 
     let url = `/dashboard/${project.id}`;

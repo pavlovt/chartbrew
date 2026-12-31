@@ -19,7 +19,7 @@ import ChartbrewAiIcon from "../../../components/ChartbrewAiIcon";
 import canAccess from "../../../config/canAccess";
 import availableConnections from "../../../modules/availableConnections";
 import { selectProjects } from "../../../slices/project";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 import { selectUser } from "../../../slices/user";
 import { getTeamConnections, selectConnections } from "../../../slices/connection.rune";
 import {
@@ -94,7 +94,7 @@ function ChartDescription(props) {
   const navigate = useNavigate();
   const params = useParams();
   const user = useSelector(selectUser);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const projects = useSelector(selectProjects);
   const connections = selectConnections();
   const chartTemplates = selectChartTemplates();

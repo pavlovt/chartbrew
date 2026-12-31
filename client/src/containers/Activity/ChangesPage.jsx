@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 
 import CupLoader from "../../components/CupLoader";
 import { getActivity, resolveObservation } from "../../api/observations";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import canAccess from "../../config/canAccess";
 import HeroPaginationNav from "../../components/HeroPaginationNav";
@@ -21,7 +21,7 @@ import { ACTIVITY_PAGE_SIZE as PAGE_SIZE, getActivityPage } from "./activityPagi
 
 function ChangesPage() {
   const navigate = useNavigate();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [activity, setActivity] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);

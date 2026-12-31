@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { motion, useReducedMotion } from "framer-motion";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import {
   Accordion, Button, Checkbox, Chip, Description, InputGroup, Label, Radio, RadioGroup, TextField, Tooltip,
 } from "@heroui/react";
@@ -9,8 +9,8 @@ import _ from "lodash";
 import { LuCheck, LuCheckCheck, LuCopy, LuInfo, LuX } from "react-icons/lu";
 
 import { ButtonSpinner } from "./ButtonSpinner";
-import { generateInviteUrl } from "../slices/team";
-import { selectTeam } from "../slices/team";
+import { generateInviteUrl } from "../slices/team.rune";
+import { selectTeam } from "../slices/team.rune";
 import { selectProjects } from "../slices/project";
 
 /*
@@ -33,9 +33,8 @@ function InviteMembersForm(props) {
 
   const isTeamRole = ["teamOwner", "teamAdmin", "teamEditor", "teamViewer"].includes(role);
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const projects = useSelector(selectProjects);
-  const dispatch = useDispatch();
 
   useEffect(() => {
     if (selectedProjects?.length > 0) {
@@ -52,21 +51,24 @@ function InviteMembersForm(props) {
   const _onGenerateUrl = async () => {
     setLoading(true);
     setError("");
-    const action = await dispatch(generateInviteUrl({
-      team_id: team.id,
-      email,
-      projects: isTeamRole ? [] : projectAccess,
-      canExport: isTeamRole || exportAllowed,
-      role,
-    }));
-    setLoading(false);
-    if (action.error) {
+    let url;
+    try {
+      url = await generateInviteUrl.unwrap({
+        team_id: team.id,
+        email,
+        projects: isTeamRole ? [] : projectAccess,
+        canExport: isTeamRole || exportAllowed,
+        role,
+      });
+    } catch {
+      setLoading(false);
       setError("We could not create your invite link. Try again.");
       return;
     }
-    setSent(action.payload === null);
+    setLoading(false);
+    setSent(url === null);
     setUrlCopied(false);
-    setInviteUrl(action.payload);
+    setInviteUrl(url);
     setLinkRevision((revision) => revision + 1);
   };
 

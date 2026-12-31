@@ -25,7 +25,7 @@ import { getConnection } from "../../slices/connection.rune";
 import QueryResultsTable from "../../containers/AddChart/components/QueryResultsTable";
 import DataTransform from "../../containers/Dataset/DataTransform";
 import SqlAceEditor from "../../components/SqlAceEditor";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import QueryBuilder from "../shared/query-builder";
 
 const initialQuery =
@@ -68,7 +68,7 @@ function ClickHouseBuilder(props) {
   const dispatch = useDispatch();
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
   const storedConnection = selectConnections().find((c) => c.id === dataRequest?.connection_id);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const connection = storedConnection?.id ? { ...initialConnection, ...storedConnection } : initialConnection;
 
   const schemaInitRef = useRef(false);

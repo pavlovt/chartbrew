@@ -1,6 +1,6 @@
 import { $state } from "@re-runes/react";
 
-import { api, onSignOut, patch, read, resource, visitor, write } from "../api.rune";
+import { answered, api, onSignOut, patch, read, request, resource, visitor, write } from "../api.rune";
 
 // What getTeamConnections was last asked for.
 const asked = $state({ team_id: null });
@@ -15,10 +15,6 @@ onSignOut(() => {
 });
 
 const replaced = (list, next) => list.map((connection) => (connection.id === next.id ? next : connection));
-
-// These thunks did not look at the status: the body of a refusal was their answer too.
-const request = (url, options) => api.fetch(url, { cache: false, invalidates: false, ...options });
-const answered = async (url, options) => (await request(url, options)).json();
 
 export const getTeamConnections = read(connections, ({ team_id }) => {
   asked.team_id = team_id;

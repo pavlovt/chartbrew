@@ -17,7 +17,6 @@ import {
 } from "date-fns";
 import { DateRangePicker } from "react-date-range";
 import { enGB } from "date-fns/locale";
-import { useSelector } from "react-redux";
 import { LuCalendarDays, LuInfo } from "react-icons/lu";
 
 import { runSourceAction } from "../../slices/connection.rune";
@@ -26,7 +25,7 @@ import MessageTypeLabels from "./customerio-message-type-labels";
 import { defaultStaticRanges, defaultInputRanges } from "../../config/dateRanges";
 import Row from "../../components/Row";
 import Text from "../../components/Text";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 const periodOptions = [
   { key: "hours", value: "hours", text: "Hourly" },
@@ -69,7 +68,7 @@ function CampaignsQuery(props) {
   const [journeyStart, setJourneyStart] = useState(startOfDay(subDays(new Date(), 30)));
   const [journeyEnd, setJourneyEnd] = useState(endOfDay(new Date()));
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   const initRef = useRef(false);
 

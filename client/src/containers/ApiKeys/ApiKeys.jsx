@@ -10,7 +10,7 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 
 import CupLoader from "../../components/CupLoader";
-import { getApiKeys, createApiKey, deleteApiKey, selectTeam } from "../../slices/team";
+import { getApiKeys, createApiKey, deleteApiKey, selectTeam } from "../../slices/team.rune";
 import { getProjects, selectProjects } from "../../slices/project";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user";
@@ -41,7 +41,7 @@ function ApiKeys() {
   const dispatch = useDispatch();
   const initRef = useRef(false);
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const teamProjects = useSelector(selectProjects);
   const projectsLoading = useSelector((state) => state.project.loading);
@@ -56,13 +56,9 @@ function ApiKeys() {
 
   const _fetchApiKeys = () => {
     setLoading(true);
-    dispatch(getApiKeys({ team_id: team.id }))
+    getApiKeys.unwrap({ team_id: team.id })
       .then((keys) => {
-        if (keys?.error) {
-          setLoading(false);
-          return;
-        }
-        setApiKeys(keys.payload);
+        setApiKeys(keys);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -99,7 +95,7 @@ function ApiKeys() {
   const _onCreateKey = () => {
     setCreateLoading(true);
     setCreateError("");
-    dispatch(createApiKey({
+    createApiKey.unwrap({
       team_id: team.id,
       key: {
         name: newKey,
@@ -109,7 +105,7 @@ function ApiKeys() {
         allProjects,
         projectIds: allProjects ? [] : selectedProjects,
       },
-    })).unwrap()
+    })
       .then((createdKey) => {
         setCreateLoading(false);
         setCreateMode(false);
@@ -133,7 +129,7 @@ function ApiKeys() {
 
   const _onRemoveKey = () => {
     setCreateLoading(true);
-    dispatch(deleteApiKey({ team_id: team.id, keyId: confirmDelete }))
+    deleteApiKey.run({ team_id: team.id, keyId: confirmDelete })
       .then(() => {
         setConfirmDelete(false);
         setCreateLoading(false);

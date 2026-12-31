@@ -13,7 +13,7 @@ import { getProjects } from "../../slices/project";
 import { getTeamConnections } from "../../slices/connection.rune";
 import {
   selectTeam, selectTeams, getTeams, saveActiveTeam, getTeamMembers,
-} from "../../slices/team";
+} from "../../slices/team.rune";
 
 import DashboardList from "./DashboardList";
 import Sidebar from "../../components/Sidebar";
@@ -31,8 +31,8 @@ function UserDashboard(props) {
   const { cleanErrors } = props;
   const collapsed = selectSidebarCollapsed();
 
-  const team = useSelector(selectTeam);
-  const teams = useSelector(selectTeams);
+  const team = selectTeam();
+  const teams = selectTeams();
 
   const user = useSelector((state) => state.user);
 
@@ -64,7 +64,7 @@ function UserDashboard(props) {
       dispatch(relog())
         .then((data) => {
           if (data?.payload?.id) {
-            return dispatch(getTeams()).then(() => setTeamsLoaded(true));
+            return getTeams.run().then(() => setTeamsLoaded(true));
           } else {
             throw new Error("No user");
           }
@@ -84,7 +84,7 @@ function UserDashboard(props) {
   useEffect(() => {
     if (requestedTeam) {
       const linked = teams.find((item) => String(item.id) === requestedTeam);
-      if (linked && String(team?.id) !== requestedTeam) dispatch(saveActiveTeam(linked));
+      if (linked && String(team?.id) !== requestedTeam) saveActiveTeam(linked);
       return;
     }
     if (teams && teams.length > 0 && !teamsRef.current) {
@@ -98,8 +98,8 @@ function UserDashboard(props) {
       }
       
       if (selectedTeam) {
-        dispatch(saveActiveTeam(selectedTeam));
-        dispatch(getTeamMembers({ team_id: selectedTeam.id }));
+        saveActiveTeam(selectedTeam);
+        getTeamMembers.run({ team_id: selectedTeam.id });
 
         const welcome = new URLSearchParams(window.location.search).get("welcome");
         if (welcome) {
@@ -111,7 +111,7 @@ function UserDashboard(props) {
 
   useEffect(() => {
     if (team?.id) {
-      dispatch(getTeamMembers({ team_id: team.id }));
+      getTeamMembers.run({ team_id: team.id });
       getTeamConnections.run({ team_id: team.id });
       dispatch(getProjects({ team_id: team.id }));
       dispatch(getDatasets({ team_id: team.id }));

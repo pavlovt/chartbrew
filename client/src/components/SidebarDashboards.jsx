@@ -10,12 +10,12 @@ import canAccess from "../config/canAccess";
 import { cn } from "../modules/utils";
 import { getSidebarDashboards, readDashboardVisits } from "../modules/sidebarDashboards";
 import { getProjects, selectProjects } from "../slices/project";
-import { selectTeam } from "../slices/team";
+import { selectTeam } from "../slices/team.rune";
 import { pinDashboard, selectUser, unpinDashboard } from "../slices/user";
 import { DashboardShortcutMark } from "./DashboardShortcutAppearance";
 
 function SidebarDashboards({ collapsed }) {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const projects = useSelector(selectProjects);
   const loading = useSelector((state) => state.project.loading);

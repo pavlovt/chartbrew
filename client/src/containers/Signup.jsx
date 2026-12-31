@@ -14,7 +14,7 @@ import { LuLock, LuMail, LuUser } from "react-icons/lu";
 import { begin } from "./TeamSso/api";
 import OrganizationLogo from "./TeamSso/OrganizationLogo";
 import useOrganization from "./TeamSso/useOrganization";
-import { addTeamMember } from "../slices/team";
+import { addTeamMember } from "../slices/team.rune";
 import {
   required,
   email as emailValidation,
@@ -73,13 +73,17 @@ function Signup() {
       }
 
       const userData = createResp.payload;
-      const addMemberResp = await dispatch(
-        addTeamMember({ userId: userData.id, inviteToken })
-      );
+      let joined;
+      let joinError;
+      try {
+        joined = await addTeamMember.unwrap({ userId: userData.id, inviteToken });
+      } catch (error) {
+        joinError = error;
+      }
 
-      if (addMemberResp?.error || addMemberResp?.payload?.error) {
+      if (joinError || joined?.error) {
         setSignupError(
-          addMemberResp?.payload?.error || getErrorMessage(addMemberResp, "Unable to join team")
+          joined?.error || getErrorMessage({ error: joinError }, "Unable to join team")
         );
         setLoading(false);
         return;
@@ -88,7 +92,7 @@ function Signup() {
       setLoading(false);
       setAddedToTeam(true);
       setTimeout(() => {
-        if (addMemberResp.payload?.requiresSso) navigate("/login?team=" + addMemberResp.payload.id);
+        if (joined?.requiresSso) navigate("/login?team=" + joined.id);
         else navigate("/");
       }, 3000);
       return;

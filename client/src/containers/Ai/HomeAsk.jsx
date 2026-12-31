@@ -8,7 +8,7 @@ import { searchAiContext } from "../../api/ai";
 import { getHomeSuggestion } from "../../api/observations";
 import { mergeSuggestionContext } from "./homeSuggestionState";
 import toast from "react-hot-toast";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import AiAccessNotice from "./AiAccessNotice";
 import AiAvailabilityStatus from "./AiAvailabilityStatus";
@@ -24,7 +24,7 @@ const EMPTY_CONTEXT = {
 };
 
 function HomeAsk({ focused, hasContent, onContentChange, onFocusChange, suggestions, teamId }) {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [showAccessNotice, setShowAccessNotice] = useState(false);
   const [selectedContext, setSelectedContext] = useState(EMPTY_CONTEXT);

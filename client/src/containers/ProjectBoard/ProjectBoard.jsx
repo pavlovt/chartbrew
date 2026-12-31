@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { Outlet, useLocation, useParams } from "react-router";
 import { Alert, Button } from "@heroui/react";
 
 import { getProject, changeActiveProject, getProjects } from "../../slices/project";
-import { getTeam, getTeamMembers, selectTeam } from "../../slices/team";
+import { getTeam, getTeamMembers, selectTeam } from "../../slices/team.rune";
 import { getChart, setCharts } from "../../slices/chart";
 import LoadingScreen from "../../components/LoadingScreen";
 
 function ProjectBoard() {
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const { projectId, chartId } = useParams();
   const location = useLocation();
   const dispatch = useDispatch();
@@ -32,8 +32,8 @@ function ProjectBoard() {
     const load = async () => {
       try {
         await Promise.all([
-          run(getTeam(team.id)),
-          run(getTeamMembers({ team_id: team.id })),
+          getTeam.unwrap(team.id),
+          getTeamMembers.unwrap({ team_id: team.id }),
           run(getProjects({ team_id: team.id })),
         ]);
         if (cancelled) return;

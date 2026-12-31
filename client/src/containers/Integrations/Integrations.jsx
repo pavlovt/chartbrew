@@ -9,7 +9,7 @@ import WebhookIntegrationsList from "./components/WebhookIntegrationsList";
 import {
   getTeamIntegrations,
 } from "../../slices/integration.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import ShopifyIntegrationsList from "./components/ShopifyIntegrationsList";
 import { getSourcePlugin } from "../../sources";
@@ -22,7 +22,7 @@ const panelClassName = "min-w-0 rounded-3xl border border-divider p-4 sm:p-5";
 function Integrations() {
   const navigate = useNavigate();
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const shopifyAvailable = useShopifyApp(canCreateSourceConnections(getSourcePlugin("shopify")));
   const initRef = useRef(false);

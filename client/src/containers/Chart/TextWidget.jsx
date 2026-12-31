@@ -20,7 +20,7 @@ import toast from "react-hot-toast";
 import { removeChart, updateChart } from "../../slices/chart"
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import isMac from "../../modules/isMac";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 
@@ -41,7 +41,7 @@ function TextWidget({
 
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const params = useParams();
   const textareaRef = useRef(null);
 

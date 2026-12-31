@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import {
   Button,
   Description,
@@ -17,7 +17,7 @@ import { LuCircleCheck, LuInfo, LuTrash } from "react-icons/lu";
 
 import CupLoader from "../../components/CupLoader";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
-import { deleteTeam, selectTeam, selectTeams, updateTeam } from "../../slices/team";
+import { deleteTeam, selectTeam, selectTeams, updateTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user";
 
@@ -33,17 +33,16 @@ function TeamSettings() {
   const [deleting, setDeleting] = useState(false);
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState("");
 
-  const dispatch = useDispatch();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
-  const teams = useSelector(selectTeams);
+  const teams = selectTeams();
 
   const _onTeamUpdate = () => {
     setSubmitError(false);
     setLoading(true);
     setSuccess(false);
 
-    dispatch(updateTeam({ team_id: team.id, data: teamState }))
+    updateTeam.run({ team_id: team.id, data: teamState })
       .then(() => {
         setSuccess(true);
         setLoading(false);
@@ -55,30 +54,27 @@ function TeamSettings() {
   };
 
   const _onToggleBranding = async (selected) => {
-    const response = await dispatch(updateTeam({ team_id: team.id, data: { showBranding: selected } }));
-    if (response?.error) {
-      toast.error("Error updating branding settings");
-    } else {
+    await updateTeam.unwrap({ team_id: team.id, data: { showBranding: selected } }).then(() => {
       toast.success("Branding settings updated");
-    }
+    }, () => {
+      toast.error("Error updating branding settings");
+    });
   };
 
   const _onToggleReportExport = async (selected) => {
-    const response = await dispatch(updateTeam({ team_id: team.id, data: { allowReportExport: selected } }));
-    if (response?.error) {
-      toast.error("Error updating report export settings");
-    } else {
+    await updateTeam.unwrap({ team_id: team.id, data: { allowReportExport: selected } }).then(() => {
       toast.success("Report export settings updated");
-    }
+    }, () => {
+      toast.error("Error updating report export settings");
+    });
   };
 
   const _onToggleReportRefresh = async (selected) => {
-    const response = await dispatch(updateTeam({ team_id: team.id, data: { allowReportRefresh: selected } }));
-    if (response?.error) {
-      toast.error("Error updating report refresh settings");
-    } else {
+    await updateTeam.unwrap({ team_id: team.id, data: { allowReportRefresh: selected } }).then(() => {
       toast.success("Report refresh settings updated");
-    }
+    }, () => {
+      toast.error("Error updating report refresh settings");
+    });
   };
 
   const _teamsOwned = () => {
@@ -89,13 +85,12 @@ function TeamSettings() {
 
   const _onDeleteTeam = async () => {
     setDeleting(true);
-    const response = await dispatch(deleteTeam(team.id));
-    if (response?.error) {
-      toast.error("Error deleting team. Please try again.");
-    } else {
+    await deleteTeam.unwrap(team.id).then(() => {
       toast.success("Team deleted. Redirecting to home...");
       window.location.href = "/";
-    }
+    }, () => {
+      toast.error("Error deleting team. Please try again.");
+    });
 
     setDeleting(false);
   };

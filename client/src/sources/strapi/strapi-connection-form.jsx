@@ -6,13 +6,12 @@ import {
 } from "@heroui/react";
 import { v4 as uuid } from "uuid";
 import { LuCirclePlus, LuX } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
 import { testRequest } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
   The Form used to create a Strapi API connection
@@ -33,7 +32,7 @@ function StrapiConnectionForm(props) {
   const [errors, setErrors] = useState({});
   const [testResult, setTestResult] = useState(null); // eslint-disable-line
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     _init();

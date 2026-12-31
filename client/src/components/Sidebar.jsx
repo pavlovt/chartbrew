@@ -12,7 +12,7 @@ import SidebarDashboards from "./SidebarDashboards"
 import { cn } from "../modules/utils"
 import { useTheme } from "../modules/ThemeContext"
 import canAccess from "../config/canAccess"
-import { getBusinessProfileLogo, getTeamMembers, saveActiveTeam, selectTeam, selectTeams } from "../slices/team"
+import { getBusinessProfileLogo, getTeamMembers, saveActiveTeam, selectTeam, selectTeams } from "../slices/team.rune"
 import { clearConnections } from "../slices/connection.rune"
 import { clearDatasets, getDatasets } from "../slices/dataset"
 import { showFeedbackModal } from "../slices/ui.rune"
@@ -35,8 +35,8 @@ function Sidebar({ collapsed }) {
   const [teamLogos, setTeamLogos] = useState({});
   
   const user = useSelector((state) => state.user);
-  const team = useSelector(selectTeam);
-  const teams = useSelector(selectTeams);
+  const team = selectTeam();
+  const teams = selectTeams();
   const orderedTeams = useMemo(() => (
     team?.id ? [team, ...teams.filter((item) => `${item.id}` !== `${team.id}`)] : teams
   ), [team, teams]);
@@ -123,10 +123,10 @@ function Sidebar({ collapsed }) {
     const team = teams.find((t) => `${t.id}` === `${teamId}`);
     if (!team) return;
 
-    dispatch(saveActiveTeam(team));
+    saveActiveTeam(team);
     clearConnections();
     dispatch(clearDatasets());
-    dispatch(getTeamMembers({ team_id: team.id }));
+    getTeamMembers.run({ team_id: team.id });
     dispatch(getDatasets({ team_id: team.id }));
 
     if (shouldResumeOnboarding(team, user.data.id)) {

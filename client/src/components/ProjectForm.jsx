@@ -15,7 +15,7 @@ import { LuArrowRight } from "react-icons/lu";
 import { createProject } from "../slices/project";
 import canAccess from "../config/canAccess";
 import { selectUser } from "../slices/user";
-import { selectTeam } from "../slices/team";
+import { selectTeam } from "../slices/team.rune";
 import CustomTemplates from "../containers/Connections/CustomTemplates/CustomTemplates";
 import Row from "./Row";
 import availableTemplates from "../modules/availableTemplates";
@@ -49,7 +49,7 @@ function ProjectForm(props) {
   }, [activeMenu]);
   const [communityTemplate, setCommunityTemplate] = useState("");
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const canUseTemplates = canAccess("teamAdmin", user.id, team.TeamRoles);
   const connections = selectConnections();

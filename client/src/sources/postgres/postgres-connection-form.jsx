@@ -17,7 +17,6 @@ import {
   FieldError,
 } from "@heroui/react";
 import AceEditor from "../../components/CodeEditor";
-import { useSelector } from "react-redux";
 import { LuCircleCheck, LuChevronRight, LuExternalLink, LuUpload } from "react-icons/lu";
 
 import Container from "../../components/Container";
@@ -26,7 +25,7 @@ import Row from "../../components/Row";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import { testRequest, testRequestWithFiles } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { hasSshCredential, stripEmptySshSecrets } from "../shared/sql/sshSecrets";
 
 const formStrings = {
@@ -84,7 +83,7 @@ function PostgresConnectionForm(props) {
   });
 
   const { isDark } = useTheme();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const initRef = useRef(false);
 
   useEffect(() => {

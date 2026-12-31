@@ -23,7 +23,7 @@ import {
   requestPasswordReset,
   validate2faLogin,
 } from "../slices/user";
-import { addTeamMember } from "../slices/team";
+import { addTeamMember } from "../slices/team.rune";
 import { required, email as validateEmail } from "../config/validations";
 import { getAuthToken } from "../modules/auth";
 import { oauthReturnPath } from "../modules/oauthReturn";
@@ -164,21 +164,20 @@ function Login() {
     }
 
     if (params.has("inviteToken")) {
-      const addMemberResp = await dispatch(
-        addTeamMember({ userId: userData.id, inviteToken: params.get("inviteToken") })
-      );
-
-      if (addMemberResp.error) {
+      let joined;
+      try {
+        joined = await addTeamMember.unwrap({ userId: userData.id, inviteToken: params.get("inviteToken") });
+      } catch (error) {
         setErrors((currentErrors) => ({
           ...currentErrors,
-          login: getErrorMessage(addMemberResp, "Unable to accept invitation"),
+          login: getErrorMessage({ error }, "Unable to accept invitation"),
         }));
         setLoading(false);
         return;
       }
 
-      if (addMemberResp.payload?.requiresSso) {
-        await startInvitedTeamSignIn(addMemberResp.payload.id);
+      if (joined?.requiresSso) {
+        await startInvitedTeamSignIn(joined.id);
         return;
       }
 
@@ -226,20 +225,19 @@ function Login() {
     const userData = resp.payload;
 
     if (params.has("inviteToken")) {
-      const addMemberResp = await dispatch(
-        addTeamMember({ userId: userData.id, inviteToken: params.get("inviteToken") })
-      );
-
-      if (addMemberResp.error) {
+      let joined;
+      try {
+        joined = await addTeamMember.unwrap({ userId: userData.id, inviteToken: params.get("inviteToken") });
+      } catch (error) {
         setErrors((currentErrors) => ({
           ...currentErrors,
-          otpToken: getErrorMessage(addMemberResp, "Unable to accept invitation"),
+          otpToken: getErrorMessage({ error }, "Unable to accept invitation"),
         }));
         setLoading(false);
         return;
       }
-      if (addMemberResp.payload?.requiresSso) {
-        await startInvitedTeamSignIn(addMemberResp.payload.id);
+      if (joined?.requiresSso) {
+        await startInvitedTeamSignIn(joined.id);
         return;
       }
     }

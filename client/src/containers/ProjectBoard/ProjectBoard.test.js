@@ -53,7 +53,10 @@ async function setup() {
       Button: "button",
     },
     "../../slices/project": Object.fromEntries(["getProject", "getProjects", "changeActiveProject"].map((name) => [name, action(name)])),
-    "../../slices/team": { ...Object.fromEntries(["getTeam", "getTeamMembers"].map((name) => [name, action(name)])), selectTeam: () => {} },
+    "../../slices/team.rune": {
+      ...Object.fromEntries(["getTeam", "getTeamMembers"].map((name) => [name, { unwrap: (arg) => dispatch(action(name)(arg)).unwrap() }])),
+      selectTeam: () => ({ id: 10 }),
+    },
     "../../slices/chart": { getChart: action("getChart"), setCharts: action("setCharts") },
     "../../components/LoadingScreen": { default: "loader" },
   };
@@ -114,7 +117,8 @@ test("failed requests show a retry action instead of a permanent loader", async 
   error.props.children.find((child) => child.type === "button").props.onPress();
   assert.equal(app.render().type, "loader");
   app.commit();
-  assert.ok(app.requests.slice(0, 3).every(({ aborted }) => aborted));
+  // The reads of `team.rune.js` take no abort: `team.rune.test.js` checks what a late one of them changes.
+  assert.ok(app.requests.slice(0, 3).filter(({ type }) => type === "getProjects").every(({ aborted }) => aborted));
   assert.equal(app.requests.length, 6);
   app.cleanup();
   await flush();

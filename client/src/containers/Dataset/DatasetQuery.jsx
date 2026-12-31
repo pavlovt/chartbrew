@@ -29,7 +29,7 @@ import DatarequestSettings from "./DatarequestSettings";
 import Container from "../../components/Container";
 import { useTheme } from "../../modules/ThemeContext";
 import { selectProjects } from "../../slices/project";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import canAccess from "../../config/canAccess";
 import { selectUser } from "../../slices/user";
 import { findSourceForConnection, isSourceAiPowered } from "../../sources";
@@ -58,7 +58,7 @@ function DatasetQuery(props) {
   const connections = selectConnections();
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
   const projects = useSelector(selectProjects);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
 
   function saveConfigurations(ids = [...pendingConfigurations.current.keys()]) {

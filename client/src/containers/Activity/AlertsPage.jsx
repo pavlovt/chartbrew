@@ -2,12 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Button, Chip } from "@heroui/react";
 import { LuBell } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import CupLoader from "../../components/CupLoader";
 import { getAlerts } from "../../api/observations";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import {
   ActivityEmptyState,
   ActivityList,
@@ -50,7 +49,7 @@ function getAlertTriggeredValueLabel(alert) {
 
 function AlertsPage() {
   const navigate = useNavigate();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
 

@@ -26,7 +26,7 @@ import { selectDatasetsNoDrafts } from "../../slices/dataset";
 import { chartColors } from "../../config/colors";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
 import getDefaultCdcBindings from "../../modules/getDefaultCdcBindings";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import { updateDataLabels, updateLegendVisibility } from "../../modules/visualization";
 
@@ -90,7 +90,7 @@ function AddChart() {
   const charts = useSelector(selectCharts);
   const datasets = useSelector(selectDatasetsNoDrafts);
   const datasetLoading = useSelector((state) => state.dataset.loading);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
 
   const params = useParams();

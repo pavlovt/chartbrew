@@ -45,7 +45,7 @@ import Row from "../../components/Row";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import DataTransform from "../../containers/Dataset/DataTransform";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { findSourceDefinitionForConnection } from "../definitions";
 
 const methods = [{
@@ -124,7 +124,7 @@ function ApiBuilder(props) {
   const initRef = useRef(false);
 
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   const {
     dataRequest = null, onChangeRequest, connection, onSave, onDelete,

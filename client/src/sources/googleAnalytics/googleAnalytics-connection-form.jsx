@@ -9,7 +9,6 @@ import {
 import AceEditor from "../../components/CodeEditor";
 import cookie from "react-cookies";
 import { FaGoogle } from "react-icons/fa";
-import { useSelector } from "react-redux";
 import { LuRefreshCw } from "react-icons/lu";
 
 import { API_HOST } from "../../config/settings";
@@ -19,7 +18,7 @@ import Text from "../../components/Text";
 import Row from "../../components/Row";
 import { useTheme } from "../../modules/ThemeContext";
 import { testRequest } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
   The Form used to create GA connections
@@ -38,7 +37,7 @@ function GaConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
 
   const { isDark } = useTheme();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     _init();

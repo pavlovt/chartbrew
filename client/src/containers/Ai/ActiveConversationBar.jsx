@@ -6,7 +6,7 @@ import { useLocation } from "react-router";
 
 import { getAiConversation } from "../../api/ai";
 import { selectUser } from "../../slices/user";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import PixelLoader from "../../components/PixelLoader";
 import {
   dismissAiConversation, selectActiveAiConversation, selectAiModalOpen,
@@ -16,7 +16,7 @@ import { isActiveConversationFor, isConversationBarHiddenOnRoute, readActiveConv
 
 export default function ActiveConversationBar() {
   const user = useSelector(selectUser);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const active = selectActiveAiConversation();
   const modalOpen = selectAiModalOpen();
   const inlineKey = selectInlineAiConversationKey();

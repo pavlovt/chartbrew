@@ -10,12 +10,11 @@ import {
   TextField,
 } from "@heroui/react";
 import { LuEye, LuEyeOff } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import Row from "../../components/Row";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 import { testRequest } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { useNavigate } from "react-router";
 
 const STRIPE_API_HOST = "https://api.stripe.com/v1";
@@ -37,7 +36,7 @@ function StripeOfficialConnectionForm(props) {
   const [testResult, setTestResult] = useState(null);
   const [keyVisible, setKeyVisible] = useState(false);
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const navigate = useNavigate();
 
   useEffect(() => {

@@ -30,7 +30,6 @@ import {
   LuTrash2,
   LuTriangleAlert,
 } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 
@@ -43,7 +42,7 @@ import {
   testRequest,
   testSavedConnection,
 } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { getMcpConnectionPayload } from "./mcp-connection.utils";
 import { saveAndStartMcpOAuth } from "./mcp-oauth";
 import { getMcpToolPage, getMcpToolsToAllow } from "./mcp-tool-list";
@@ -338,7 +337,7 @@ function McpConnectionForm({ editConnection, catalogueEntry, onComplete, addErro
   const location = useLocation();
   const navigate = useNavigate();
   const { isDark } = useTheme();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   connectionRef.current = connection;
   const tools = connection.schema?.mcp?.tools || [];
   const toolResults = getMcpToolPage(tools, { search: toolSearch, hintFilter: toolHintFilter, page: toolPage });

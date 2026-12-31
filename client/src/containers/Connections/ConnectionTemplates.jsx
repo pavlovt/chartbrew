@@ -23,7 +23,7 @@ import {
 } from "../../slices/chartTemplate.rune";
 import { getConnection, selectConnections } from "../../slices/connection.rune";
 import { getProjects, selectProjects } from "../../slices/project";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import { showAiModal } from "../../slices/ui.rune";
 import { useTheme } from "../../modules/ThemeContext";
@@ -35,7 +35,7 @@ function ConnectionTemplates() {
   const params = useParams();
   const { isDark } = useTheme();
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const connections = selectConnections();
   const projects = useSelector(selectProjects);

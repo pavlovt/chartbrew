@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react"
-import { useSelector } from "react-redux"
 import {
   Button,
   Chip,
@@ -28,11 +27,11 @@ import { ButtonSpinner } from "../../../components/ButtonSpinner"
 import { API_HOST } from "../../../config/settings"
 import { getAuthToken } from "../../../modules/auth"
 import SlackConversations from "./SlackConversations"
-import { selectTeam } from "../../../slices/team"
+import { selectTeam } from "../../../slices/team.rune"
 
 function SlackIntegration({ integration }) {
   const navigate = useNavigate()
-  const team = useSelector(selectTeam)
+  const team = selectTeam()
   const [name, setName] = useState(integration?.name || "")
   const [selectedChannels, setSelectedChannels] = useState([])
   const [allowAllChannels, setAllowAllChannels] = useState(

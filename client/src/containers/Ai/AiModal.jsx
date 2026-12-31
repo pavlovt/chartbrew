@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import { useNavigate, useParams } from "react-router";
 
 import { assignAiStudioChart, getAiConversation, getAiConversations, getAiTools, getChartPreview, placeAiChartPreview, respondAi, deleteAiConversation, searchAiContext } from "../../api/ai";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import { selectCharts } from "../../slices/chart";
 import { selectProjects } from "../../slices/project";
@@ -75,7 +75,7 @@ function AiModal({ isOpen, onClose }) {
 
   const params = useParams();
   const navigate = useNavigate();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const pendingConversationId = selectAiModalConversationId();
   const activeConversation = selectActiveAiConversation();

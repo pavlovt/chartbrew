@@ -26,7 +26,7 @@ import { ButtonSpinner } from "../../components/ButtonSpinner";
 import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import DataTransform from "../../containers/Dataset/DataTransform";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 const validDate = /[0-9]{4}-[0-9]{2}-[0-9]{2}|today|yesterday|[0-9]+(daysAgo)/g;
 const validEndDate = /[0-9]{4}-[0-9]{2}-[0-9]{2}|today|yesterday|[0-9]+(daysAgo)/g;
@@ -79,7 +79,7 @@ function GaBuilder(props) {
   const dispatch = useDispatch();
 
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     if (!initRef.current) {

@@ -37,7 +37,7 @@ import {
   formatTimeAgo,
 } from "../../modules/observationFormat";
 import CupLoader from "../../components/CupLoader";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import ObservationInvestigation from "../Ai/ObservationInvestigation";
 
@@ -60,7 +60,7 @@ function getCoverageLabel(value) {
 function ObservationDetail() {
   const { observationId } = useParams();
   const navigate = useNavigate();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const user = useSelector(selectUser);
   const [loading, setLoading] = useState(true);
   const [observation, setObservation] = useState(null);

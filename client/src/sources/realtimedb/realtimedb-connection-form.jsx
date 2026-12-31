@@ -9,7 +9,6 @@ import {
 import AceEditor from "../../components/CodeEditor";
 import { useDropzone } from "react-dropzone";
 import { LuFileCode2, LuExternalLink, LuCode } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import { blue } from "../../config/colors";
 import realtimeDbImage from "./assets/realtime-db-url.webp";
@@ -19,7 +18,7 @@ import Text from "../../components/Text";
 import { useTheme } from "../../modules/ThemeContext";
 import { semanticColors } from "../../lib/themeTokens";
 import { testRequest } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
   The Form used to create API connections
@@ -40,7 +39,7 @@ function RealtimeDbConnectionForm(props) {
 
   const { isDark } = useTheme();
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     _init();

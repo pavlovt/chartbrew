@@ -24,7 +24,7 @@ import { useTheme } from "../../modules/ThemeContext";
 import { runDataRequest, selectDataRequests } from "../../slices/dataset";
 import ActivitiesQuery from "./customerio-activities-query";
 import DataTransform from "../../containers/Dataset/DataTransform";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 /*
   The Customer.io data request builder
@@ -48,7 +48,7 @@ function CustomerioBuilder(props) {
   const dispatch = useDispatch();
 
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   const {
     dataRequest = null, onChangeRequest,

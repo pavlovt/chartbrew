@@ -3,7 +3,7 @@ import { Button, Label, Link, ListBox, Select, Spinner } from "@heroui/react";
 import { useDispatch, useSelector } from "react-redux";
 import { API_HOST } from "../../config/settings";
 import { getAuthToken } from "../../modules/auth";
-import { getTeams, selectTeams } from "../../slices/team";
+import { getTeams, selectTeams } from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import OrganizationLogo from "../../containers/TeamSso/OrganizationLogo";
 
@@ -35,7 +35,7 @@ function SetupPage({ shop, title = "Choose a dashboard for Shopify", children })
 
 function ShopifyLink() {
   const dispatch = useDispatch();
-  const teams = useSelector(selectTeams);
+  const teams = selectTeams();
   const user = useSelector(selectUser);
   const fragment = new URLSearchParams(window.location.hash.slice(1));
   const [reportTeam] = useState(() => fragment.has("shopifyLink") ? fragment.get("reportTeam") : window.sessionStorage.getItem("shopifyReportTeam"));
@@ -61,7 +61,7 @@ function ShopifyLink() {
 
   useEffect(() => {
     if (!code || !user.id || !loadingTeams) return;
-    dispatch(getTeams()).then((result) => {
+    getTeams.run().then((result) => {
       if (!Array.isArray(result.payload)) setError("Could not load your teams.");
       setLoadingTeams(false);
     });

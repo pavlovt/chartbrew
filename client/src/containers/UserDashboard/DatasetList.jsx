@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 
 import HeroPaginationNav from "../../components/HeroPaginationNav";
 import getConnectionLogo from "../../modules/getConnectionLogo";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { selectConnections } from "../../slices/connection.rune";
 import { deleteDataset, deleteDrafts, duplicateDataset, getDatasets, getRelatedCharts, selectDatasets, updateDataset } from "../../slices/dataset";
 import { useTheme } from "../../modules/ThemeContext";
@@ -42,7 +42,7 @@ function DatasetList() {
     connection_id: "all",
   });
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const connections = selectConnections();
   const datasets = useSelector(selectDatasets);
   const user = useSelector(selectUser);

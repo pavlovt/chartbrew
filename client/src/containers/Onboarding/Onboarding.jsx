@@ -14,7 +14,7 @@ import {
   getTeams,
   saveActiveTeam,
   saveTeamOnboarding,
-} from "../../slices/team";
+} from "../../slices/team.rune";
 import { selectUser } from "../../slices/user";
 import OnboardingPreferences from "./components/OnboardingPreferences";
 import OnboardingAi from "./components/OnboardingAi";
@@ -66,14 +66,10 @@ function Onboarding() {
     }
     let active = true;
     setLoading(true);
-    dispatch(getTeams()).then((action) => {
+    getTeams.unwrap().then((answer) => {
       if (!active) return;
       setLoading(false);
-      if (action.error) {
-        setError("We could not load your team. Reload the page to try again.");
-        return;
-      }
-      const teams = action.payload || [];
+      const teams = answer || [];
       const nextTeam = findOwnedOnboardingTeam(teams, user.id, requestedTeamId);
       if (!nextTeam || !isTeamOwner(nextTeam, user.id) || nextTeam.onboardingCompletedAt) {
         navigate("/", { replace: true });
@@ -90,7 +86,11 @@ function Onboarding() {
           websiteUrl: nextTeam.TeamBusinessProfile.websiteUrl || "",
         });
       }
-      dispatch(saveActiveTeam(nextTeam));
+      saveActiveTeam(nextTeam);
+    }, () => {
+      if (!active) return;
+      setLoading(false);
+      setError("We could not load your team. Reload the page to try again.");
     });
     return () => { active = false; };
   }, [dispatch, isNewTeam, navigate, owningTeam, requestedTeamId, user?.id]);
@@ -98,14 +98,12 @@ function Onboarding() {
   const handleDiscover = async (websiteUrl) => {
     setDiscovering(true);
     setError("");
-    const action = await dispatch(discoverBusinessProfile({
+    return discoverBusinessProfile.unwrap({
       team_id: owningTeam?.id, websiteUrl,
-    }));
-    if (action.error) {
+    }).catch(() => {
       setDiscovering(false);
       return null;
-    }
-    return action.payload;
+    });
   };
 
   useEffect(() => {
@@ -130,15 +128,21 @@ function Onboarding() {
     setDiscovering(true);
     let targetTeam = owningTeam;
     if (profile?.websiteUrl && !targetTeam && !skipReport) {
-      const action = await dispatch(createTeam({ name: profile.businessName || "New team" }));
-      if (action.error || !action.payload?.id) {
-        setError(action.error?.message || "Unable to create the team");
+      let created;
+      let failure;
+      try {
+        created = await createTeam.unwrap({ name: profile.businessName || "New team" });
+      } catch (error) {
+        failure = error;
+      }
+      if (!created?.id) {
+        setError(failure?.message || "Unable to create the team");
         setDiscovering(false);
         return;
       }
-      targetTeam = action.payload;
+      targetTeam = created;
       setOwningTeam(targetTeam);
-      dispatch(saveActiveTeam(targetTeam));
+      saveActiveTeam(targetTeam);
       navigate(`/start?team=${targetTeam.id}`, { replace: true });
     }
     setPreviewWebsite(null);
@@ -154,12 +158,12 @@ function Onboarding() {
     setPreparingReport(true);
     if (targetTeam) {
       const teamId = targetTeam.id;
-      profileSave.current = profileSave.current.then(() => dispatch(saveTeamOnboarding({
+      profileSave.current = profileSave.current.then(() => saveTeamOnboarding.unwrap({
         team_id: teamId, data: { businessProfile: profile },
-      })));
-      const action = await profileSave.current;
+      }).then(() => true, () => false));
+      const saved = await profileSave.current;
       if (request !== previewRequest.current) return;
-      if (action.error) {
+      if (!saved) {
         setDiscovering(false);
         setPreparingReport(false);
         setReportFailed(true);
@@ -177,15 +181,21 @@ function Onboarding() {
     await profileSave.current;
     let targetTeam = owningTeam;
     if (isNewTeam && !targetTeam) {
-      const createAction = await dispatch(createTeam({ name: teamName, useCases }));
-      if (createAction.error || !createAction.payload?.id) {
+      let created;
+      let failure;
+      try {
+        created = await createTeam.unwrap({ name: teamName, useCases });
+      } catch (error) {
+        failure = error;
+      }
+      if (!created?.id) {
         setPending(false);
-        setError(createAction.error?.message || "Unable to create the team");
+        setError(failure?.message || "Unable to create the team");
         return;
       }
-      targetTeam = createAction.payload;
+      targetTeam = created;
       setOwningTeam(targetTeam);
-      dispatch(saveActiveTeam(targetTeam));
+      saveActiveTeam(targetTeam);
       navigate(`/start?team=${targetTeam.id}`, { replace: true });
     }
     const data = {
@@ -195,14 +205,16 @@ function Onboarding() {
       name: teamName,
       useCases,
     };
-    const action = await dispatch(saveTeamOnboarding({ team_id: targetTeam.id, data }));
-    if (action.error) {
+    let savedTeam;
+    try {
+      savedTeam = await saveTeamOnboarding.unwrap({ team_id: targetTeam.id, data });
+    } catch (error) {
       setPending(false);
-      setError(action.error.message);
+      setError(error.message);
       return;
     }
-    setOwningTeam(action.payload);
-    dispatch(saveActiveTeam(action.payload));
+    setOwningTeam(savedTeam);
+    saveActiveTeam(savedTeam);
     if (!complete) {
       const projectsAction = await dispatch(getProjects({ team_id: targetTeam.id }));
       setPending(false);
@@ -213,10 +225,10 @@ function Onboarding() {
       setCurrentStep(5);
       return;
     }
-    const teamsAction = await dispatch(getTeams());
-    const refreshedTeam = teamsAction.payload?.find((team) => team.id === targetTeam.id)
-      || action.payload;
-    dispatch(saveActiveTeam(refreshedTeam));
+    const teams = await getTeams.run();
+    const refreshedTeam = teams?.find((team) => team.id === targetTeam.id)
+      || savedTeam;
+    saveActiveTeam(refreshedTeam);
     window.location.href = "/";
   };
 

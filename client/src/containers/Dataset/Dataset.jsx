@@ -14,7 +14,7 @@ import DatasetQuery from "./DatasetQuery";
 import { chartColors } from "../../config/colors";
 import useQuery from "../../modules/useQuery";
 import { selectUser } from "../../slices/user";
-import { getTeams, selectTeam } from "../../slices/team";
+import { getTeams, selectTeam } from "../../slices/team.rune";
 import { getProjects, selectProjects } from "../../slices/project";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
 import getDefaultCdcBindings from "../../modules/getDefaultCdcBindings";
@@ -53,7 +53,7 @@ function Dataset() {
   const dataset = useSelector((state) => state.dataset.data.find((d) => `${d.id}` === `${params.datasetId}`));
   const projects = useSelector(selectProjects);
   const user = useSelector(selectUser);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
 
   useEffect(() => {
     async function fetchData() {
@@ -73,7 +73,7 @@ function Dataset() {
 
   useEffect(() => {
     if (user?.id && !team) {
-      dispatch(getTeams());
+      getTeams.run();
     }
   }, [user]);
 

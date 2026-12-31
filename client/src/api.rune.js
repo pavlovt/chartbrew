@@ -47,6 +47,17 @@ export const read = (data, ask) => ({
 // with it: `update()` leaves it running, and its answer replaces the list, as the one of the thunk did.
 export const patch = (data, change) => (data.loading ? data.update(change) : data.set(change(data.current)));
 
+// For the thunks that looked at the answer themselves. `request` gives the `Response`, whatever its status.
+export const request = (url, options) => api.fetch(url, { cache: false, invalidates: false, ...options });
+// The thunk did not look at the status: the body of a refusal was its answer too.
+export const answered = async (url, options) => (await request(url, options)).json();
+// The thunk threw its own text for a refusal: `refusal` makes it from the `Response`.
+export const checked = async (url, options, refusal) => {
+  const response = await request(url, options);
+  if (!response.ok) throw new Error(await refusal(response));
+  return response.json();
+};
+
 // A thunk that wrote: an `action` of torioki, with `pending` and `error`. `run(input)` never rejects, and
 // gives the answer, or `undefined` after a failure. `unwrap(input)` rejects with what this run threw:
 // `error` of an action is the one of the run that started last, so it cannot tell.

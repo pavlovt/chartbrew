@@ -15,7 +15,7 @@ import {
   selectDataRequests,
   updateVariableBinding,
 } from "../../slices/dataset";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import {
   COMPILED_METRIC_OPTIONS,
   DATE_VARIABLES,
@@ -73,7 +73,7 @@ function StripeOfficialBuilder(props) {
 
   const params = useParams();
   const dispatch = useDispatch();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const stateDrs = useSelector((state) => selectDataRequests(state, params.datasetId));
   const dataRequestConfigurationSignature = useMemo(() => {
     return JSON.stringify(dataRequest?.configuration || {});

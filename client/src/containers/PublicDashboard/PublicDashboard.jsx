@@ -30,7 +30,7 @@ import AceEditor from "../../components/CodeEditor";
 import {
   getPublicDashboard, getProject, updateProject, updateProjectLogo,
 } from "../../slices/project";
-import { selectTeams } from "../../slices/team";
+import { selectTeams } from "../../slices/team.rune";
 import {
   runQueryOnPublic, runQueryWithFilters, selectCharts, shouldSkipFiltering, setCharts
 } from "../../slices/chart";
@@ -90,7 +90,7 @@ function PublicDashboard() {
   const [acceptedAccessKey, setAcceptedAccessKey] = useState("");
   const loadRequest = useRef(null);
 
-  const teams = useSelector(selectTeams);
+  const teams = selectTeams();
   const charts = useSelector(selectCharts);
   const user = useSelector(selectUser);
 

@@ -13,7 +13,6 @@ import {
   LuHistory,
   LuShare2,
 } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import {
   getOrchestratorActionAudit,
@@ -29,7 +28,7 @@ import {
   formatPurpose,
   formatResult,
 } from "../../modules/workspaceAuditFormat";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 function downloadJson(data, filename) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {
@@ -143,7 +142,7 @@ AuditModal.propTypes = {
 };
 
 function TeamAiDataControls() {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const [exporting, setExporting] = useState(false);
   const [history, setHistory] = useState(null);
   const [historyError, setHistoryError] = useState(null);

@@ -5,9 +5,8 @@ import {
   Chip, Autocomplete, Button, EmptyState, Label, ListBox, SearchField, useFilter,
 } from "@heroui/react";
 import { LuActivity, LuX, LuBox } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import { runSourceAction } from "../../slices/connection.rune";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 const activityTypes = [
   { text: "Add relationship", value: "add_relationship" },
@@ -136,7 +135,7 @@ function ActivitiesQuery({
   const [hasLimitChanges, setHasLimitChanges] = useState(false);
 
   const initRef = useRef(false);
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   
   useEffect(() => {
     if (request?.configuration) {

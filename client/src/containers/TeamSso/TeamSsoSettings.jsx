@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { getTeams, saveActiveTeam } from "../../slices/team";
+import { getTeams, saveActiveTeam } from "../../slices/team.rune";
 import PropTypes from "prop-types";
 import { Button, Checkbox, Input, Label, Link, Tabs, TextArea, TextField } from "@heroui/react";
 import { LuCopy } from "react-icons/lu";
@@ -36,7 +35,6 @@ function SetupValue({ label, value }) {
 SetupValue.propTypes = { label: PropTypes.string.isRequired, value: PropTypes.string.isRequired };
 
 function TeamSsoSettings({ teamId }) {
-  const dispatch = useDispatch();
   const base = "/manage/" + teamId;
   const [state, setState] = useState(null);
   const [protocol, setProtocol] = useState("oidc");
@@ -63,9 +61,9 @@ function TeamSsoSettings({ teamId }) {
       }
       setState(await request(base));
       if (action === "activate") {
-        const teams = await dispatch(getTeams()).unwrap();
+        const teams = await getTeams.unwrap();
         const team = teams.find((entry) => String(entry.id) === String(teamId));
-        if (team) dispatch(saveActiveTeam(team));
+        if (team) saveActiveTeam(team);
       }
     } catch (failure) {
       setError(failure.message);

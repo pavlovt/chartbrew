@@ -10,7 +10,6 @@ import {
   LuPlus,
   LuTrash2,
 } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import {
@@ -20,7 +19,7 @@ import {
   updateObservationDigest,
 } from "../../api/observations";
 import CupLoader from "../../components/CupLoader";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import SummaryScheduleModal from "./SummaryScheduleModal";
 import {
   ActivityEmptyState,
@@ -63,7 +62,7 @@ function getDigestMeta(subscription) {
 }
 
 function KpiReviewsPage() {
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const [digests, setDigests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedDigest, setSelectedDigest] = useState(null);

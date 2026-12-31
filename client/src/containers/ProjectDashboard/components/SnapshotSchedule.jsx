@@ -32,7 +32,7 @@ import { getProject, selectProject, updateProject, takeSnapshot } from "../../..
 import { selectIntegrations, getTeamIntegrations } from "../../../slices/integration.rune";
 import { ButtonSpinner } from "../../../components/ButtonSpinner";
 import { API_HOST } from "../../../config/settings";
-import { selectProjectMembers } from "../../../slices/team";
+import { selectProjectMembers, selectTeam } from "../../../slices/team.rune";
 import { useNavigate, useParams } from "react-router";
 import ScheduleDaysOfWeek, { allDayValues, daysOfWeek, hasValidDailyDays } from "./ScheduleDaysOfWeek";
 
@@ -45,8 +45,8 @@ function SnapshotSchedule({ isOpen, onClose }) {
 
   const project = useSelector(selectProject);
   const integrations = selectIntegrations();
-  const team = useSelector((state) => state.team?.active);
-  const projectMembers = useSelector((state) => selectProjectMembers(state, params.projectId));
+  const team = selectTeam();
+  const projectMembers = selectProjectMembers(params.projectId);
 
   const [schedule, setSchedule] = useState({
     timezone: project.timezone || getMachineTimezone(),

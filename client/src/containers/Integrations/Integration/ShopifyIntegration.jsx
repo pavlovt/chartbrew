@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { Button, Label, ListBox, Modal, Select, Spinner, Surface } from "@heroui/react";
 import { LuArrowLeft, LuExternalLink, LuFileChartColumn, LuPlus } from "react-icons/lu";
-import { useSelector } from "react-redux";
 import { Link, useParams } from "react-router";
-import { selectTeam } from "../../../slices/team";
+import { selectTeam } from "../../../slices/team.rune";
 import ShopifyConnectionForm from "../../../sources/shopify/shopify-connection-form";
 import { requestStoreSettings, useStoreSettings } from "../shopifyStores";
 
@@ -166,7 +165,7 @@ function StorePermissions({ path }) {
 
 export default function ShopifyIntegration() {
   const { storeId } = useParams();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   return (
     <Surface className="flex w-full min-w-0 max-w-4xl flex-col gap-5 rounded-3xl border border-divider bg-surface p-4 sm:p-6">
       <Link to="/integrations" className="flex w-fit items-center gap-2 text-foreground">

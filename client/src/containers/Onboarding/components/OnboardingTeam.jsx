@@ -6,7 +6,7 @@ import {
 
 import BusinessLogoEditor from "../../../components/BusinessLogoEditor";
 import { cn } from "../../../modules/utils";
-import { getBusinessProfileLogo } from "../../../slices/team";
+import { getBusinessProfileLogo } from "../../../slices/team.rune";
 import {
   buildBusinessProfile,
   getSuggestedTeamName,

@@ -1,7 +1,7 @@
 import roles from "../../../../shared/roles.json";
 import React, { useState, useEffect } from "react";
 import PropTypes from "prop-types";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import {
   Chip, Button, Checkbox, Separator, Dropdown, Modal, Table, Tooltip, TextField, InputGroup,
   Label,
@@ -15,7 +15,7 @@ import {
   getTeam, getTeamMembers, updateTeamRole, deleteTeamMember, selectTeam, selectTeamMembers,
   transferOwnership,
   selectTeams,
-} from "../../slices/team";
+} from "../../slices/team.rune";
 import CupLoader from "../../components/CupLoader";
 import InviteMembersForm from "../../components/InviteMembersForm";
 import canAccess from "../../config/canAccess";
@@ -39,13 +39,12 @@ function TeamMembers(props) {
   const [transfering, setTransfering] = useState(false);
   const [transferConfirmation, setTransferConfirmation] = useState("");
 
-  const team = useSelector(selectTeam);
-  const teamMembers = useSelector(selectTeamMembers);
+  const team = selectTeam();
+  const teamMembers = selectTeamMembers();
   const projects = useSelector(selectProjects);
   const user = useSelector(selectUser);
-  const teams = useSelector(selectTeams);
+  const teams = selectTeams();
 
-  const dispatch = useDispatch();
 
   useEffect(() => {
     if (projects && projects.length > 0 && team && team.TeamRoles) {
@@ -60,9 +59,9 @@ function TeamMembers(props) {
   }, [projects, team]);
 
   const _getTeam = () => {
-    dispatch(getTeam(team.id))
+    getTeam.run(team.id)
       .then(() => {
-        dispatch(getTeamMembers({ team_id: team.id }));
+        getTeamMembers.run({ team_id: team.id });
         setLoading(false);
       })
       .catch(() => {
@@ -81,14 +80,16 @@ function TeamMembers(props) {
       return;
     }
     setLoading(true);
-    const action = await dispatch(updateTeamRole({
-      data: { role: newRole, ...access }, memberId: member.id, team_id: team.id,
-    }));
-    setLoading(false);
-    if (action.error) {
-      toast.error(action.error.message || "Could not change the role. Try again.");
+    try {
+      await updateTeamRole.unwrap({
+        data: { role: newRole, ...access }, memberId: member.id, team_id: team.id,
+      });
+    } catch (error) {
+      setLoading(false);
+      toast.error(error.message || "Could not change the role. Try again.");
       return;
     }
+    setLoading(false);
     setPendingRole(null);
     setProjectModal(false);
     _getTeam();
@@ -128,11 +129,11 @@ function TeamMembers(props) {
       return;
     }
 
-    dispatch(updateTeamRole({
+    updateTeamRole.run({
       data: { projects: newAccess },
       memberId: changedMember.id,
       team_id: team.id
-    }))
+    })
       .then(() => {
         const newProjectAccess = _.cloneDeep(projectAccess);
         newProjectAccess[changedMember.id].projects = newAccess;
@@ -149,11 +150,11 @@ function TeamMembers(props) {
       setChangedRole((previous) => ({ ...previous, canExport }));
       return;
     }
-    dispatch(updateTeamRole({
+    updateTeamRole.run({
       data: { canExport },
       memberId: changedMember.id,
       team_id: team.id,
-    }))
+    })
       .then(() => {
         const newChangedRole = _.clone(changedRole);
         newChangedRole.canExport = canExport;
@@ -173,9 +174,9 @@ function TeamMembers(props) {
   const _onDeleteTeamMember = (memberId) => {
     // deleting from teamRole
     setLoading(true);
-    dispatch(deleteTeamMember({ memberId: memberId, team_id: team.id }))
+    deleteTeamMember.run({ memberId: memberId, team_id: team.id })
       .then(() => {
-        dispatch(getTeamMembers({ team_id: team.id }));
+        getTeamMembers.run({ team_id: team.id });
         setLoading(false);
         setDeleteMember(false);
       })
@@ -198,14 +199,12 @@ function TeamMembers(props) {
 
   const _onTransferOwnership = async () => {
     setTransfering(true);
-    const response = await dispatch(transferOwnership({ team_id: team.id, newOwnerId: transferOwnershipMember.id }));
-
-    if (response?.error) {
-      toast.error("Something went wrong. Please try again");
-    } else {
+    await transferOwnership.unwrap({ team_id: team.id, newOwnerId: transferOwnershipMember.id }).then(() => {
       toast.success("Ownership transferred successfully");
       window.location.reload();
-    }
+    }, () => {
+      toast.error("Something went wrong. Please try again");
+    });
 
     setTransfering(false);
   };

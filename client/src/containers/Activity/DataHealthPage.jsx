@@ -8,12 +8,11 @@ import {
   LuRefreshCw,
 } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
 import CupLoader from "../../components/CupLoader";
 import { dismissDataHealth, getDataHealth } from "../../api/observations";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 import { ActivityList, ActivityListRow } from "./ActivityList";
 import { formatTimeAgo } from "../../modules/observationFormat";
 
@@ -36,7 +35,7 @@ function getHealthIcon(type, resolved = false) {
 
 function DataHealthPage() {
   const navigate = useNavigate();
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const [health, setHealth] = useState({ count: 0, items: [] });
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState(null);

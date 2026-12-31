@@ -6,13 +6,12 @@ import {
 } from "@heroui/react";
 import { isEqual } from "lodash";
 import { LuCheck, LuCloud, LuFolder, LuUser, LuWrench, LuX } from "react-icons/lu";
-import { useSelector } from "react-redux";
 
 import { runSourceAction } from "../../slices/connection.rune";
 import determineType from "../../modules/determineType";
 import Container from "../../components/Container";
 import Row from "../../components/Row";
-import { selectTeam } from "../../slices/team";
+import { selectTeam } from "../../slices/team.rune";
 
 const customerOperations = [
   { text: "All conditions match", key: "and", value: "and" },
@@ -43,7 +42,7 @@ function CustomerQuery(props) {
   const [loading, setLoading] = useState(false);
   const [mainOperation, setMainOperation] = useState("and");
 
-  const team = useSelector(selectTeam);
+  const team = selectTeam();
   const initRef = useRef(false);
 
   useEffect(() => {
