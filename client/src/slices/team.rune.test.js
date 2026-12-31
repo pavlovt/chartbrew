@@ -108,3 +108,12 @@ test("sign-out leaves nothing of the team", async (t) => {
   assert.deepEqual([names(), slice.selectTeamMembers(), slice.selectTeam()], [[], [], {}]);
   assert.equal(calls.length, 2);
 });
+
+test("a missing business logo is none, and another refusal is an error", async (t) => {
+  const { slice, server, stop } = await setup();
+  t.after(stop);
+  server.answer = () => new Response("", { status: 404 });
+  assert.equal(await slice.getBusinessProfileLogo(1), null);
+  server.answer = () => new Response("", { status: 500 });
+  await assert.rejects(slice.getBusinessProfileLogo(1), /Unable to load business logo/);
+});
