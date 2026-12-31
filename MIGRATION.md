@@ -10,30 +10,8 @@ Done:
   The re-runes lint rules run inside oxlint (`jsPlugins` in `client/.oxlintrc.json`). One torioki client, `client/src/api.rune.js`,
   with the token from a `headers` function, and `bind(api)`. Rune files run under `node --test` through
   `client/test/rune-loader.mjs` (X14).
-  Since then `client/package.json` takes `torioki`, `@re-runes/react`, `core` and `transform` from the local tarballs in
-  `C:\work\builds` (`file:../../builds/*.tgz`, with `overrides`), which have `keyed`. Their version numbers are the ones
-  of npm, and npm warns about a peer dependency. They are outside the repository, so `npm install` works only on this
-  machine (not in `Dockerfile` or CI) until the releases are on npm.
-- C2: `savedQuery` and `ui` are rune files, and the pattern below. 22 smoke flows (2 added: saved queries; sidebar, feedback and chat).
-- C3: `alert`, `chartTemplate`, `connection`, `integration`, `team`, `template` and `user`.
-- C4, first of three: `project`, cut into `project.rune.js` (list, active one, layout), `projectFilters.rune.js` (variables,
-  shared filters), `projectSharing.rune.js` (share links) and `publicDashboard.rune.js` (what visitors read; no state).
-  30 smoke flows (4 added, first run on the Redux slice: filters and their order; share links and passwords; layout and
-  report; a failed list and a quick change of dashboard).
-- C4, second of three: `dataset`, cut into `dataset.rune.js` (list, responses, compile), `datasetRequests.rune.js` (data
-  requests), `datasetVariables.rune.js` (variables) and `datasetIntelligence.rune.js` (no state). 33 smoke flows (3 added,
-  first run on the Redux slice: the dataset editor with a variable and a failed query; a join; the list). One difference:
-  a dataset that could not be saved ended the page, as `unwrap()` of Redux Toolkit gives a copy that is not an `Error` and
-  `Dataset.jsx` put it in a message. `unwrap()` of `write()` gives the `Error`, and the page shows its messages.
-- C4, third of three: `chart`, cut into `chart.rune.js` (list, one chart, the queue of saves), `chartData.rune.js` (runs,
-  filters, the batch of a dashboard, export), `chartDatasets.rune.js` (the datasets of a chart) and `chartSharing.rune.js`
-  (share links, what visitors read). The list is `$state.raw`. The bridges are gone: `publicDashboard.rune.js` and
-  `project.rune.js` call `setCharts()`. 40 smoke flows (7 added, first run on the Redux slice: creation and saves; refresh, report,
-  export and deletion; text widgets and a dragged layout; a filter answered out of order; a shared and an embedded chart with a
-  password; the refresh of a public dashboard; a chart from the page of a dataset). One difference: a chart that could not be
-  created from the page of a dataset ended the page, for the same reason as a dataset that could not be saved, and now the page
-  shows its message (so that part of the flow could not run on the Redux slice).
-- Findings C-1 to C-11 in `MIGRATION-FINDINGS.md`, with failing tests in `client/test/findings/` (C-8 has none).
+  `keyed` (local build in `C:\work\builds`) was tried for C-9 and not adopted (C-12); the client stays on the published versions.
+  The C-12 test needs that build and otherwise fails because `keyed` is missing.
 
 Slices: 0 in Redux,
 12 moved (`alert`, `chart`, `chartTemplate`, `connection`, `dataset`, `integration`, `project`, `savedQuery`, `team`, `template`, `ui`, `user`).

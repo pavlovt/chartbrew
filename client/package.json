@@ -30,7 +30,7 @@
     "@heroui/styles": "^3.2.7",
     "@internationalized/date": "^3.12.4",
     "@monaco-editor/react": "^4.7.0",
-    "@re-runes/react": "file:../../builds/re-runes-react-0.19.0.tgz",
+    "@re-runes/react": "0.19.0",
     "@tailwindcss/vite": "^4.1.11",
     "@tanstack/react-table": "^8.21.3",
     "clsx": "^2.1.1",
@@ -69,7 +69,7 @@
     "tailwind-merge": "^3.7.0",
     "tailwind-variants": "^3.3.1",
     "three": "0.186.0",
-    "torioki": "file:../../builds/torioki-0.31.1.tgz",
+    "torioki": "0.31.1",
     "uuid": "^14.0.3",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
@@ -83,10 +83,5 @@
     "postcss": "^8.5.32",
     "tailwindcss": "^4.1.11",
     "vite": "^8.3.5"
-  },
-  "overrides": {
-    "@re-runes/core": "file:../../builds/re-runes-core-0.19.0.tgz",
-    "@re-runes/react": "$@re-runes/react",
-    "@re-runes/transform": "file:../../builds/re-runes-transform-0.19.0.tgz"
   }
 }
