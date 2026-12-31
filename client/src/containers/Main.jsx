@@ -19,7 +19,7 @@ import {
   selectUser,
 } from "../slices/user";
 import { getTeams, saveActiveTeam, selectTeam, selectTeams } from "../slices/team";
-import { selectFeedbackModalOpen, hideFeedbackModal, selectAiModalOpen, hideAiModal, toggleAiModal, setActiveAiConversation, showAiModal } from "../slices/ui";
+import { selectFeedbackModalOpen, hideFeedbackModal, selectAiModalOpen, hideAiModal, toggleAiModal, setActiveAiConversation, showAiModal } from "../slices/ui.rune";
 import { cleanErrors as cleanErrorsAction } from "../actions/error";
 import { useTheme } from "../modules/ThemeContext";
 import { IconContext } from "react-icons";
@@ -136,8 +136,8 @@ function Main(props) {
   const user = useSelector(selectUser);
   const team = useSelector(selectTeam);
   const teams = useSelector(selectTeams);
-  const feedbackModal = useSelector(selectFeedbackModalOpen);
-  const aiModalOpen = useSelector(selectAiModalOpen);
+  const feedbackModal = selectFeedbackModalOpen();
+  const aiModalOpen = selectAiModalOpen();
   const teamsRef = useRef(null);
   const oauthReturnRef = useRef(null);
 
@@ -181,7 +181,7 @@ function Main(props) {
       if ((event.metaKey || event.ctrlKey) && event.key === "k") {
         // Prevent default browser behavior (usually search)
         event.preventDefault();
-        dispatch(toggleAiModal());
+        toggleAiModal();
       }
     };
 
@@ -235,11 +235,11 @@ function Main(props) {
     getAiConversation(conversationId, returnTeam.id).then(({ conversation }) => {
       if (cancelled) return;
       if (String(team?.id) !== String(returnTeam.id)) dispatch(saveActiveTeam(returnTeam));
-      dispatch(hideAiModal());
-      dispatch(setActiveAiConversation({
+      hideAiModal();
+      setActiveAiConversation({
         id: conversationId, key: conversationId, userId: user.id,
         teamId: returnTeam.id, title: conversation.title, studio_chart_id: conversation.studio_chart_id || null,
-      }));
+      });
       query.delete("aiConversationId");
       query.delete("aiTeamId");
       const destination = getStudioConversationPath(conversation);
@@ -247,7 +247,7 @@ function Main(props) {
         navigate(destination, { replace: true, state: { openChat: true } });
       } else {
         navigate({ pathname: location.pathname, search: query.toString() }, { replace: true });
-        dispatch(showAiModal({ conversationId }));
+        showAiModal({ conversationId });
       }
     }).catch(() => {
       if (!cancelled) toast.error("Could not open the conversation. Reload the page to try again.");
@@ -396,7 +396,7 @@ function Main(props) {
       <Modal.Backdrop
         isOpen={feedbackModal}
         onOpenChange={(isOpen) => {
-          if (!isOpen) dispatch(hideFeedbackModal());
+          if (!isOpen) hideFeedbackModal();
         }}
       >
         <Modal.Container>
@@ -406,7 +406,7 @@ function Main(props) {
             </Modal.Body>
             <Modal.Footer>
               <Button
-                onPress={() => dispatch(hideFeedbackModal())}
+                onPress={() => hideFeedbackModal()}
                 variant="tertiary"
               >
                 Cancel
@@ -417,7 +417,7 @@ function Main(props) {
       </Modal.Backdrop>
 
       {team?.id && pathname !== "/oauth/consent" && (
-        <AiModal key={`${user?.id}:${team.id}`} isOpen={aiModalOpen} onClose={() => dispatch(hideAiModal())} />
+        <AiModal key={`${user?.id}:${team.id}`} isOpen={aiModalOpen} onClose={() => hideAiModal()} />
       )}
       {pathname !== "/oauth/consent" ? <ActiveConversationBar /> : null}
 

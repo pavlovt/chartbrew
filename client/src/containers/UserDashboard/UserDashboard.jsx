@@ -19,7 +19,7 @@ import DashboardList from "./DashboardList";
 import Sidebar from "../../components/Sidebar";
 import { cn } from "../../modules/utils";
 import TopNav from "../../components/TopNav";
-import { selectSidebarCollapsed } from "../../slices/ui";
+import { selectSidebarCollapsed } from "../../slices/ui.rune";
 import { getDatasets } from "../../slices/dataset";
 import ChartbrewV6WelcomeModal from "./components/ChartbrewV6WelcomeModal";
 import SettingsSidebar from "../Settings/SettingsSidebar";
@@ -29,7 +29,7 @@ import SettingsSidebar from "../Settings/SettingsSidebar";
 */
 function UserDashboard(props) {
   const { cleanErrors } = props;
-  const collapsed = useSelector(selectSidebarCollapsed);
+  const collapsed = selectSidebarCollapsed();
 
   const team = useSelector(selectTeam);
   const teams = useSelector(selectTeams);

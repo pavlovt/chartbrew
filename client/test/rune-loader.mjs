@@ -15,6 +15,18 @@ globalThis.window ??= globalThis;
 process.env.NODE_ENV ??= "test";
 globalThis.addEventListener ??= () => {};
 globalThis.removeEventListener ??= () => {};
+// A rune file that keeps something in the browser's storage finds an empty one, kept in memory.
+const kept = new Map();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  writable: true,
+  value: {
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => { kept.set(key, String(value)); },
+    removeItem: (key) => { kept.delete(key); },
+    clear: () => { kept.clear(); },
+  },
+});
 
 const plugin = [reRunes()].flat().find((one) => one.name === "re-runes");
 const ENDINGS = ["", ".js", "/index.js"];

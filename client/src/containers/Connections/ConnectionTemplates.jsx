@@ -23,7 +23,7 @@ import { getConnection, selectConnections } from "../../slices/connection";
 import { getProjects, selectProjects } from "../../slices/project";
 import { selectTeam } from "../../slices/team";
 import { selectUser } from "../../slices/user";
-import { showAiModal } from "../../slices/ui";
+import { showAiModal } from "../../slices/ui.rune";
 import { useTheme } from "../../modules/ThemeContext";
 import { findSourceForConnection, isSourceAiPowered } from "../../sources";
 
@@ -63,7 +63,7 @@ function ConnectionTemplates() {
   }, [dispatch, hasChartTemplates, source?.id, team?.id]);
 
   const _onAskAi = () => {
-    dispatch(showAiModal());
+    showAiModal();
   };
 
   const _onBuildFromScratch = () => {

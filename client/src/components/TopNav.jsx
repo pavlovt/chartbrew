@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router";
 import {
   LuInbox,
@@ -9,7 +9,7 @@ import {
 } from "react-icons/lu";
 import { Badge, Breadcrumbs, Button, Chip, Popover, Separator } from "@heroui/react";
 
-import { selectSidebarCollapsed, toggleAiModal, toggleSidebar } from "../slices/ui";
+import { selectSidebarCollapsed, toggleAiModal, toggleSidebar } from "../slices/ui.rune";
 import { selectTeam } from "../slices/team";
 import { selectProject } from "../slices/project";
 import { selectChart } from "../slices/chart";
@@ -57,12 +57,11 @@ function getContentTypeChipColor(value) {
 }
 
 function TopNav() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const params = useParams();
 
-  const collapsed = useSelector(selectSidebarCollapsed);
+  const collapsed = selectSidebarCollapsed();
   const team = useSelector(selectTeam);
   const project = useSelector(selectProject);
   const chart = useSelector((state) => selectChart(state, params.chartId));
@@ -192,7 +191,7 @@ function TopNav() {
     <div className="sticky top-0 z-50 w-full border-b border-divider bg-surface p-2">
       <div className="flex flex-row items-center justify-between">
         <div className="flex flex-row items-center gap-3">
-          <Button isIconOnly onPress={() => dispatch(toggleSidebar())} variant="ghost">
+          <Button isIconOnly onPress={() => toggleSidebar()} variant="ghost">
             {collapsed ? <LuPanelLeftOpen className="text-foreground" size={18} /> : <LuPanelLeftClose className="text-foreground" size={18} />}
           </Button>
           {renderBreadcrumbs()}
@@ -201,7 +200,7 @@ function TopNav() {
         <div className="flex flex-row items-center gap-2">
           {team?.id ? (
             <Button
-              onPress={() => dispatch(toggleAiModal())}
+              onPress={() => toggleAiModal()}
               size="sm"
               variant="outline"
               className="chartbrew-ai-button"

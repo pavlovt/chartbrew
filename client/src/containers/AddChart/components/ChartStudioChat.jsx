@@ -13,7 +13,7 @@ import { canSubmitAiMessage } from "../../Ai/aiAvailability";
 import useAiChat from "../../Ai/hooks/useAiChat";
 import useAiAvailability from "../../Ai/hooks/useAiAvailability";
 import { getAiConversations } from "../../../api/ai";
-import { selectActiveAiConversation } from "../../../slices/ui";
+import { selectActiveAiConversation } from "../../../slices/ui.rune";
 import { getChart } from "../../../slices/chart";
 import { selectTeam } from "../../../slices/team";
 import { selectUser } from "../../../slices/user";
@@ -36,7 +36,7 @@ function ChartStudioChat({ chartId, projectId, disabled = false }) {
   const [selectionReady, setSelectionReady] = useState(false);
   const [selectionError, setSelectionError] = useState(null);
   const [retry, setRetry] = useState(0);
-  const active = useSelector(selectActiveAiConversation);
+  const active = selectActiveAiConversation();
   const selection = new URLSearchParams(location.search).get("conversation");
   const requestBusy = active?.busy && String(active.studio_chart_id) === String(chartId)
     && String(active.userId) === String(user.id) && String(active.teamId) === String(team?.id);

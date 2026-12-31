@@ -8,7 +8,6 @@ import PropTypes from "prop-types";
 import React from "react";
 import { LuChevronRight, LuExternalLink, LuX } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import { useDispatch } from "react-redux";
 
 import { cn } from "../../../modules/utils";
 import {
@@ -159,8 +158,7 @@ WhatsNewItemCard.propTypes = {
 
 function WhatsNewPanel({ onCollapse }) {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const { groups, tip } = getWhatsNewContent({ navigate, dispatch });
+  const { groups, tip } = getWhatsNewContent({ navigate });
 
   const handleAction = (action) => {
     action?.onPress?.();

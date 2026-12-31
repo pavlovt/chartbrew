@@ -9,7 +9,7 @@ import { selectUser } from "../../../slices/user";
 import {
   clearInlineAiConversationKey, dismissAiConversation, setActiveAiConversation, setInlineAiConversationKey,
   updateActiveAiConversation,
-} from "../../../slices/ui";
+} from "../../../slices/ui.rune";
 import { isProgressForConversation, normalizeProgressEvent } from "../aiMessageUtils";
 
 function useAiChat({
@@ -40,8 +40,8 @@ function useAiChat({
 
   useEffect(() => {
     if (!inlineChatKey) return undefined;
-    dispatch(setInlineAiConversationKey(inlineChatKey));
-    return () => { dispatch(clearInlineAiConversationKey(inlineChatKey)); };
+    setInlineAiConversationKey(inlineChatKey);
+    return () => { clearInlineAiConversationKey(inlineChatKey); };
   }, [dispatch, inlineChatKey]);
 
   const ensureSessionId = useCallback(() => {
@@ -78,7 +78,7 @@ function useAiChat({
       sessionIdRef.current = data.conversationId;
       setAiConversationId(data.conversationId);
       socketClient.joinConversation(data.conversationId);
-      dispatch(updateActiveAiConversation({ key: chatKeyRef.current, id: data.conversationId }));
+      updateActiveAiConversation({ key: chatKeyRef.current, id: data.conversationId });
     };
     socketClient.on("conversation-created", handleCreated);
 
@@ -126,10 +126,10 @@ function useAiChat({
     const requestId = ++requestIdRef.current;
     const activeSessionId = ensureSessionId();
     const chatKey = chatKeyRef.current;
-    dispatch(setActiveAiConversation({
+    setActiveAiConversation({
       key: chatKey, id: aiConversationId, userId: user.id, teamId,
       title: question.slice(0, 100), busy: true, studio_chart_id: activeChartId || null,
-    }));
+    });
     setTitle((current) => current || question.slice(0, 100));
     setError(null);
     setIsLoading(true);
@@ -137,7 +137,7 @@ function useAiChat({
     setMessages((current) => [...current, { content: question, role: "user" }]);
     await joinProgressRoom(activeSessionId);
     if (requestId !== requestIdRef.current) {
-      dispatch(dismissAiConversation(chatKey));
+      dismissAiConversation(chatKey);
       return null;
     }
     try {
@@ -151,9 +151,9 @@ function useAiChat({
         teamId,
       });
       const orchestration = response.orchestration;
-      dispatch(updateActiveAiConversation({
+      updateActiveAiConversation({
         key: chatKey, id: orchestration.aiConversationId || aiConversationId, busy: false,
-      }));
+      });
       if (requestId !== requestIdRef.current) return null;
       setAiConversationId(orchestration.aiConversationId || aiConversationId);
       if (orchestration.aiConversationId || orchestration.sessionId) {
@@ -174,7 +174,7 @@ function useAiChat({
       ]);
       return orchestration;
     } catch (requestError) {
-      dispatch(updateActiveAiConversation({ key: chatKey, busy: false }));
+      updateActiveAiConversation({ key: chatKey, busy: false });
       if (requestId !== requestIdRef.current) return null;
       setError(requestError.message);
       setMessages((current) => [
@@ -269,17 +269,17 @@ function useAiChat({
     const requestId = ++requestIdRef.current;
     const activeSessionId = ensureSessionId();
     const chatKey = chatKeyRef.current;
-    dispatch(setActiveAiConversation({
+    setActiveAiConversation({
       key: chatKey, id: aiConversationId, userId: user.id, teamId,
       title: "Continue conversation", busy: true, studio_chart_id: activeChartId || null,
-    }));
+    });
     setError(null);
     setIsLoading(true);
     setProgressEvents([]);
     setMessages((current) => [...current, { content: "Confirm this change", role: "user" }]);
     await joinProgressRoom(activeSessionId);
     if (requestId !== requestIdRef.current) {
-      dispatch(updateActiveAiConversation({ key: chatKey, busy: false }));
+      updateActiveAiConversation({ key: chatKey, busy: false });
       return null;
     }
     try {
@@ -315,7 +315,7 @@ function useAiChat({
       ]);
       return null;
     } finally {
-      dispatch(updateActiveAiConversation({ key: chatKey, busy: false }));
+      updateActiveAiConversation({ key: chatKey, busy: false });
       if (requestId === requestIdRef.current) {
         setIsLoading(false);
         setProgressEvents([]);

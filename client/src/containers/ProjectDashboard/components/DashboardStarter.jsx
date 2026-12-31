@@ -31,7 +31,7 @@ import {
 } from "../../../slices/chart";
 import { selectConnections } from "../../../slices/connection";
 import { selectDatasetsNoDrafts } from "../../../slices/dataset";
-import { showAiModal } from "../../../slices/ui";
+import { showAiModal } from "../../../slices/ui.rune";
 import { chartColors } from "../../../config/colors";
 import getConnectionLogo from "../../../modules/getConnectionLogo";
 import getDefaultCdcBindings from "../../../modules/getDefaultCdcBindings";
@@ -317,7 +317,7 @@ function DashboardStarter({
   };
 
   const showAi = () => {
-    dispatch(showAiModal());
+    showAiModal();
   };
 
   const starterState = datasets.length > 0 ? "datasets" : connections.length > 0 ? "connections" : "blank";

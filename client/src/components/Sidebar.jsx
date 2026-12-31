@@ -15,7 +15,7 @@ import canAccess from "../config/canAccess"
 import { getBusinessProfileLogo, getTeamMembers, saveActiveTeam, selectTeam, selectTeams } from "../slices/team"
 import { clearConnections } from "../slices/connection"
 import { clearDatasets, getDatasets } from "../slices/dataset"
-import { showFeedbackModal } from "../slices/ui"
+import { showFeedbackModal } from "../slices/ui.rune"
 import { logout } from "../slices/user"
 import { getActivityCounts } from "../api/observations"
 import { shouldResumeOnboarding } from "../containers/Onboarding/onboardingState"
@@ -151,7 +151,7 @@ function Sidebar({ collapsed }) {
         window.open("https://github.com/chartbrew/chartbrew/discussions", "_blank");
         break;
       case "feedback":
-        dispatch(showFeedbackModal());
+        showFeedbackModal();
         break;
       case "roadmap":
         window.open("https://chartbrew.com/roadmap", "_blank");

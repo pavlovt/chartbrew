@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react"
 import PropTypes from "prop-types"
 import { Accordion, Button, Chip, Dropdown, Modal, Separator } from "@heroui/react"
 import { LuChartNoAxesColumn, LuMessageSquare, LuPlus, LuTrash2, LuEllipsis, LuSlack, LuX } from "react-icons/lu"
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { useNavigate, useParams } from "react-router";
 
@@ -18,7 +18,7 @@ import ChartbrewAiIcon from "../../components/ChartbrewAiIcon";
 import {
   clearAiModalConversationId, selectAiModalConversationId, selectActiveAiConversation,
   setActiveAiConversation, updateActiveAiConversation, dismissAiConversation,
-} from "../../slices/ui";
+} from "../../slices/ui.rune";
 import socketClient from "../../modules/socketClient";
 import getDatasetDisplayName from "../../modules/getDatasetDisplayName";
 import canAccess from "../../config/canAccess";
@@ -77,11 +77,10 @@ function AiModal({ isOpen, onClose }) {
   const navigate = useNavigate();
   const team = useSelector(selectTeam);
   const user = useSelector(selectUser);
-  const pendingConversationId = useSelector(selectAiModalConversationId);
-  const activeConversation = useSelector(selectActiveAiConversation);
+  const pendingConversationId = selectAiModalConversationId();
+  const activeConversation = selectActiveAiConversation();
   const activeKeyRef = useRef(crypto.randomUUID());
   const inputRef = useRef(null);
-  const dispatch = useDispatch();
   const fetchedChartsRef = useRef(new Set());
   const routeContextSeedRef = useRef("");
   const projects = useSelector(selectProjects);
@@ -163,10 +162,10 @@ function AiModal({ isOpen, onClose }) {
 
   const applyLoadedConversation = (nextConversation, overrides = {}) => {
     setConversation({ ...nextConversation, ...overrides });
-    dispatch(updateActiveAiConversation({
+    updateActiveAiConversation({
       key: activeKeyRef.current, id: nextConversation.id, title: nextConversation.title,
       studio_chart_id: nextConversation.studio_chart_id || null,
-    }));
+    });
     setSelectedContext({
       multiSelect: nextConversation.context || [],
       singleSelect: null,
@@ -176,13 +175,13 @@ function AiModal({ isOpen, onClose }) {
 
   const beginActiveConversation = (title, id = conversation?.id) => {
     activeKeyRef.current = crypto.randomUUID();
-    dispatch(setActiveAiConversation({
+    setActiveAiConversation({
       key: activeKeyRef.current, id, userId: user.id, teamId: team.id,
       title: title || "Continue conversation", busy: true,
       studio_chart_id: conversation && conversation.id === id
         ? conversation.studio_chart_id || null
         : (id ? conversations.find((item) => item.id === id)?.studio_chart_id : null),
-    }));
+    });
   };
 
   // Function to fetch chart data when a chart is created
@@ -272,7 +271,7 @@ function AiModal({ isOpen, onClose }) {
       if (data?.conversationId) {
         socketClient.joinConversation(data.conversationId);
         setConversation(prev => prev ? { ...prev, id: data.conversationId, isTemporary: false } : null);
-        dispatch(updateActiveAiConversation({ key: activeKeyRef.current, id: data.conversationId }));
+        updateActiveAiConversation({ key: activeKeyRef.current, id: data.conversationId });
       }
     };
 
@@ -610,7 +609,7 @@ function AiModal({ isOpen, onClose }) {
       setProgressEvents([]);
     }
 
-    dispatch(updateActiveAiConversation({ key: activeKey, busy: false }));
+    updateActiveAiConversation({ key: activeKey, busy: false });
     setIsLoading(false);
   };
 
@@ -639,9 +638,9 @@ function AiModal({ isOpen, onClose }) {
       if (activeKey !== activeKeyRef.current) return;
       if (response?.conversation) {
         const destination = getStudioConversationPath(response.conversation);
-        dispatch(updateActiveAiConversation({
+        updateActiveAiConversation({
           key: activeKey, studio_chart_id: response.conversation.studio_chart_id || null,
-        }));
+        });
         if (destination) {
           onClose();
           navigate(destination, { state: { openChat: true } });
@@ -652,10 +651,10 @@ function AiModal({ isOpen, onClose }) {
         toast.error("Failed to fetch conversation");
       }
     } catch (error) {
-      if ([403, 404].includes(error.status)) dispatch(dismissAiConversation(activeKey));
+      if ([403, 404].includes(error.status)) dismissAiConversation(activeKey);
       toast.error(error.message);
     } finally {
-      dispatch(updateActiveAiConversation({ key: activeKey, busy: false }));
+      updateActiveAiConversation({ key: activeKey, busy: false });
       if (activeKey === activeKeyRef.current) setIsLoading(false);
     }
   };
@@ -665,7 +664,7 @@ function AiModal({ isOpen, onClose }) {
     setIsLoading(true);
     try {
       const { conversation: assigned } = await assignAiStudioChart(conversation.id, team.id, legacyChart[0].id);
-      dispatch(updateActiveAiConversation({ key: activeKeyRef.current, studio_chart_id: assigned.studio_chart_id }));
+      updateActiveAiConversation({ key: activeKeyRef.current, studio_chart_id: assigned.studio_chart_id });
       const destination = getStudioConversationPath(assigned);
       if (destination) {
         onClose();
@@ -682,14 +681,14 @@ function AiModal({ isOpen, onClose }) {
   useEffect(() => {
     if (!isOpen || isLoading || activeConversation?.busy || !team?.id || !pendingConversationId) return;
     const conversationId = pendingConversationId;
-    dispatch(clearAiModalConversationId());
+    clearAiModalConversationId();
     _onSelectConversation(conversationId);
   }, [aiEnabled, isOpen, isLoading, activeConversation?.busy, team?.id, pendingConversationId]);
 
   const _onDeleteConversation = async (conversationId) => {
     try {
       await deleteAiConversation(conversationId, team.id);
-      if (activeConversation?.id === conversationId) dispatch(dismissAiConversation(activeConversation.key));
+      if (activeConversation?.id === conversationId) dismissAiConversation(activeConversation.key);
       toast.success("Conversation deleted");
 
       // If we deleted the current conversation, go back to welcome screen
@@ -740,7 +739,7 @@ function AiModal({ isOpen, onClose }) {
     } catch (error) {
       toast.error(error.message);
     } finally {
-      dispatch(updateActiveAiConversation({ key: activeKey, busy: false }));
+      updateActiveAiConversation({ key: activeKey, busy: false });
       setIsLoading(false);
     }
   };
@@ -886,7 +885,7 @@ function AiModal({ isOpen, onClose }) {
       setProgressEvents([]);
     }
 
-    dispatch(updateActiveAiConversation({ key: activeKeyRef.current, busy: false }));
+    updateActiveAiConversation({ key: activeKeyRef.current, busy: false });
     setIsLoading(false);
   };
 
@@ -1097,7 +1096,7 @@ function AiModal({ isOpen, onClose }) {
                         <Button
                           variant="primary"
                           onPress={() => {
-                            dispatch(dismissAiConversation(activeKeyRef.current));
+                            dismissAiConversation(activeKeyRef.current);
                             routeContextSeedRef.current = "";
                             setConversation(null);
                             setLocalMessages([]);

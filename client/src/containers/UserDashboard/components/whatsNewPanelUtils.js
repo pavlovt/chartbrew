@@ -12,7 +12,7 @@ import {
   LuWandSparkles,
 } from "react-icons/lu";
 
-import { toggleAiModal } from "../../../slices/ui";
+import { toggleAiModal } from "../../../slices/ui.rune";
 import ChartbrewAiIcon from "../../../components/ChartbrewAiIcon";
 
 /**
@@ -186,7 +186,7 @@ export function getIconComponent(iconName) {
   return ICON_REGISTRY[iconName] || null;
 }
 
-export function getWhatsNewContent({ navigate, dispatch }) {
+export function getWhatsNewContent({ navigate }) {
   return {
     groups: [
       {
@@ -218,7 +218,7 @@ export function getWhatsNewContent({ navigate, dispatch }) {
             timestampLabel: "Just added",
             action: {
               label: "Open AI assistant",
-              onPress: () => dispatch(toggleAiModal()),
+              onPress: () => toggleAiModal(),
             },
           },
         ],
@@ -264,8 +264,8 @@ export function getWhatsNewContent({ navigate, dispatch }) {
   };
 }
 
-export function getDiscoverSlides({ navigate, dispatch }) {
-  const { groups, tip } = getWhatsNewContent({ navigate, dispatch });
+export function getDiscoverSlides({ navigate }) {
+  const { groups, tip } = getWhatsNewContent({ navigate });
   const slides = groups.flatMap((group) => (
     group.items.map((item) => ({
       ...item,

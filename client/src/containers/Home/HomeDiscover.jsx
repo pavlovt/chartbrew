@@ -5,7 +5,6 @@ import {
   LuChevronRight,
   LuExternalLink,
 } from "react-icons/lu";
-import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 
 import { cn } from "../../modules/utils";
@@ -17,10 +16,9 @@ import {
 
 function HomeDiscover() {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const slides = useMemo(
-    () => getDiscoverSlides({ navigate, dispatch }),
-    [navigate, dispatch],
+    () => getDiscoverSlides({ navigate }),
+    [navigate],
   );
   const [index, setIndex] = useState(0);
 

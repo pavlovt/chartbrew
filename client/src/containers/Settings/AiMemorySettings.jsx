@@ -7,12 +7,12 @@ import toast from "react-hot-toast";
 import { requestAiMemory } from "../../api/ai";
 import { forgetHomeMemory } from "../../api/observations";
 import { selectTeam } from "../../slices/team";
-import { selectAiModalOpen } from "../../slices/ui";
+import { selectAiModalOpen } from "../../slices/ui.rune";
 import { ButtonSpinner } from "../../components/ButtonSpinner";
 
 function AiMemorySettings() {
   const team = useSelector(selectTeam);
-  const chatOpen = useSelector(selectAiModalOpen);
+  const chatOpen = selectAiModalOpen();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);

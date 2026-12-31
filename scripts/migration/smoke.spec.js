@@ -640,3 +640,31 @@ test("saved queries can be saved, renamed, updated and deleted, and failures are
   await expect(popover.getByRole("button", { name: renamed, exact: true })).toHaveCount(0);
   expect((await stored()).map((item) => item.summary)).not.toContain(renamed);
 });
+
+test("the sidebar stays collapsed after a reload, and the feedback form and the chat open and close", async ({ page }) => {
+  const layout = page.locator(".dashboard");
+  const toggle = page.locator(".sticky.top-0 button").first();
+  const stored = () => page.evaluate(() => window.localStorage.getItem("_cb_sidebar_state"));
+
+  await page.goto("/dashboards");
+  await expect(layout).toHaveAttribute("data-sidebar-collapsed", "false");
+  await toggle.click();
+  await expect(layout).toHaveAttribute("data-sidebar-collapsed", "true");
+  expect(await stored()).toBe("true");
+  await page.reload();
+  await expect(layout).toHaveAttribute("data-sidebar-collapsed", "true");
+  await toggle.click();
+  await expect(layout).toHaveAttribute("data-sidebar-collapsed", "false");
+  expect(await stored()).toBe("false");
+
+  await page.getByRole("button", { name: "Resources" }).click();
+  await page.getByRole("menuitem", { name: "Feedback" }).click();
+  await expect(page.getByText("Your Comments")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Your Comments")).toBeHidden();
+
+  await page.getByRole("button", { name: "Ask your data" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});

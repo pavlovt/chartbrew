@@ -16,7 +16,7 @@ import cbLogo from "../assets/logo_blue.png";
 import cbLogoInverted from "../assets/logo_inverted.png";
 import canAccess from "../config/canAccess";
 import { selectTeam, selectTeams } from "../slices/team";
-import { selectAiModalOpen, hideAiModal, toggleAiModal } from "../slices/ui";
+import { selectAiModalOpen, hideAiModal, toggleAiModal } from "../slices/ui.rune";
 import { useTheme } from "../modules/ThemeContext";
 import cbFullLogoLight from "../assets/cb_logo_light.svg";
 import cbFullLogoDark from "../assets/cb_logo_dark.svg";
@@ -35,7 +35,7 @@ function NavbarContainer() {
   const teams = useSelector(selectTeams);
   const project = useSelector((state) => state.project.active);
   const user = useSelector(selectUser);
-  const aiModalOpen = useSelector(selectAiModalOpen);
+  const aiModalOpen = selectAiModalOpen();
 
   const { theme, setTheme, isDark } = useTheme();
   const userInitials = user?.name?.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "U";
@@ -64,7 +64,7 @@ function NavbarContainer() {
       if ((event.metaKey || event.ctrlKey) && event.key === "k") {
         // Prevent default browser behavior (usually search)
         event.preventDefault();
-        dispatch(toggleAiModal());
+        toggleAiModal();
       }
     };
 
@@ -253,7 +253,7 @@ function NavbarContainer() {
           {team?.id && (
               <Button
                 variant="outline"
-                onPress={() => dispatch(toggleAiModal())}
+                onPress={() => toggleAiModal()}
                 size="sm"
                 className="chartbrew-ai-button"
               >
@@ -376,7 +376,7 @@ function NavbarContainer() {
       </Modal.Backdrop>
 
       {team?.id && (
-        <AiModal isOpen={aiModalOpen} onClose={() => dispatch(hideAiModal())} />
+        <AiModal isOpen={aiModalOpen} onClose={() => hideAiModal()} />
       )}
     </>
   );

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import reducer, {
-  dismissAiConversation, hideAiModal, setActiveAiConversation, setInlineAiConversationKey,
-  clearInlineAiConversationKey, showAiModal, toggleAiModal, updateActiveAiConversation,
-} from "../../slices/ui.js";
+import { loader } from "../../../test/rune-loader.mjs";
 import { getStudioConversationPath, isActiveConversationFor, isConversationBarHiddenOnRoute, readActiveConversation, writeActiveConversation } from "./activeConversation.js";
+
+// The state of the app as it starts, as `reducer(undefined, …)` gave it
+const start = () => loader()(new URL("../../slices/ui.rune.js", import.meta.url));
 
 test("the conversation bar stays hidden on settings and public pages", () => {
   for (const pathname of ["/settings", "/settings/", "/settings/profile", "/settings/team/ai", "/login", "/report/example", "/chart/1/embedded"]) {
@@ -15,37 +15,39 @@ test("the conversation bar stays hidden on settings and public pages", () => {
   }
 });
 
-test("Home hides quick access while an inline chat is visible and restores it after minimize", () => {
-  let state = reducer(undefined, setActiveAiConversation({ key: "restored", id: "saved" }));
-  state = reducer(state, setInlineAiConversationKey("home-chat"));
-  assert.equal(isConversationBarHiddenOnRoute("/", state.inlineAiConversationKey), true);
-  assert.equal(isConversationBarHiddenOnRoute("/dashboard/1", state.inlineAiConversationKey), false);
-  state = reducer(state, clearInlineAiConversationKey("home-chat"));
-  assert.equal(isConversationBarHiddenOnRoute("/", state.inlineAiConversationKey), false);
-  assert.equal(state.activeAiConversation.id, "saved");
+test("Home hides quick access while an inline chat is visible and restores it after minimize", async () => {
+  const ui = await start();
+  ui.setActiveAiConversation({ key: "restored", id: "saved" });
+  ui.setInlineAiConversationKey("home-chat");
+  assert.equal(isConversationBarHiddenOnRoute("/", ui.selectInlineAiConversationKey()), true);
+  assert.equal(isConversationBarHiddenOnRoute("/dashboard/1", ui.selectInlineAiConversationKey()), false);
+  ui.clearInlineAiConversationKey("home-chat");
+  assert.equal(isConversationBarHiddenOnRoute("/", ui.selectInlineAiConversationKey()), false);
+  assert.equal(ui.selectActiveAiConversation().id, "saved");
 });
 
-test("navigation and dismissal keep saved history but reject late updates from older requests", () => {
-  let state = reducer(undefined, setActiveAiConversation({ key: "first", id: "saved", userId: 1, teamId: 2, studio_chart_id: null }));
-  state = reducer(state, showAiModal());
-  assert.equal(state.aiModalConversationId, "saved");
-  state = reducer(state, hideAiModal());
-  assert.equal(state.activeAiConversation.id, "saved");
-  state = reducer(state, setActiveAiConversation({ key: "second", busy: true }));
-  state = reducer(state, updateActiveAiConversation({ key: "first", id: "wrong" }));
-  assert.equal(state.activeAiConversation.key, "second");
-  state = reducer(state, updateActiveAiConversation({ key: "second", id: "new-saved", busy: false }));
-  assert.equal(state.activeAiConversation.id, "new-saved");
-  state = reducer(state, dismissAiConversation("first"));
-  assert.ok(state.activeAiConversation);
-  state = reducer(state, dismissAiConversation("second"));
-  state = reducer(state, updateActiveAiConversation({ key: "second", id: "new-saved" }));
-  assert.equal(state.activeAiConversation, null);
-  state = reducer(state, setInlineAiConversationKey("new"));
-  state = reducer(state, clearInlineAiConversationKey("old"));
-  assert.equal(state.inlineAiConversationKey, "new");
-  state = reducer(state, clearInlineAiConversationKey("new"));
-  assert.equal(state.inlineAiConversationKey, null);
+test("navigation and dismissal keep saved history but reject late updates from older requests", async () => {
+  const ui = await start();
+  ui.setActiveAiConversation({ key: "first", id: "saved", userId: 1, teamId: 2, studio_chart_id: null });
+  ui.showAiModal();
+  assert.equal(ui.selectAiModalConversationId(), "saved");
+  ui.hideAiModal();
+  assert.equal(ui.selectActiveAiConversation().id, "saved");
+  ui.setActiveAiConversation({ key: "second", busy: true });
+  ui.updateActiveAiConversation({ key: "first", id: "wrong" });
+  assert.equal(ui.selectActiveAiConversation().key, "second");
+  ui.updateActiveAiConversation({ key: "second", id: "new-saved", busy: false });
+  assert.equal(ui.selectActiveAiConversation().id, "new-saved");
+  ui.dismissAiConversation("first");
+  assert.ok(ui.selectActiveAiConversation());
+  ui.dismissAiConversation("second");
+  ui.updateActiveAiConversation({ key: "second", id: "new-saved" });
+  assert.equal(ui.selectActiveAiConversation(), null);
+  ui.setInlineAiConversationKey("new");
+  ui.clearInlineAiConversationKey("old");
+  assert.equal(ui.selectInlineAiConversationKey(), "new");
+  ui.clearInlineAiConversationKey("new");
+  assert.equal(ui.selectInlineAiConversationKey(), null);
 });
 
 test("refresh remembers only an ID, with separate references for each account and team", () => {
@@ -67,23 +69,24 @@ test("refresh remembers only an ID, with separate references for each account an
   assert.doesNotThrow(() => writeActiveConversation(1, 2, { id: "saved" }, blocked));
 });
 
-test("studio chats keep request tracking but do not reopen the modal or persist the bottom bar", () => {
+test("studio chats keep request tracking but do not reopen the modal or persist the bottom bar", async () => {
   const entries = new Map();
   const storage = { getItem: (key) => entries.get(key), setItem: (key, value) => entries.set(key, value), removeItem: (key) => entries.delete(key) };
   writeActiveConversation(1, 2, { id: "old-studio" }, storage);
   const chat = { key: "studio", id: "saved", userId: 1, teamId: 2, studio_chart_id: 42, busy: true };
-  let state = reducer(undefined, setActiveAiConversation(chat));
-  state = reducer(state, showAiModal());
-  assert.equal(state.aiModalConversationId, null);
-  assert.equal(state.activeAiConversation.busy, true);
-  state = reducer(state, updateActiveAiConversation({ key: "studio", busy: false }));
-  state = reducer(state, hideAiModal());
-  state = reducer(state, toggleAiModal());
-  assert.equal(state.aiModalConversationId, null);
-  writeActiveConversation(1, 2, state.activeAiConversation, storage);
+  const ui = await start();
+  ui.setActiveAiConversation(chat);
+  ui.showAiModal();
+  assert.equal(ui.selectAiModalConversationId(), null);
+  assert.equal(ui.selectActiveAiConversation().busy, true);
+  ui.updateActiveAiConversation({ key: "studio", busy: false });
+  ui.hideAiModal();
+  ui.toggleAiModal();
+  assert.equal(ui.selectAiModalConversationId(), null);
+  writeActiveConversation(1, 2, ui.selectActiveAiConversation(), storage);
   assert.equal(readActiveConversation(1, 2, storage), null);
-  state = reducer(state, showAiModal({ conversationId: "explicit" }));
-  assert.equal(state.aiModalConversationId, "explicit");
+  ui.showAiModal({ conversationId: "explicit" });
+  assert.equal(ui.selectAiModalConversationId(), "explicit");
 });
 
 test("studio navigation requires an authorized destination and preserves the conversation ID", () => {
@@ -93,11 +96,12 @@ test("studio navigation requires an authorized destination and preserves the con
   assert.equal(getStudioConversationPath({ ...conversation, studio_chart_id: null }), null);
 });
 
-test("a restored conversation cannot redirect the modal before its chart link is checked", () => {
-  let state = reducer(undefined, setActiveAiConversation({ key: "restored", id: "saved" }));
-  state = reducer(state, showAiModal());
-  assert.equal(state.aiModalConversationId, null);
-  state = reducer(state, updateActiveAiConversation({ key: "restored", studio_chart_id: null }));
-  state = reducer(state, showAiModal());
-  assert.equal(state.aiModalConversationId, "saved");
+test("a restored conversation cannot redirect the modal before its chart link is checked", async () => {
+  const ui = await start();
+  ui.setActiveAiConversation({ key: "restored", id: "saved" });
+  ui.showAiModal();
+  assert.equal(ui.selectAiModalConversationId(), null);
+  ui.updateActiveAiConversation({ key: "restored", studio_chart_id: null });
+  ui.showAiModal();
+  assert.equal(ui.selectAiModalConversationId(), "saved");
 });
