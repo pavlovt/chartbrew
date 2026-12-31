@@ -89,7 +89,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - What happened: `set()` says "this is the answer" and drops a request that runs. A reducer patched the list, and the load that ran replaced it afterwards. `ConnectionWizard.jsx` asks for the list and for one connection at once: with `set()` the list stayed at that one connection.
 - Smallest input: a resource that loads, then `todos.set([item])` before the answer. The answer of the server is never shown.
 - Failing test: `client/test/findings/c10-set-drops-the-load.test.js`.
-- Blocked: no. `patch()` in `client/src/api.rune.js` uses `update()` while the resource loads, `set()` otherwise. `update()` alone does nothing when no answer is kept (a first load that failed). The writes of `connection`, `savedQuery` and `integration` use it, each with a test.
+- Blocked: no. `patch()` in `client/src/api.rune.js` uses `update()` while the resource loads, `set()` otherwise. `update()` alone does nothing when no answer is kept (a first load that failed). The writes of `connection`, `savedQuery` and `integration` use it, each with a test (`alert` and `template` since C-17; the first load: C-18).
 - Change: nothing in the library may be needed; a single call that changes what is kept or makes it, and leaves the load running, would avoid the `loading` test in the app.
 
 ## C-11 (rough): whether `$state` follows the object it was given depends on what was read

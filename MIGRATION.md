@@ -98,6 +98,8 @@ Why these options, so do not drop them:
 - `keepPrevious: true`: Redux kept the list while the next one loaded, and after a failed load.
 - `initial`: the value in `initialState`, so `selectX()` never gives `undefined`.
 - `{ invalidates: false }` with `data.set(next)`: Redux patched the list from the answer and asked for nothing. Without the option every write sends a list request that `set()` then aborts (finding C-7). Use `set`, not `update`: `update` does nothing after a first load that failed.
+- `patch(data, change)`, and never a bare `set()`, where the list may be loading (C-10, C-17, C-18).
+- `responseType: "json"` and the `onResponse` hook of the client: an answer that is not JSON, or is empty, is a failure (C-16, C-19).
 - `read` and `write` instead of `resource.refetch()` and a bare `action`: `refetch()` gives no data (C-4), and a failed write is lost when another started (C-5).
 
 ### Tests
@@ -169,6 +171,24 @@ Scripts and how to run them: `scripts/migration/attacks/b1/` (`page/` is run ove
 | `/datasets`: answer to list on screen | 55 to 63 ms | 250 to 281 ms | 101 to 109 ms |
 | `/datasets`: answer of a save to the changed row | 39 to 42 ms | 94 to 95 ms | 71 to 121 ms |
 
+## B3: attacks on the network
+
+Scripts: `scripts/migration/attacks/b3/`. `sweep.mjs` puts one fault at a time into each request of ten pages, `writes.mjs`
+breaks writes, order, connection and session, `repeat.mjs` repeats the pins and gives the time of the API. All run on the port
+and on a production build of `master` served at 3210, and compare what the two show. The API of the test took up to 33 s for
+some writes, on both builds, so the scripts wait that long.
+
+| Case | Result |
+| --- | --- |
+| One request of a page fails: 500, 401, 429, no network, a page of HTML with 200, no body (246 faults on ten pages) | 243 the same as `master`, during the fault and after it. HTML with 200 broke the app (C-16, the port, fixed before this count). The other 3 are lists with no body (C-19, the library; refused in the port now, tested in Node only). |
+| Answers in the wrong order | Holds. Two dashboards changed quickly, there and back, and 24 changes of page with answers after 0 to 1.5 s end as on `master`. A list asked for again aborts the request before it, so the older answer cannot win. |
+| A write is refused, then tried again: rename, pin and unpin, layout drag, order of the filters, variable, second of three deletes (401, 429, 500, no network, HTML) | Holds: what is shown goes back, or stays open for another try, and the second try is saved, as on `master`. |
+| A write while its list loads | Broke: C-17 and C-18 (the port, fixed). |
+| A page left while its write runs | Holds: the new name is in the list. |
+| Offline and back | Holds, as Redux: seven pages offline, then the same seven as before. Nothing is asked for by itself when the network is back, on either. |
+| 401, 429 or an abort for every request in the middle of the work | Holds, as Redux: 8 requests while broken on both, no request is repeated by itself (`retry-after` is not read), and all pages come back. |
+| Ten components ask for the same list | At the same moment: one request (Redux: ten), also when it is refused with 429, and all ten get the answer. 20 ms apart, with an answer that takes 100 ms: ten requests, nine aborted, and the list shows after 428 ms, because each new request starts the wait again. No page of the app asks like that. |
+
 ## App bugs found before the migration (present on `master`)
 
 1. A pin made while the page loads disappears from the screen: two `relog()` calls (`Main.jsx`, `UserDashboard.jsx`) and the
@@ -181,6 +201,13 @@ Scripts and how to run them: `scripts/migration/attacks/b1/` (`page/` is run ove
 4. After "New Link" in the sharing drawer, "Open direct link" opens the token of the link before it until the new token has
    come: a deleted link gives the visitor 401 (`SharingSettings.jsx`; the smoke flow waits for the token).
 5. A dashboard with shared filters cannot be deleted either: 400, foreign key (the smoke sweep removes the filters first).
+
+6. A variable of a query that cannot be saved or removed says "Variable saved successfully" or "Variable deleted
+   successfully" (`sql-builder.jsx`; the other builders have the same text and were not tried). The state is right: it is not
+   changed (`attacks/b3/writes.mjs variable`).
+7. When `GET /team` fails while the app starts, the loading screen stays, also after the network is back and on other
+   pages, until the page is loaded anew (`UserDashboard.jsx`, `attacks/b3/sweep.mjs`).
+8. A layout whose save is answered with HTML shows the text of the parser: "Unexpected token '<' … is not valid JSON".
 
 Also seen, server side, no test: deleting a dashboard or dataset leaves `ProjectRole` and `DataRequest` rows, and
 `CleanChartCache.js` appears to delete entries younger than 23 hours.
