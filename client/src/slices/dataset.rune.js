@@ -7,12 +7,18 @@ import { selectTeam } from "./team.rune";
 
 // `teamId` is the team that the lists were last asked for. `loading` is shared by the thunks of `dataset.rune.js`,
 // `datasetRequests.rune.js` and `datasetVariables.rune.js`.
-const ui = $state({
-  loading: false, teamId: null, data: [], responses: [],
-});
+const ui = $state({ loading: false, teamId: null });
+// Raw: a dataset holds the rows of its requests, and a deep state copies every part of them to show it (B1, C-14).
+// So nothing in the lists may change in place, each change is a new list.
+let data = $state.raw([]);
+let responses = $state.raw([]);
 let session = 0;
 
-const empty = (teamId) => Object.assign(ui, { teamId, data: [], responses: [] });
+const empty = (teamId) => {
+  ui.teamId = teamId;
+  data = [];
+  responses = [];
+};
 export const clearDatasets = () => empty(null);
 
 onSignOut(() => {
@@ -63,18 +69,18 @@ export const outcome = async (url, body) => {
 
 // `edit` gives a new dataset. The id is compared as it is: "5" is not the dataset 5.
 export const changeDataset = (id, edit) => {
-  ui.data = ui.data.map((dataset) => (dataset.id === id ? edit(dataset) : dataset));
+  data = data.map((dataset) => (dataset.id === id ? edit(dataset) : dataset));
 };
 
 const put = (next, merged = () => next) => {
-  if (ui.data.some((dataset) => dataset.id === next.id)) changeDataset(next.id, merged);
-  else ui.data = [...ui.data, next];
+  if (data.some((dataset) => dataset.id === next.id)) changeDataset(next.id, merged);
+  else data = [...data, next];
 };
 
 const FAILED = "Failed to fetch datasets";
 
 export const getDatasets = tracked(({ team_id }) => send(`/team/${team_id}/datasets`, {}, FAILED), (datasets) => {
-  ui.data = datasets;
+  data = datasets;
 }, ({ team_id }) => {
   startLoading();
   if (`${ui.teamId}` !== `${team_id}`) empty(team_id);
@@ -104,14 +110,14 @@ export const updateDataset = tracked(
 export const deleteDataset = tracked(
   (input) => send(datasetUrl(input), { method: "DELETE" }, FAILED),
   (_, { dataset_id }) => {
-    ui.data = ui.data.filter((dataset) => dataset.id !== dataset_id);
+    data = data.filter((dataset) => dataset.id !== dataset_id);
   },
 );
 
 export const duplicateDataset = tracked(
   (input) => send(`${datasetUrl(input)}/duplicate`, { method: "POST", body: { name: input.name } }, "Failed to duplicate dataset"),
   (dataset) => {
-    ui.data = [dataset, ...ui.data];
+    data = [dataset, ...data];
   },
 );
 
@@ -121,9 +127,9 @@ export const runRequest = tracked(async (input) => {
 }, ({ data }, input) => {
   const next = { data, dataset_id: parseInt(input.dataset_id, 10) };
   const isSame = (response) => response.dataset_id === next.dataset_id;
-  ui.responses = ui.responses.some(isSame)
-    ? ui.responses.map((response) => (isSame(response) ? next : response))
-    : [...ui.responses, next];
+  responses = responses.some(isSame)
+    ? responses.map((response) => (isSame(response) ? next : response))
+    : [...responses, next];
 });
 
 export const getRelatedCharts = write((input) => answered(`${datasetUrl(input)}/charts`));
@@ -136,17 +142,17 @@ export const deleteDrafts = write(({ team_id }) => (
 // the same array again until it changes.
 const NONE = [];
 const isShown = $derived(Boolean(selectTeam()?.id && ui.teamId) && `${selectTeam().id}` === `${ui.teamId}`);
-const shown = $derived(isShown ? ui.data : NONE);
+const shown = $derived(isShown ? data : NONE);
 const published = $derived(shown.filter((dataset) => !dataset.draft));
-const responses = $derived(isShown ? ui.responses : NONE);
+const shownResponses = $derived(isShown ? responses : NONE);
 
 export const selectDatasets = () => shown;
 export const selectDatasetsNoDrafts = () => published;
-export const selectResponses = () => responses;
+export const selectResponses = () => shownResponses;
 export const selectDatasetsLoading = () => ui.loading;
 export const selectDataRequests = (datasetId) => (
   shown.find((dataset) => dataset.id === parseInt(datasetId, 10))?.DataRequests || NONE
 );
 // The two that the dataset pages use look at the id only, not at the active team.
-export const selectDataset = (id) => ui.data.find((dataset) => `${dataset.id}` === `${id}`);
-export const selectDatasetResponse = (id) => ui.responses.find((response) => `${response.dataset_id}` === `${id}`)?.data;
+export const selectDataset = (id) => data.find((dataset) => `${dataset.id}` === `${id}`);
+export const selectDatasetResponse = (id) => responses.find((response) => `${response.dataset_id}` === `${id}`)?.data;

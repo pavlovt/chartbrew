@@ -3,7 +3,7 @@
 Versions: @re-runes/react 0.19.0, torioki 0.31.1. Kinds: bug, cannot replace, rough.
 
 Each finding has a test that fails for the reason given, in `client/test/findings/`. They are not in `npm test`: run them with
-`npm run test:findings` in `client` (11 tests, 11 fail).
+`npm run test:findings` in `client` (12 tests, 12 fail).
 
 ## C-1 (cannot replace): no way to run a rune file under Node
 
@@ -109,6 +109,22 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c12-clear-during-load.test.js`.
 - Blocked: no. The app does not use `keyed`.
 - Change: reject with an abort error, and do not give a caller from before the `clear()` an answer asked for after it.
+
+## C-13 (bug): a `load()` whose last reader leaves resolves with `undefined` or `initial`, also with `{ throw: true }`
+
+- Whose: the library's (re-runes, `load()` of a `resource`, so also of `bind(api)`). Same family as C-12, another way in: here a component unmounts.
+- What happened: when the last component that reads the resource unmounts, the request is aborted (documented), and the promise of a `load()` that waits for it resolves as if there was an answer: with `undefined`, or with the `initial` of the resource (`[]`), which looks like an empty list from the server. The docs give `undefined` to an idle source or a failed request, and say that `throw: true` rejects with what the request threw. With Redux the thunk went on and gave the data.
+- Smallest input: `const leave = follow(() => todos.current); const answer = todos.load({ throw: true }); leave(); await answer` gives `[]`.
+- Failing test: `client/test/findings/c13-last-reader-leaves-during-load.test.js`.
+- Blocked: no. The callers of `read()` that use the answer read `teams`, which `Main.jsx` always reads; the others look at the state, which is asked for again when a reader comes back.
+- Change: reject with an abort error (with `throw: true`), or let the request of a `load()` that somebody waits for end.
+
+## C-14 (the port's mistake, fixed): the dataset lists were in a deep `$state`
+
+- Whose: the port's. `state.md` of re-runes says to use `$state.raw` for large data that is replaced rather than changed, and the pattern table of `MIGRATION.md` says it for the charts; `slices/dataset.rune.js` did not.
+- What happened: a deep state makes a copy of every part of the list when it is first shown. 10,000 datasets took 208 ms to mount in the attack page (Redux: 23 ms) and 250 to 281 ms on `/datasets` from the answer to the screen (`master`: 59 to 63 ms). The datasets also hold the result rows of their requests.
+- Fixed: both lists are `$state.raw`. The page mounts in 35 ms and `/datasets` shows the list in 142 ms. What is left of the difference is in the table of B1 in `MIGRATION.md`.
+- Test: "the lists hold the objects of the answers themselves, not copies" in `client/src/slices/dataset.rune.test.js`; it failed before the fix.
 
 ## Answers to the plan's guesses
 

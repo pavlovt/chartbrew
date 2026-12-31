@@ -218,3 +218,20 @@ test("nothing of a user stays after sign-out, and a late answer does not bring i
   await late;
   assert.deepEqual(ids(slice.selectDatasets()), [1, 2]);
 });
+
+// C-14: in a deep `$state` a component gets a copy of each part of the lists, and 10,000 datasets took four times as long
+// to show as with Redux.
+test("the lists hold the objects of the answers themselves, not copies", async () => {
+  const { slice, server } = await setup();
+  const answer = await slice.getDatasets.run({ team_id: 1 });
+  assert.equal(slice.selectDatasets(), answer);
+  const [, second] = answer;
+  const rows = [{ x: 1 }];
+  server.answer = () => json({ data: rows });
+  await slice.runRequest.run(one);
+  await slice.updateDataset.run({ ...one, data: {} });
+  assert.notEqual(slice.selectDatasets(), answer);
+  assert.equal(slice.selectDataset(2), second);
+  const { data } = await slice.runRequest.run(one);
+  assert.equal(slice.selectDatasetResponse(1), data);
+});
