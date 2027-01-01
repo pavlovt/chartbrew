@@ -11,9 +11,8 @@ test("the caller of a failed write learns of it", async () => {
     await wait(30);
     return new Response("Not allowed", { status: 403 });
   });
-  const first = add.run("slow");
+  const first = add.run("slow", { throw: true }).then(() => undefined, (error) => error);
   const second = add.run("quick");
   assert.deepEqual(await second, { id: 2, title: "quick" });
-  const answer = await first;
-  assert.ok(answer !== undefined || add.error !== undefined, "the first write failed, and nothing says so");
+  assert.equal((await first)?.status, 403);
 });

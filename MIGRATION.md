@@ -231,6 +231,16 @@ on a build of `master` at 3210. `late.mjs`, `team.mjs` and `cache.mjs` run the r
 Not read in full by the hunt: most of the `dataset`, `project`, `template`, `connection`, `team` and `publicDashboard` slices,
 and most of the `.run` and `.unwrap` callers in the screens.
 
+## Revalidation on the fixed builds (2027-01-01)
+
+The client installs `@re-runes/core`, `@re-runes/react`, `@re-runes/transform` 0.20.1 and `torioki` 0.31.1 from
+`C:\work\builds\fixes-0101` (`file:` entries in `client/package.json`): unreleased builds, so the branch installs only on
+this machine until they are published. Then the entries go back to versions.
+
+Client tests 273 of 273, oxlint and build clean, smoke flows 40 of 40. Fixed: C-5, C-8, C-12, C-13, C-24, C-25, and C-15
+for lists. Removed from the app: the error capture in `write()` and the second `load()` in `read()`. Heap, times and
+bundle sizes were not measured again.
+
 ## R1: independent review of the port
 
 Verdict: a careful, faithful and well-tested port, with no visible regression in current Chromium. The answers to its remarks:

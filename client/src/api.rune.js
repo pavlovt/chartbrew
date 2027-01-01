@@ -65,18 +65,16 @@ export function clearVisitor() {
 // A thunk that read. `ask` writes the input where the source of the resource reads it, and the answer is
 // asked for again. `run(input)` is what `dispatch(thunk(input))` was: it never rejects, and gives the data,
 // or `undefined` after a failure. `unwrap(input)` is what `.unwrap()` made of it: it rejects with the failure.
-export const read = (data, ask) => {
-  // The `load()` that moves to an earlier source shows its kept answer and sends nothing (C-24). The next one does.
-  const load = (input, options) => {
+export const read = (data, ask) => ({
+  run(input) {
     ask(input);
-    const first = data.load(options);
-    return data.loading ? first : data.load(options);
-  };
-  return {
-    run: (input) => load(input),
-    unwrap: (input) => load(input, { throw: true }),
-  };
-};
+    return data.load();
+  },
+  unwrap(input) {
+    ask(input);
+    return data.load({ throw: true });
+  },
+});
 
 // A reducer's patch of a list from the server. `set()` would drop a load that is on its way, and the list
 // with it: `update()` leaves it running, and its answer replaces the list, as the one of the thunk did.
@@ -108,17 +106,9 @@ export const checked = async (url, options, refusal) => {
 };
 
 // A thunk that wrote: an `action` of torioki, with `pending` and `error`. `run(input)` never rejects, and
-// gives the answer, or `undefined` after a failure. `unwrap(input)` rejects with what this run threw:
-// `error` of an action is the one of the run that started last, so it cannot tell.
+// gives the answer, or `undefined` after a failure. `unwrap(input)` rejects with what this run threw.
 export function write(send) {
-  const state = action(async (call) => {
-    try {
-      return await send(call.input);
-    } catch (error) {
-      call.failure = { error };
-      throw error;
-    }
-  });
+  const state = action(send);
   return {
     get pending() {
       return state.pending;
@@ -126,12 +116,7 @@ export function write(send) {
     get error() {
       return state.error;
     },
-    run: (input) => state.run({ input }),
-    async unwrap(input) {
-      const call = { input };
-      const answer = await state.run(call);
-      if (call.failure) throw call.failure.error;
-      return answer;
-    },
+    run: (input) => state.run(input),
+    unwrap: (input) => state.run(input, { throw: true }),
   };
 }

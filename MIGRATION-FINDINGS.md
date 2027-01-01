@@ -12,6 +12,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c1-rune-file-under-node.test.js`.
 - Blocked: no. Worked around with an 80-line `vm` loader, `client/test/rune-loader.mjs`, which drops source maps. A test loads a rune file with it and names the fakes for the imports (`client/src/api.rune.test.js`).
 - Change that would make it possible: a `@re-runes/react/node` loader, or a public synchronous `transform(code, filename)`.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-2 (rough): a test cannot say that it is a browser
 
@@ -20,6 +21,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c2-test-is-not-a-browser.test.js`.
 - Blocked: no. The loader defines a stub `globalThis.document` before the libraries load. See C-6 for what torioki needs beside it.
 - Change: a documented test switch, or a paragraph on Node tests in the docs.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-3 (rough, maybe by design): `loading` stays true after `load()` of a resource nobody follows
 
@@ -27,6 +29,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Smallest input: `await todos.load(); todos.loading` with the default `staleTime` of 0. With `staleTime: Infinity` it is `false`.
 - Failing test: `client/test/findings/c3-loading-after-load.test.js`.
 - Blocked: no. The resources of the port have `staleTime: Infinity` for another reason (they ask only when the app asks, as the thunks did), so the flag is right there.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-4 (rough, docs): `refetch()` and `invalidate()` give nothing, and the docs read as if they gave the answer
 
@@ -36,6 +39,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c4-refetch-gives-nothing.test.js`.
 - Blocked: no. A read that the app asks for uses `load()`, which gives the data, and `load({ throw: true })` where the caller had `.unwrap()`.
 - Change: say "ends when the answer has come" in the docs, or let it resolve with the data as `load()` does.
+- Status (2027-01-01, local builds `fixes-0101`): open. `refetch()` and `invalidate()` of a bound resource now ask the server, and still give nothing.
 
 ## C-5 (cannot replace): `.unwrap()` of a write has no counterpart in `action`
 
@@ -45,6 +49,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c5-failed-write-is-lost.test.js`.
 - Blocked: no. Worked around by `write()` in `client/src/api.rune.js`: it wraps an `action`, catches the failure of each run inside the write and rethrows it from `unwrap(input)`. Tested in `client/src/slices/savedQuery.rune.test.js` (a write that fails while a later one succeeds).
 - Change that would make it possible: a second method on an action that rejects (`add.runOrThrow(input)`), or an option `run(input, { throw: true })`, as `load({ throw: true })` of a resource has.
+- Status (2027-01-01, local builds `fixes-0101`): fixed, `run(input, { throw: true })`. The workaround in `write()` is removed and the test uses the option.
 
 ## C-6 (rough): torioki needs a `window` where re-runes needs a `document`, and warns in a test
 
@@ -54,6 +59,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c6-window-for-torioki.test.js`.
 - Blocked: no. The loader sets `globalThis.window` and `process.env.NODE_ENV = "test"` beside the `document`.
 - Change: one documented test switch for both libraries (see C-2), or the same rule in both.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-7 (rough): `set()` after a write comes too late to stop the request that the write started
 
@@ -64,6 +70,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c7-set-after-write-races-the-drop.test.js`.
 - Blocked: no. Each write of the slice passes `{ invalidates: false }` and patches the list itself.
 - Change: let the body of an `action` (or a write option, `api.post(url, data, { update: (answer) => … })`) patch a resource before the drop runs, so that a patched path is not asked for again; or say in the docs of `set()` that a write before it needs `invalidates: false`.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-8 (rough, dev only): a warning in the dev server that a component does not follow state which it does follow
 
@@ -74,6 +81,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: none. The client has no DOM test runner, and the warning needs a rendered component. Seen with `npx vite` on `/datasets/<id>`.
 - Blocked: no. The production build does not warn.
 - Change: do not count what a resource's source reads as a read of the component that reads the resource.
+- Status (2027-01-01, local builds `fixes-0101`): fixed. No "does not follow" warning on seven pages of the dev server.
 
 ## C-9 (not covered): reads of one resource that run at the same time all give the last answer
 
@@ -83,6 +91,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c9-parallel-reads.test.js`.
 - Blocked: no. `getChartTemplate` is a `write()` around `api.get` with `active` in `$state`, so each caller gets its own answer (`client/src/slices/chartTemplate.rune.js`, tested in `chartTemplate.rune.test.js`); the pattern has a row for it. The failing test stays: `read()` still cannot do this.
 - Answer of the maintainer: `keyed(make, { max })` of `@re-runes/react/reactivity`, one resource for each key (tarballs of `C:\work\builds`). Tried with `of(slug).load()`: many keys at once each give their own, one key twice shares one request, a resource with a request running is not evicted at `max`, and a failed load is asked for again. `getChartTemplate` does not use it: a sign-out during the load resolves the caller with `undefined` (C-12), where the `write()` gives it its template (tested in `chartTemplate.rune.test.js`), and the app keeps nothing between two reads of a template, so the `write()` is also the smaller code. `getIntegration` is not this case: it puts its answer into the list.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails. `keyed` (now without C-12) was not tried again.
 
 ## C-10 (not covered): a patch with `set()` while the list loads drops the load
 
@@ -92,6 +101,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c10-set-drops-the-load.test.js`.
 - Blocked: no. `patch()` in `client/src/api.rune.js` uses `update()` while the resource loads, `set()` otherwise. `update()` alone does nothing when no answer is kept (a first load that failed). The writes of `connection`, `savedQuery` and `integration` use it, each with a test (`alert` and `template` since C-17; the first load: C-18).
 - Change: nothing in the library may be needed; a single call that changes what is kept or makes it, and leaves the load running, would avoid the `loading` test in the app.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-11 (rough): whether `$state` follows the object it was given depends on what was read
 
@@ -101,6 +111,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c11-state-follows-the-source-until-read.test.js`.
 - Blocked: no. No caller changes the answer of a thunk: Redux froze it, so a change threw. With the rune files it no longer throws.
 - Change: say it in the docs, and in development warn about it or freeze the given object.
+- Status (2027-01-01, local builds `fixes-0101`): documented by the library as its behaviour; the test still fails.
 
 ## C-12 (bug): a `load()` that `clear()` cuts off resolves with `undefined`, also with `{ throw: true }`
 
@@ -110,6 +121,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c12-clear-during-load.test.js`.
 - Blocked: no. The app does not use `keyed`.
 - Change: reject with an abort error, and do not give a caller from before the `clear()` an answer asked for after it.
+- Status (2027-01-01, local builds `fixes-0101`): fixed (0.20.1), its test passes.
 
 ## C-13 (bug): a `load()` whose last reader leaves resolves with `undefined` or `initial`, also with `{ throw: true }`
 
@@ -119,6 +131,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c13-last-reader-leaves-during-load.test.js`.
 - Blocked: no. The callers of `read()` that use the answer read `teams`, which `Main.jsx` always reads; the others look at the state, which is asked for again when a reader comes back.
 - Change: reject with an abort error (with `throw: true`), or let the request of a `load()` that somebody waits for end.
+- Status (2027-01-01, local builds `fixes-0101`): fixed, its test passes.
 
 ## C-14 (the port's mistake, fixed): the dataset lists were in a deep `$state`
 
@@ -135,6 +148,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c15-raw-state-is-walked-each-render.test.js`, which counts how often a row is looked into.
 - Blocked: no. A frozen value is not searched: with `Object.freeze(list)` the 100,000 rows take 0.0 ms. The dataset lists are frozen (C-14). The charts were measured in B5 and are frozen now: on a dashboard of three charts with 0, 1,000 and 10,000 added rows each, one load and ten resizes spent 9, 54 and 436 ms searching the chart list (54 searches), and 0 ms with the frozen list (`slices/chart.rune.js`).
 - Change: keep the answer of the search per object, or do not search what comes from `$state.raw`; until then say in `state.md` to freeze a large raw value.
+- Status (2027-01-01, local builds `fixes-0101`): fixed for lists that did not change, by the code and the release note of the library. Objects are still walked on each render, and selectors of the app give objects, so `modules/freeze.js` stays. The test looks at a first render only, so it still fails and does not check the fix.
 
 ## C-16 (the port's mistake, fixed): a page of HTML with the status 200 became the list, and the app fell over
 
@@ -167,6 +181,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c19-empty-body-of-json.test.js`.
 - Blocked: no. An `onResponse` hook in `client/src/api.rune.js` refuses an empty answer to a `GET`. It reads the first part of a clone, because the `content-length` is gone from an answer that torioki keeps. Tested in `client/src/slices/connection.rune.test.js`.
 - Change: let `responseType: "json"` given by hand refuse an empty 200, or give a resource its `initial` for no body.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-20 (the port's mistake, fixed): an answer that came after the user had left was kept
 
@@ -192,6 +207,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - `project` (C4), tried and held, so no finding: a patch with `update()` during a first load that then fails is kept; `cache: "no-store"` of a call reaches `fetch`; runs of one `write` at the same time each give their own answer; an abort through `signal` rejects with `AbortError`; `$state` is not touched when the object it was given is frozen (changed later: see C-11); `cloneDeep` of a snapshot can be changed. Random runs of the 20 thunks (2,135 calls, 648 groups at once, one in five refused) gave the same requests, answers and state in the Redux slice and in the rune files.
 - `dataset` (C4), tried and held, so no finding: a `$derived` filter of a list and a nested list read in render keep their identity until they change, so an effect with them does not loop; answers out of order, for another team or after sign-out change nothing. Cost of a large result in deep `$state`: the first snapshot of 50,000 rows of 10 fields takes about 300 ms (1,000 rows: 13 ms), and later ones less than 1 ms, also after a change next to it. Random runs of the 24 thunks (four seeds, 15,917 calls, over 1,300 groups at once in each run, with refusals and network failures) gave the same requests, answers and state in the Redux slice and in the rune files.
 - `chart` (C4), tried and held, so no finding: ECharts drew the same picture from a plain option, from one in `$state.raw`, from a frozen one and from a proxy of a deep `$state`, and changed none of them, also after a resize, a second `setOption` and a click on the legend (tried by hand with server rendering, not kept as a test); an effect that writes the raw list it reads runs again and ends; 20,000 writes one after the other to a raw list that nobody follows stay right; runs of a chart answered out of order, an aborted batch, and answers after sign-out change nothing (`client/src/slices/chart.rune.test.js`, `chart.loading.test.js`). Random programs of the 21 thunks and four plain changes (530 of 35 steps each, answers in any order, refusals, network failures, bodies that are not JSON, aborts) gave the same requests, answers and state in the Redux slice and in the rune files, except where the list held the same chart twice: a batch changed the first of the two in Redux, and now changes both.
+- Status (2027-01-01, local builds `fixes-0101`): documented by torioki; the behaviour is the same and the test still fails.
 
 ## C-22 (rough): an edit of a rune file in the Vite dev server empties its state, and the page stays
 
@@ -201,6 +217,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c22-rune-edit-empties-the-state.test.js`, which looks for `import.meta.hot` in the output of the plugin.
 - Blocked: no. Reloading the page brings the data back. The production build is not concerned.
 - Change: keep the state of a rune file over a hot update, or have the plugin reload the page (`import.meta.hot.invalidate()`); say in `faq.md` what happens, which now speaks of components only.
+- Status (2027-01-01, local builds `fixes-0101`): open, its test still fails.
 
 ## C-23 (the port's mistake, fixed): the Shopify link page reported a failed team load on every load
 
@@ -218,6 +235,7 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c24-load-back-to-a-kept-answer.test.js`.
 - Blocked: no. `read()` in `client/src/api.rune.js` calls `load()` once more when the first left nothing loading; test in `slices/alert.rune.test.js`.
 - Change: `load()` should fetch whether or not the source moved, or the docs should say when it does not.
+- Status (2027-01-01, local builds `fixes-0101`): fixed, its test passes. The second `load()` in `read()` is removed.
 
 ## C-25 (rough): torioki needs `AbortSignal.any` for a `timeout` and for the `signal` of a query
 
@@ -226,3 +244,4 @@ Each finding has a test that fails for the reason given, in `client/test/finding
 - Failing test: `client/test/findings/c25-needs-abortsignal-any.test.js`.
 - Blocked: no.
 - Change: join the signals by hand where `AbortSignal.any` is missing, or say which browsers are needed.
+- Status (2027-01-01, local builds `fixes-0101`): fixed, its test passes. `either` in `api.rune.js` stays, it is for the app's own call.
